@@ -9,12 +9,14 @@ A small two-country strategy game. You lead the United States for ten years, and
 3. **Tap any state** — US states show electoral votes, characteristics, industries, issue sensitivities, current margin, trend, and the factors moving them. Mexican states show capital, population, stance, industries, resources, geography, jobs, migration pressure, and your ownership share.
 4. **Run the budget** — six sectors: Debt, Infrastructure, Education, Social / Welfare, National Security, and Energy. Each sector has its own impact on the country, and each works more or less efficiently depending on whether it aligns with the country's social values (see below).
 5. **Decide on energy** — inside the Energy sector, choose whether to **develop green industry** or not. Green development costs more at first and builds up over time into green jobs, innovation, and independence; conventional energy is cheaper now, with pollution and unrest pressure later. The choice also moves energy states in opposite directions at election time.
-6. **Invest in Mexico** — buy a share of a Mexican state's economy. You earn dividends; Mexico keeps the rest, plus the jobs and development. You can also divest.
+6. **Invest at home and in Mexico** — direct private investment (steered with ◆) or government investment in US or Mexican states. Government deals can be paid from the current budget, an accumulated Investment Reserve, or raised debt; each preview shows the cost first.
 7. **Do diplomacy** — trade deals, aid packages, a joint border programme, summits, or tariff threats.
 8. **Use intelligence and the military** — surveillance, a spy network, covert influence, shows of force, border militarisation, or outright invasion and occupation.
 9. **Win elections** — see below. There is no midterm and no lame-duck final term: the fifth election, at Year 10, must be won like the rest.
 
-Time controls: pause, the gold **+Day** button to advance one day at a time, or run at three speeds. Flows are prorated daily; demands and other big items settle monthly.
+Time controls: pause, the gold **+Day** button to advance one day at a time, or run at three speeds. Flows are prorated daily; demands and other big items settle monthly. The dock is Map · Budget · 📈 Economy · Politics · Invest · Diplo · ☰ Menu.
+
+**Influence ◆** grows with time, scaled by approval — but not linearly. An unpopular president earns almost none (about +0.2/month at 25% approval, with impeachment looming), a middling one about +1.0/month at 50%, and even a very popular one is capped near +1.6/month: the law limits presidential power, so popularity cannot raise the ceiling much.
 
 ## Elections, successors, and switching parties
 
@@ -52,7 +54,13 @@ Polling moves fast; structural lean drifts slowly when you sustain a policy for 
 - **National Security** — military and intelligence strength, border control, deterrence.
 - **Energy** — supply, prices, industrial jobs, independence, with the green-industry choice inside it.
 
-Each sector shows an **efficiency multiplier** (roughly ×0.75–×1.35) with the aligned or clashing values named. Spending that matches the country's values gets more effect per dollar; spending against them gets less. So you can fund what America already values for free efficiency, or reform the values first — costly, and it moves relations with Mexico — to make a different budget work. Diminishing returns and underfunding penalties mean maxing one sector is rarely right.
+Each sector shows an **efficiency multiplier** (roughly ×0.75–×1.35) with the aligned or clashing values named. Spending that matches the country's values gets more effect per dollar; spending against them gets less. So you can fund what America already values for free efficiency, or reform the values first — costly, and it moves relations with Mexico — to make a different budget work. Diminishing returns and underfunding penalties mean maxing one sector is rarely right. Budget taps move a sector by 1% at a time.
+
+Each sector also has a **soft minimum** (Debt 5 · Infrastructure 8 · Education 8 · Welfare 12 · Security 8 · Energy 6%) and a 🛟 **sector reserve** that builds while you fund at or above the minimum and drains while you fund below it. A short dip is absorbed by the reserve; but at **0% budget with the reserve empty, a 🚨 crisis** latches until spending is restored — a debt default scare, infrastructure failures, an education slide, welfare poverty and unrest, energy blackouts, or, with no National Security money, a loose border and possibly a Mexican incursion into a border state that you must mobilise against or negotiate away.
+
+## The economy and the Fed
+
+The 📈 **Economy** screen gives a one-glance read: GDP growth, inflation, the Fed rate, unemployment, wages, and raw-material prices, with a history chart and the Fed's stance. Inflation is driven by demand (an overheating economy), raw-material costs (eased by energy and resource investment at home and in Mexico, worsened by tariffs and bad relations), and labour costs (eased by immigration, tightened by crackdowns). The **Federal Reserve is independent** — you cannot set the rate; it meets periodically and raises or cuts in response to inflation, growth, and jobs. Its rate feeds debt interest, private investment, approval, and revenue, so fiscal and energy choices echo through the economy.
 
 ## Social values
 
@@ -91,7 +99,7 @@ So the greedy path makes money fast, then poisons the relationship and locks you
 ## Notes
 
 - Symbol-first interface: icons, numbers, and arrows, with a legend in Help (❓).
-- Green means up/good, red means down/bad. Party colours are red and blue.
+- Green means up/good, red means down/bad. Party colours are red and blue; ideology is 🟣 violet (left/statist) and 🟠 orange (right/market), so the two never get confused.
 - Works on phone and desktop. The map screen does not scroll; detail pages open as call-out sheets that scroll internally.
 - A single self-contained `index.html` — no external assets, fonts, or network calls.
 - Progress is kept in memory for the session; restart any time from Help.
