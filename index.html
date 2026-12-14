@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>America and Mexico President Game</title>
+<style>
+:root{
+  --bg:#0d1b2e; --bg2:#12263f; --panel:#162e4a; --panel2:#1b3857; --ink:#eef4fb; --mut:#9db4cc;
+  --gold:#e8b64c; --green:#35c759; --red:#ff5a52; --blue:#4da3ff; --teal:#2dd4bf; --line:#2a4a6e;
+  --tile-ink:#0d1b2e;
+}
+@media (prefers-color-scheme: light){
+  :root{--bg:#e8eef5;--bg2:#dbe6f2;--panel:#ffffff;--panel2:#eef3f9;--ink:#14273d;--mut:#54687e;--line:#c3d2e2;--gold:#b9821e}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);
+  height:100vh;height:100svh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) env(safe-area-inset-left,0px)}
+button{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 10px;cursor:pointer}
+button:active{transform:scale(.98)} button:disabled{opacity:.42;cursor:not-allowed}
+button.sel{outline:2px solid var(--gold);outline-offset:-2px}
+.up{color:var(--green)} .down{color:var(--red)} .gold{color:var(--gold)} .mut{color:var(--mut)} .sm{font-size:12px}
+/* HUD */
+#hud{background:var(--bg2);border-bottom:1px solid var(--line);padding:6px 8px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+#hud .stat{font-size:13px;font-weight:650;white-space:nowrap}
+#hud .stat small{display:block;font-size:9px;color:var(--mut);font-weight:600;letter-spacing:.04em}
+#termbar{flex:1 1 90px;height:8px;background:var(--panel);border:1px solid var(--line);border-radius:99px;overflow:hidden;min-width:70px}
+#termfill{height:100%;background:var(--gold);width:0%}
+.speed{display:flex;gap:4px;margin-left:auto}
+.speed button{min-width:44px;padding:4px 6px;font-size:15px}
+#ticker{background:var(--panel);border-bottom:1px solid var(--line);padding:5px 10px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hint{padding:4px 10px;font-size:12px;color:var(--gold);background:var(--bg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Map */
+#main{flex:1;overflow-y:auto;overflow-x:hidden;padding:8px;-webkit-overflow-scrolling:touch}
+.maphead{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 6px}
+.maphead h2{font-size:15px;margin:0}
+.modes{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+.modes button{min-height:44px;font-size:12px;padding:4px 8px}
+.gridUS{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.gridMX{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+@media(min-width:760px){.gridUS{grid-template-columns:repeat(6,1fr)}.gridMX{grid-template-columns:repeat(8,1fr)}#main{padding:12px 16px}}
+.tile{border-radius:10px;border:1px solid rgba(0,0,0,.25);color:var(--tile-ink);padding:6px 4px;min-height:56px;text-align:center;line-height:1.15}
+.tile b{font-size:13px;display:block}
+.tile span{font-size:11px;font-weight:650}
+.tile .own{display:block;font-size:10px;background:rgba(0,0,0,.55);color:#ffd97a;border-radius:99px;margin-top:2px;padding:1px 2px}
+.tile.border{border:2px dashed #7a4a00}
+.legend{font-size:11.5px;color:var(--mut);margin-top:6px}
+/* Dock */
+#dock{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:6px 6px calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--bg2);border-top:1px solid var(--line)}
+#dock button{font-size:11px;padding:4px 2px;line-height:1.2}
+#dock button .ic{display:block;font-size:19px}
+#dock button.sel{background:var(--gold);color:#20160a;font-weight:750}
+/* Sheet */
+#overlay{position:fixed;inset:0;background:rgba(4,10,20,.62);display:none;z-index:20}
+#overlay.open{display:block}
+#sheet{position:absolute;left:0;right:0;bottom:0;top:6%;background:var(--bg);border-top:2px solid var(--gold);border-radius:16px 16px 0 0;display:flex;flex-direction:column;overflow:hidden}
+@media(min-width:760px){#sheet{left:8%;right:8%;top:4%;border-radius:16px;border:2px solid var(--gold)}}
+#sheetHead{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--bg2);border-bottom:1px solid var(--line)}
+#sheetHead h2{margin:0;font-size:17px;flex:1}
+#sheetBody{overflow-y:auto;padding:12px;-webkit-overflow-scrolling:touch}
+.cards{display:grid;grid-template-columns:1fr;gap:8px}
+@media(min-width:640px){.cards{grid-template-columns:1fr 1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
+.card h3{margin:0 0 6px;font-size:15px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.kv div{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-size:13px}
+.kv small{display:block;color:var(--mut);font-size:10px}
+.meter{height:14px;background:var(--panel2);border:1px solid var(--line);border-radius:99px;position:relative;overflow:hidden;margin:4px 0}
+.meter>i{position:absolute;top:0;bottom:0;left:0}
+.spectrum{height:16px;border-radius:99px;background:linear-gradient(90deg,#d64541,#c9c9c9,#3a7bd5);position:relative;margin:14px 4px 4px}
+.spectrum .mk{position:absolute;top:-7px;width:3px;height:30px;background:var(--ink);border-radius:2px}
+.spectrum .mk em{position:absolute;top:-15px;left:50%;transform:translateX(-50%);font-style:normal;font-size:13px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{font-size:13px}
+.row{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin-bottom:6px}
+.row .grow{flex:1}
+.amt{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.amt button{flex:1;min-width:64px;font-weight:700}
+.stepper{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.stepper .grow{flex:1}
+.stepper button{width:48px;font-size:18px;font-weight:800}
+.stepper .val{width:58px;text-align:center;font-weight:800;font-size:16px}
+.log{font-size:13px;line-height:1.45}
+.log div{padding:7px 9px;border-bottom:1px solid var(--line)}
+.big{font-size:22px;font-weight:850}
+.diagram{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13.5px;line-height:1.9;margin-bottom:8px}
+/* Start */
+#start{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;padding:18px 14px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#start .wrap{max-width:860px;margin:0 auto}
+#start h1{font-size:clamp(24px,6vw,40px);margin:6px 0 4px;line-height:1.1}
+.stances{display:grid;gap:10px;margin:14px 0}
+@media(min-width:700px){.stances{grid-template-columns:repeat(3,1fr)}}
+.stance{text-align:left;padding:14px;height:auto}
+.stance h3{margin:0 0 6px;font-size:17px}
+#startBtn{width:100%;background:var(--gold);color:#20160a;font-weight:850;font-size:18px;min-height:56px;border:none}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--panel);border:1px solid var(--gold);border-radius:99px;padding:9px 16px;font-size:13px;z-index:40;display:none;max-width:92vw;text-align:center}
+</style>
+</head>
+<body>
+<div id="hud" aria-label="Status"></div>
+<div id="ticker">📰 —</div>
+<div id="hint">💡 Pick a stance to begin your 48-month term.</div>
+<main id="main" aria-label="Map"></main>
+<nav id="dock" aria-label="Screens"></nav>
+
+<div id="overlay"><div id="sheet" role="dialog" aria-modal="true">
+  <div id="sheetHead"><h2 id="sheetTitle"></h2><button id="sheetClose" aria-label="Close">✕</button></div>
+  <div id="sheetBody"></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<div id="start"><div class="wrap">
+  <div style="font-size:34px">🇺🇸🤝🇲🇽</div>
+  <h1>President: America &amp; Mexico</h1>
+  <p class="mut" style="font-size:15px;line-height:1.5">48 months. Run the US budget, invest in Mexico's 32 states, and keep the neighbour on side.
+  Own more of Mexico → its ideology drifts toward yours and border jobs cut illegal immigration.
+  But extract too much profit → grievance, demands, expensive — or <b>banned</b> — investment.</p>
+  <h2 style="font-size:16px">🏛️ Your government's stance</h2>
+  <div class="stances" id="stances"></div>
+  <button id="startBtn">▶ Start term</button>
+  <p class="sm mut">All figures are game approximations. English UI · symbol-first · works on phone &amp; desktop.</p>
+</div></div>
+
+<script>
+"use strict";
+/* ============ DATA (game approximations) ============ */
+// MX: n name,a abbr,cap,pop M,ideo -100..100,out $bn/mo game scale,dev 0-100,unemp%,ind,res,geo,border,mig pressure 0-100,ret return x,vol
+function M(n,a,cap,pop,ideo,out,dev,unemp,ind,res,geo,border,mig,ret,vol){return{country:"MX",n:n,a:a,cap:cap,pop:pop,ideo:ideo,out:out,dev:dev,unemp:unemp,ind:ind,res:res,geo:geo,border:!!border,mig:mig,ret:ret,vol:vol,share:0,sent:8};}
+var MX=[
+M("Baja California","BC","Mexicali",3.8,18,15,72,3.2,"🏭 factories · 🚗 auto parts · 🍺 drinks","⚡ geothermal · 🐟 fisheries","🚧 border · 🌵 desert · ⚓ Pacific port",1,72,1.15,.5),
+M("Sonora","SON","Hermosillo",3.0,8,13,68,3.6,"🚗 autos · 🌽 agriculture · ⛏️ mining","🟠 copper · 🥇 gold · 🐄 cattle","🚧 border · 🌵 Sonoran desert · ⚓ Gulf port",1,58,1.1,.8),
+M("Chihuahua","CHIH","Chihuahua",3.7,22,16,70,3.4,"🏭 maquiladoras · ✈️ aerospace · 🐄 ranching","⛏️ silver · 🪵 timber","🚧 border · 🏜️ largest state · ⛰️ Sierra Madre",1,64,1.15,.5),
+M("Coahuila","COAH","Saltillo",3.1,26,15,74,3.8,"🚗 autos · 🔩 steel · 🍇 wine","⚫ coal · ⛏️ minerals","🚧 border · 🌵 desert · ⛰️ mountains",1,52,1.15,.6),
+M("Nuevo León","NL","Monterrey",5.8,34,22,82,3.5,"🏭 industry · 🍺 brewing · 🏦 finance","⛏️ limestone · ⚡ energy","🚧 border · ⛰️ Sierra Madre · 🏙️ Monterrey hub",1,48,1.2,.35),
+M("Tamaulipas","TAM","Ciudad Victoria",3.5,2,14,64,4.2,"🛢️ petrochemicals · 🏭 factories · 🦐 fishing","🛢️ oil & gas · 🌾 sorghum","🚧 border · 🌊 Gulf coast · ⚓ ports",1,68,1.1,.8),
+M("Baja California Sur","BCS","La Paz",0.8,6,5,66,3.0,"🏖️ tourism · 🐟 fishing · 🧂 salt","🧂 salt · 🐟 tuna","🏝️ peninsula · 🌵 desert · 🌊 two seas",0,30,1.0,.9),
+M("Sinaloa","SIN","Culiacán",3.0,-6,10,60,4.0,"🌽 agriculture · 🦐 shrimp · 🍅 produce","🌾 grains · 🐟 fisheries","🌊 Pacific coast · 🌾 fertile valleys",0,62,1.0,.8),
+M("Durango","DGO","Durango",1.8,-2,6,54,4.4,"🪵 timber · ⛏️ mining · 🐄 cattle","🥇 gold · 🥈 silver · 🪵 pine","⛰️ Sierra Madre · 🌲 forests",0,58,1.05,.9),
+M("Zacatecas","ZAC","Zacatecas",1.6,-10,5,50,4.6,"⛏️ mining · 🌶️ agriculture · 🍺 brewing","🥈 silver (world-class) · 🟠 copper","⛰️ high plateau · 🌵 semi-desert",0,66,1.25,1.1),
+M("San Luis Potosí","SLP","San Luis Potosí",2.8,4,11,62,3.9,"🚗 autos · 🏭 manufacturing · ⛏️ mining","⛏️ zinc · 🥈 silver","⛰️ plateau · 🚛 central logistics",0,55,1.1,.6),
+M("Aguascalientes","AGS","Aguascalientes",1.4,28,8,76,3.6,"🚗 autos (Nissan) · 🧵 textiles · 💻 tech","💧 hot springs","🏙️ small, dense · 🚛 Bajío corridor",0,38,1.15,.4),
+M("Jalisco","JAL","Guadalajara",8.3,16,20,74,3.7,"💻 tech · 🥃 tequila · 🏭 manufacturing","🌵 agave · ⛏️ minerals","🌊 Pacific coast · 🏙️ Guadalajara hub",0,50,1.15,.5),
+M("Nayarit","NAY","Tepic",1.2,-14,5,52,4.3,"🏖️ tourism · 🌾 agriculture · 🐟 fishing","🌴 tropical crops","🌊 Pacific riviera · ⛰️ Sierra",0,54,1.0,.9),
+M("Colima","COL","Colima",0.7,-4,4,64,3.4,"⚓ port trade · 🍋 agriculture · ⛏️ iron","⛏️ iron ore · 🍌 bananas","🌋 volcano · ⚓ Manzanillo port",0,40,1.05,.7),
+M("Michoacán","MICH","Morelia",4.7,-18,11,52,4.8,"🥑 avocados · ⚓ port · 🔩 steel","🥑 avocado · ⛏️ iron","🌊 Pacific coast · ⛰️ mountains · 🌲 forests",0,74,1.0,.9),
+M("Guanajuato","GTO","Guanajuato",6.2,24,16,68,4.1,"🚗 autos · 👞 leather/shoes · ⛏️ silver","🥈 silver · 🌾 grains","🚛 Bajío industrial corridor · ⛰️ hills",0,56,1.15,.5),
+M("Querétaro","QRO","Querétaro",2.4,30,12,80,3.8,"✈️ aerospace · 💻 IT · 🏭 manufacturing","⛏️ opals","🏙️ fast-growing · 🚛 near capital",0,36,1.2,.35),
+M("Hidalgo","HGO","Pachuca",3.1,-16,8,56,4.5,"🏭 industry · 🧵 textiles · ⛏️ mining","🥈 silver · 🪨 limestone","⛰️ mountains · near capital",0,60,1.0,.7),
+M("México (Edomex)","MEX","Toluca",17.0,-12,30,66,5.2,"🏭 manufacturing · 🚛 logistics · 🧵 textiles","🌲 forests · 💧 water","🏙️ wraps Mexico City · ⛰️ high valley",0,64,1.1,.5),
+M("Mexico City","CDMX","Mexico City",9.2,-28,34,84,4.9,"🏦 finance · 💻 services · 🎭 culture","— services economy","🏙️ capital · ⛰️ 2,240m altitude",0,58,1.15,.4),
+M("Morelos","MOR","Cuernavaca",2.0,-20,6,58,4.4,"🏭 pharma · 🌸 flowers · 🏖️ weekend tourism","🌾 sugar cane","🌤️ eternal spring · near capital",0,52,.95,.6),
+M("Puebla","PUE","Puebla",6.6,-8,15,60,4.6,"🚗 autos (VW) · 🧵 textiles · 🌽 agriculture","⛏️ minerals · 🌋 volcanoes","⛰️ highlands · 🚛 corridor to Gulf",0,62,1.1,.55),
+M("Tlaxcala","TLAX","Tlaxcala",1.3,-12,4,54,4.7,"🧵 textiles · 🏭 light industry · 🌽 corn","🌾 grains","🏙️ smallest state · ⛰️ highland",0,58,.95,.6),
+M("Veracruz","VER","Xalapa",8.1,-16,16,56,4.8,"⚓ ports · 🛢️ petrochemicals · ☕ coffee","🛢️ oil · ☕ coffee · 🍍 pineapple","🌊 Gulf coast · ⚓ biggest port",0,66,1.05,.8),
+M("Guerrero","GRO","Chilpancingo",3.5,-30,7,38,5.6,"🏖️ Acapulco tourism · ⛏️ mining · 🌽 agriculture","🥇 gold · 🥈 silver","🌊 Pacific coast · ⛰️ rugged Sierra",0,84,.9,1.0),
+M("Oaxaca","OAX","Oaxaca",4.1,-32,7,40,4.9,"☕ coffee · 🏖️ tourism · 🎨 crafts","☕ coffee · 🪵 timber · ⛏️ minerals","🌊 Pacific · ⛰️ mountains · 🌽 indigenous heartland",0,86,.85,.9),
+M("Chiapas","CHIS","Tuxtla Gutiérrez",5.5,-36,8,36,5.4,"☕ coffee · ⚡ hydro power · 🌽 agriculture","⚡ hydroelectric · 🛢️ oil · ☕ coffee","🌴 jungle · ⛰️ highlands · 🇬🇹 southern border",0,90,.85,.9),
+M("Tabasco","TAB","Villahermosa",2.4,-22,10,54,5.0,"🛢️ oil · 🍌 agriculture · 🐄 cattle","🛢️ oil & gas (major)","🌴 tropical lowland · 🌊 Gulf · 🌧️ flood-prone",0,64,1.2,1.1),
+M("Campeche","CAMP","Campeche",0.9,-18,7,56,3.9,"🛢️ offshore oil · 🦐 fishing · 🏖️ tourism","🛢️ offshore oil (major)","🌊 Gulf coast · 🏰 walled city · 🌴 jungle",0,48,1.2,1.1),
+M("Yucatán","YUC","Mérida",2.3,10,9,64,3.1,"🏖️ tourism · 🐷 pork · 🧵 hammocks","🪨 limestone · 🧂 salt","🏝️ peninsula · 🏛️ Maya ruins · 🌊 Gulf",0,44,1.0,.8),
+M("Quintana Roo","QR","Chetumal",1.9,-6,11,66,3.3,"🏖️ Cancún tourism · 🏨 hotels · 🐟 fishing","🌴 jungle · 🪨 limestone","🏖️ Caribbean coast · 🌀 hurricane zone",0,46,1.05,1.0)
+];
+function U(n,a,cap,pop,ideo,out,dev,unemp,ind,res,geo){return{country:"US",n:n,a:a,cap:cap,pop:pop,ideo:ideo,out:out,dev:dev,unemp:unemp,ind:ind,res:res,geo:geo,border:false,mig:0,ret:1,vol:.4,share:0,sent:60};}
+var US=[
+U("Northeast","NE","New York · Boston",57,28,95,88,4.2,"🏦 finance · 💻 tech · 🎓 universities","⚓ ports · 🪵 timber","🌊 Atlantic coast · 🏙️ dense cities"),
+U("Southeast","SE","Atlanta · Miami",85,38,110,76,4.0,"🏖️ tourism · 🏭 manufacturing · 🚀 aerospace","🌲 timber · 🍊 citrus","🌊 Gulf + Atlantic · 🌀 hurricanes"),
+U("Midwest","MW","Chicago · Detroit",68,18,105,78,4.4,"🚗 autos · 🌽 agriculture · 🏭 steel","🌽 corn/soy · ⛏️ iron","🌾 Great Plains · 🚢 Great Lakes"),
+U("South / Texas","TX","Houston · Dallas",52,52,115,80,4.1,"🛢️ energy · 💻 tech · 🚀 space","🛢️ oil & gas · 🌾 cattle","🚧 Mexico border (Rio Grande) · 🌊 Gulf"),
+U("Mountain","MTN","Denver · Phoenix",26,30,55,78,3.9,"⛏️ mining · 🏜️ tourism · 💻 tech","🟠 copper · ⚡ solar · 🛢️ shale","⛰️ Rockies · 🌵 desert · 🚧 AZ/NM border"),
+U("Pacific","PAC","Los Angeles · Seattle",56,2,130,86,4.6,"💻 tech · 🎬 film · ⚓ trade","⚡ hydro · 🌲 timber · 🍇 wine","🌊 Pacific coast · 🚧 CA border · 🌋 AK/HI incl.")
+];
+var STANCES=[
+{id:"market",icon:"📈",name:"Market",ideo:58,desc:"Low tax, pro-investment, tough on immigration.",fx:"◆ cheaper deals · immigration hurts approval more · Mexico (left gov) starts distant",appr:50,rel:-6,immSens:1.5,invDisc:.9},
+{id:"balanced",icon:"⚖️",name:"Balanced",ideo:12,desc:"Pragmatic centre. Deals + aid, steady border.",fx:"No big bonuses, no big penalties · easiest diplomacy",appr:54,rel:10,immSens:1.0,invDisc:1.0},
+{id:"interv",icon:"🏛️",name:"Interventionist",ideo:-34,desc:"State-led spending, generous aid, softer border.",fx:"Ideology close to Mexico → relation easier · spending boosts approval · immigration hurts less",appr:52,rel:22,immSens:.6,invDisc:1.05}
+];
+var BUDGET_CATS=[
+{id:"infra",icon:"🛣️",name:"Infrastructure",fx:"growth ▲ approval ▲"},
+{id:"industry",icon:"🏭",name:"Industry subsidies",fx:"growth ▲▲ jobs ▲"},
+{id:"border",icon:"🚧",name:"Border security",fx:"immigration ▼"},
+{id:"social",icon:"🧑‍🤝‍🧑",name:"Social / welfare",fx:"approval ▲▲"},
+{id:"green",icon:"🌱",name:"Green energy",fx:"approval ▲ · slow growth"},
+{id:"debt",icon:"💳",name:"Debt repayment",fx:"interest ▼ fiscal ▲"}
+];
+/* ============ STATE ============ */
+var G=null, speed=0, timer=null, mapMode="share", sortMode="share", dossierCountry="US", dossierTab="overview", pendingStance="balanced", pendingEvent=null, sheetKind="";
+function freshGame(stance){
+  MX.forEach(function(s){s.share=0;s.sent=8;s.ideo0=s.ideo;s.dev0=s.dev;s.unemp0=s.unemp;});
+  return{month:0,stance:stance,usIdeo:stance.ideo,treasury:120,influence:12,approval:stance.appr,relation:stance.rel,
+    debt:820,budget:{infra:20,industry:15,border:15,social:25,green:10,debt:15},budgetApplied:null,
+    cumDiv:0,cumMexGain:0,cumAid:0,grievance:0,immigration:100,lastDiv:0,lastNet:0,windfallTax:0,tradeDeal:0,jointBorder:0,tariff:0,
+    cooldowns:{},demandCooldown:0,log:[],over:false,continued:false,lastRelParts:[],mexGovIdeo:-30};
+}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function fmt(n,d){return (n<0?"−":"")+"$"+Math.abs(n).toFixed(d==null?0:d)+"bn";}
+function sgn(n,d){return (n>0?"+":"")+n.toFixed(d==null?0:d);}
+function dateStr(){var m=G.month;var names=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];return names[m%12]+" Y"+(1+Math.floor(m/12));}
+function toast(t){var e=document.getElementById("toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(function(){e.style.display="none";},2600);}
+function news(t){G.log.unshift({m:G.month,t:t});if(G.log.length>80)G.log.pop();document.getElementById("ticker").textContent="📰 "+t;}
+function hint(t){document.getElementById("hint").textContent="💡 "+t;}
+/* ============ DERIVED ============ */
+function mexIdeo(){var p=0,s=0;MX.forEach(function(x){p+=x.pop;s+=x.pop*x.ideo;});return s/p;}
+function gap(){return Math.abs(G.usIdeo-mexIdeo());}
+function weightedShare(){var p=0,s=0;MX.forEach(function(x){p+=x.pop;s+=x.pop*x.share;});return s/p;}
+function borderShare(){var p=0,s=0;MX.forEach(function(x){if(x.border){p+=x.pop;s+=x.pop*x.share;}});return p?s/p:0;}
+function southShare(){var names=["Chiapas","Oaxaca","Guerrero","Veracruz","Puebla"];var p=0,s=0;MX.forEach(function(x){if(names.indexOf(x.n)>=0){p+=x.pop;s+=x.pop*x.share;}});return s/p;}
+function equityUS(){var t=G.cumDiv+G.cumMexGain;return t>0.5?100*G.cumDiv/t:0;}
+function priceParts(s){
+  var base=s.out*0.055*(0.7+s.dev/200);
+  var relM=clamp(1-G.relation/220,0.55,1.45);
+  var gapM=1+gap()/350;
+  var stanceM=G.stance.invDisc;
+  return{base:base,relM:relM,gapM:gapM,stanceM:stanceM,per1:base*relM*gapM*stanceM,banned:G.relation<=-60};
+}
+function immigrationCalc(){
+  var parts=[],flow=92;
+  var press=0,p=0;MX.forEach(function(x){press+=x.pop*x.mig;p+=x.pop;});var avgMig=press/p;
+  var baseAdd=(avgMig-58)*0.55;flow+=baseAdd;parts.push(["🇲🇽 push (jobs/poverty)",baseAdd]);
+  var b=-borderShare()*1.15;flow+=b;parts.push(["🚧 border-state US jobs ("+borderShare().toFixed(0)+"% owned)",b]);
+  var so=-southShare()*0.55;flow+=so;parts.push(["🌴 southern investment ("+southShare().toFixed(0)+"%)",so]);
+  var bs=-(G.budget.border-15)*0.85;flow+=bs;parts.push(["🛡️ border budget "+G.budget.border+"%",bs]);
+  if(G.jointBorder>0){flow-=12;parts.push(["🤝 joint border programme",-12]);}
+  if(G.relation<-40){flow+=16;parts.push(["😠 Mexico stops cooperating (relation "+Math.round(G.relation)+")",16]);}
+  else if(G.relation>40){flow-=6;parts.push(["😊 Mexico cooperates (relation "+Math.round(G.relation)+")",-6]);}
+  if(G.tariff>0){flow+=9;parts.push(["🧾 tariffs hurt Mexican jobs",9]);}
+  return{flow:clamp(flow,12,185),parts:parts};
+}
+function relFace(){return G.relation>=50?"😍":G.relation>=25?"😊":G.relation>=0?"😐":G.relation>=-30?"😟":G.relation>=-60?"😠":"🚫";}
+function scoreParts(){
+  var imm=clamp(100-(G.immigration-40)*0.9,0,100);
+  var fisc=clamp(70-G.debt/40+G.treasury/4,0,100);
+  return[["👍 Approval",G.approval],["🤝 Relation",clamp(G.relation+50,0,100)],["🚧 Immigration control",imm],
+    ["💼 US share of Mexico",clamp(weightedShare()*6,0,100)],["💳 Fiscal health",fisc]];
+}
+function totalScore(){var s=scoreParts(),t=0;s.forEach(function(x){t+=x[1];});return Math.round(t/s.length);}
+/* ============ TICK ============ */
+function tick(){
+  if(!G||G.over)return;
+  if(pendingEvent)return;
+  G.month++;
+  // dividends + equity + state drift
+  var div=0,mexGain=0,season=[0.9,0.92,1,1.02,1.05,1.18,1.25,1.22,1.05,1,0.95,1.1][G.month%12];
+  MX.forEach(function(s){
+    if(s.share>0){
+      var tour=s.geo.indexOf("🏖️")>=0||s.ind.indexOf("🏖️")>=0;
+      var noise=1+(Math.random()-0.5)*0.16*s.vol;
+      var d=s.share/100*s.out*0.10*s.ret*noise*(tour?season:1)*(G.tradeDeal>0?1.1:1)*(G.windfallTax>0?0.75:1);
+      div+=d;
+      var local=(1-s.share/100)*s.out*0.10*s.ret; // profit retained locally
+      var jobs=s.share/100*s.out*0.035*(1.3-s.dev/130); // wage/development benefit, bigger in poor states
+      mexGain+=local*0.22+jobs; // only part counts as "gain from the deal" for equity feel
+      // development & jobs
+      s.dev=clamp(s.dev+s.share*0.012,5,97);
+      s.unemp=clamp(s.unemp-s.share*0.004,1.8,9);
+      // ideology pull toward US gov
+      var rate=s.share<10?0.004:s.share<30?0.028:0.045;
+      var resist=s.sent<0?0.45:1;
+      s.ideo=clamp(s.ideo+(G.usIdeo-s.ideo)*rate*(s.share/30)*resist,-95,95);
+      s.sent=clamp(s.sent+(G.relation*0.5-s.share*0.55-s.sent)*0.06,-90,90);
+    }else{
+      s.ideo=clamp(s.ideo+(s.ideo0-s.ideo)*0.01,-95,95);
+      s.sent=clamp(s.sent+(G.relation*0.5-s.sent)*0.04,-90,90);
+    }
+  });
+  G.lastDiv=div;G.cumDiv+=div;G.cumMexGain+=mexGain;
+  // US budget / treasury
+  var revenue=42+ (G.budget.industry-15)*0.06+(G.budget.infra-20)*0.04;
+  var spend=40, interest=G.debt*0.0022;
+  var debtPay=spend*G.budget.debt/100;
+  G.debt=clamp(G.debt-debtPay+Math.max(0,spend+interest-revenue-div)*0.6,200,1600);
+  var net=revenue-spend-interest+div;
+  G.lastNet=net;G.treasury+=net;
+  G.influence=clamp(G.influence+1,0,24);
+  ["trade","aid","aidSouth","summit","joint","tariff"].forEach(function(k){if(G.cooldowns[k]>0)G.cooldowns[k]--;});
+  if(G.tradeDeal>0)G.tradeDeal--; if(G.jointBorder>0)G.jointBorder--; if(G.tariff>0)G.tariff--; if(G.windfallTax>0)G.windfallTax--;
+  if(G.demandCooldown>0)G.demandCooldown--;
+  // immigration
+  G.immigration=immigrationCalc().flow;
+  // grievance / equity
+  var ws=weightedShare(),eq=equityUS(),gDelta=0;
+  if(ws>12)gDelta+=(ws-12)*0.9; else if(ws>8)gDelta+=(ws-8)*0.4; else gDelta-=1.6;
+  if(eq>65&&G.cumDiv>8)gDelta+=(eq-65)*0.18;
+  if(div>1.4)gDelta+=(div-1.4)*1.1;
+  G.grievance=clamp(G.grievance+gDelta,0,100);
+  // relation
+  var parts=[],rd=0;
+  var gPart=clamp((34-gap())/20,-2.2,0.8);rd+=gPart;parts.push(["🧭 ideology gap "+Math.round(gap()),gPart]);
+  var ePart=G.grievance>55?-(G.grievance-55)*0.12:G.grievance<25?0.5:0;rd+=ePart;parts.push(["⚖️ equity / grievance "+Math.round(G.grievance),ePart]);
+  if(G.tradeDeal>0){rd+=0.5;parts.push(["📦 trade deal",0.5]);}
+  if(G.tariff>0){rd-=1.2;parts.push(["🧾 tariffs",-1.2]);}
+  if(G.immigration>125){rd-=0.6;parts.push(["🚧 immigration friction",-0.6]);}
+  if(ws>0&&ws<=8){rd+=0.25;parts.push(["💼 fair-share investment",0.25]);}
+  var mr=(20-G.relation)*0.012;rd+=mr;parts.push(["🌡️ drift to normal",mr]);
+  G.relation=clamp(G.relation+rd,-100,100);G.lastRelParts=parts;
+  // approval drifts to target
+  var target=50+(G.budget.social-25)*0.35+(G.budget.infra-20)*0.18+(G.budget.industry-15)*0.15+(G.budget.green-10)*0.12
+    -(G.immigration-85)*0.09*G.stance.immSens+(G.treasury<0?-9:0)-(G.debt>1050?5:0)+(div>1.5?2:0);
+  G.approval=clamp(G.approval+(clamp(target,8,92)-G.approval)*0.14,2,96);
+  // warnings / events
+  if(G.relation<=-60)news("🚫 Relation "+Math.round(G.relation)+" — Mexico BANS new US investment!");
+  else if(G.relation<=-45)news("😠 Relation "+Math.round(G.relation)+" — investment premium soaring.");
+  if(G.approval<25)news("📉 Approval "+Math.round(G.approval)+"% — Congress is restless.");
+  maybeEvent();
+  if(G.month>=48&&!G.continued){G.over=true;setSpeed(0);showTermEnd();}
+  renderAll();
+  if(sheetKind&&!pendingEvent)refreshSheet();
+}
+function maybeEvent(){
+  if(pendingEvent||G.month<2)return;
+  // Mexico demand — core equity tension
+  if(G.grievance>=70&&G.demandCooldown===0&&weightedShare()>5){
+    var demands=[
+      {t:"⚖️ Mexico demands: cap US ownership",b:"“You earn, we watch.” Mexico wants a 30% cap per state and a fairer split.",kind:"cap"},
+      {t:"🧾 Mexico demands: windfall tax",b:"Mexico wants a tax on US dividends for 12 months (−25% dividends).",kind:"tax"},
+      {t:"🌴 Mexico demands: invest in the south",b:"“Share the gains.” Fund Chiapas, Oaxaca & Guerrero development.",kind:"south"},
+      {t:"🚧 Mexico demands: loosen border grip",b:"Border states feel controlled from Washington. Divest some border share.",kind:"border"}
+    ];
+    var d=demands[Math.floor(Math.random()*demands.length)];
+    pendingEvent={title:d.t,body:d.b+"<br><br>⚖️ Equity: US takes <b>"+Math.round(equityUS())+"%</b> of gains · avg ownership <b>"+weightedShare().toFixed(0)+"%</b> · grievance <b>"+Math.round(G.grievance)+"</b>",
+      choices:[
+        {label:"✅ Accept — relation ▲▲, grievance resets",fn:function(){acceptDemand(d.kind);}},
+        {label:"🤝 Negotiate (◆4) — half measure",fn:function(){if(G.influence<4){toast("Need ◆4");return false;}G.influence-=4;G.grievance=clamp(G.grievance-38,0,100);G.relation=clamp(G.relation+7,-100,100);news("🤝 Demand negotiated down. Relation "+Math.round(G.relation)+".");}},
+        {label:"❌ Refuse — relation ▼▼, premium ▲",fn:function(){G.relation=clamp(G.relation-16,-100,100);G.grievance=clamp(G.grievance+12,0,100);news("❌ Demand refused! Relation "+Math.round(G.relation)+".");
+          if(G.grievance>=95){var big=MX.slice().sort(function(a,b){return b.share-a.share;})[0];if(big&&big.share>10){var cut=Math.min(15,big.share*0.4);big.share-=cut;news("🏴 Partial nationalisation: "+big.n+" US share −"+cut.toFixed(0)+"pts!");G.grievance=55;}}}}]
+    };
+    setSpeed(0);showEvent();return;
+  }
+  if(G.month===24){G.mexGovIdeo+= (Math.random()<0.5?-14:16);MX.forEach(function(s){s.ideo=clamp(s.ideo+(G.mexGovIdeo-mexIdeo())*0.25,-95,95);s.ideo0=s.ideo;});
+    pendingEvent={title:"🗳️ Mexico mid-term shift",body:"Mexico's government ideology moves to <b>"+Math.round(G.mexGovIdeo)+"</b>. Your gap is now <b>"+Math.round(gap())+"</b> — relation and investment prices will feel it.",choices:[{label:"OK",fn:function(){news("🗳️ Mexico ideology shifted. Gap "+Math.round(gap())+".");}}]};
+    setSpeed(0);showEvent();return;}
+  if(Math.random()<0.30){
+    var evs=[
+      function(){var pool=MX.filter(function(x){return x.vol>=1;});var s=pool[Math.floor(Math.random()*pool.length)];var up=Math.random()<0.5;s.out=clamp(s.out*(up?1.12:0.88),2,45);news((up?"📈 Commodity boom":"📉 Commodity bust")+" in "+s.n+" — output "+(up?"▲":"▼")+".");},
+      function(){news("🚶 Migrant caravan reported heading north — immigration pressure ▲ this season.");G.immigration=clamp(G.immigration+8,12,185);},
+      function(){var s=MX[Math.floor(Math.random()*32)];s.dev=clamp(s.dev+2,5,97);news("🏭 New factory opens in "+s.n+" — development ▲.");},
+      function(){if(G.debt>950){G.approval=clamp(G.approval-3,2,96);news("🏛️ Congress pushback over debt "+fmt(G.debt)+" — approval ▼.");}else news("🏛️ Congress quiet this month.");},
+      function(){var s=["Veracruz","Quintana Roo","Yucatán","Tabasco"][Math.floor(Math.random()*4)];var st=MX.filter(function(x){return x.n===s;})[0];st.out=clamp(st.out*0.93,2,45);news("🌀 Hurricane hits "+s+" — output ▼, rebuilding begins.");},
+      function(){news("📦 Cross-border trade steady. Trucks flowing through Laredo & Tijuana.");}
+    ];
+    evs[Math.floor(Math.random()*evs.length)]();
+  }
+}
+function acceptDemand(kind){
+  G.grievance=18;G.relation=clamp(G.relation+14,-100,100);G.demandCooldown=10;
+  if(kind==="cap"){MX.forEach(function(s){if(s.share>30){var excess=s.share-30;s.share=30;G.treasury+=excess*priceParts(s).per1*0.6;}});news("✅ Ownership capped at 30%/state. Excess bought back. Relation ▲▲");}
+  if(kind==="tax"){G.windfallTax=12;news("✅ Windfall tax accepted: dividends −25% for 12mo. Relation ▲▲");}
+  if(kind==="south"){G.treasury-=8;G.cumAid+=8;G.cumMexGain+=8;MX.forEach(function(s){if(["Chiapas","Oaxaca","Guerrero"].indexOf(s.n)>=0){s.dev=clamp(s.dev+4,5,97);s.unemp=clamp(s.unemp-0.5,1.8,9);s.sent=clamp(s.sent+14,-90,90);}});news("✅ $8bn southern development fund. Relation ▲▲");}
+  if(kind==="border"){MX.forEach(function(s){if(s.border&&s.share>15){var cut=s.share-15;s.share=15;G.treasury+=cut*priceParts(s).per1*0.7;}});news("✅ Border-state share trimmed to 15%. Relation ▲▲");}
+}
+/* ============ ACTIONS ============ */
+function invest(s,amt){
+  var pp=priceParts(s);
+  if(pp.banned){toast("🚫 Investment banned — relation "+Math.round(G.relation));return;}
+  if(G.treasury<amt){toast("💸 Treasury too low");return;}
+  var gain=amt/pp.per1;
+  if(s.share+gain>80){gain=80-s.share;amt=gain*pp.per1;if(gain<=0.05){toast("Cap 80% reached");return;}}
+  G.treasury-=amt;s.share+=gain;
+  s.sent=clamp(s.sent-(gain>18?7:2),-90,90);
+  news("💼 "+fmt(amt,1)+" → "+s.n+": US share now "+s.share.toFixed(1)+"%"+(s.border?" 🚧 border jobs ▲, immigration ▼":""));
+  hint(s.border?"Border share ▲ → immigration ▼, ideology drifts toward you.":"Watch ⚖️ equity — greedy extraction raises grievance.");
+  renderAll();openState(s);
+}
+function divest(s,pts){
+  pts=Math.min(pts,s.share);if(pts<=0)return;
+  var back=pts*priceParts(s).per1*0.7; // 30% haircut
+  s.share-=pts;G.treasury+=back;G.grievance=clamp(G.grievance-pts*0.5,0,100);G.relation=clamp(G.relation+pts*0.15,-100,100);
+  news("↩️ Divested "+pts.toFixed(0)+"pts of "+s.n+" for "+fmt(back,1)+" (haircut). Equity ▲ relation ▲");
+  renderAll();openState(s);
+}
+var DIPLOMACY=[
+{id:"trade",icon:"📦",name:"Trade deal",cost:"◆4 · $5bn",cd:14,fx:"relation +6 · dividends +10% 12mo",can:function(){return G.influence>=4&&G.treasury>=5&&G.relation>-50;},
+ fn:function(){G.influence-=4;G.treasury-=5;G.tradeDeal=12;G.relation=clamp(G.relation+6,-100,100);news("📦 Trade deal signed! Relation "+Math.round(G.relation)+", dividends ▲.");}},
+{id:"aid",icon:"🎁",name:"Aid package",cost:"◆2 · $10bn",cd:6,fx:"relation +5 · grievance −16 · equity ▲ (no ownership)",can:function(){return G.influence>=2&&G.treasury>=10;},
+ fn:function(){G.influence-=2;G.treasury-=10;G.cumAid+=10;G.cumMexGain+=10;G.grievance=clamp(G.grievance-16,0,100);G.relation=clamp(G.relation+5,-100,100);news("🎁 $10bn aid to Mexico. Grievance ▼ relation ▲.");}},
+{id:"aidSouth",icon:"🌴",name:"Aid: poor south",cost:"◆2 · $6bn",cd:6,fx:"Chiapas/Oaxaca/Guerrero dev ▲ · immigration ▼ · relation +5",can:function(){return G.influence>=2&&G.treasury>=6;},
+ fn:function(){G.influence-=2;G.treasury-=6;G.cumAid+=6;G.cumMexGain+=6;G.grievance=clamp(G.grievance-10,0,100);G.relation=clamp(G.relation+5,-100,100);
+   MX.forEach(function(s){if(["Chiapas","Oaxaca","Guerrero","Michoacán"].indexOf(s.n)>=0){s.dev=clamp(s.dev+3,5,97);s.unemp=clamp(s.unemp-0.4,1.8,9);s.mig=clamp(s.mig-4,10,98);s.sent=clamp(s.sent+10,-90,90);}});
+   news("🌴 Southern aid: jobs ▲ migration pressure ▼.");}},
+{id:"summit",icon:"🤝",name:"Summit",cost:"◆3",cd:8,fx:"relation +5 · ideology convergence small",can:function(){return G.influence>=3;},
+ fn:function(){G.influence-=3;G.relation=clamp(G.relation+5,-100,100);MX.forEach(function(s){s.ideo=clamp(s.ideo+(G.usIdeo-s.ideo)*0.03,-95,95);});news("🤝 Summit held. Relation "+Math.round(G.relation)+", ideologies closer.");}},
+{id:"joint",icon:"🚧",name:"Joint border programme",cost:"◆4 · $8bn",cd:12,fx:"immigration −12 for 12mo · needs relation > −20",can:function(){return G.influence>=4&&G.treasury>=8&&G.relation>-20;},
+ fn:function(){G.influence-=4;G.treasury-=8;G.jointBorder=12;G.relation=clamp(G.relation+3,-100,100);news("🚧 Joint border programme launched — immigration ▼▼.");}},
+{id:"tariff",icon:"🧾",name:"Tariff threat",cost:"◆2",cd:10,fx:"treasury +$6bn · approval +3 · relation −12 · immigration ▲",can:function(){return G.influence>=2;},
+ fn:function(){G.influence-=2;G.treasury+=6;G.approval=clamp(G.approval+3,2,96);G.relation=clamp(G.relation-12,-100,100);G.tariff=8;news("🧾 Tariffs threatened! Cash ▲ relation ▼▼ prices ▲.");}}
+];
+function doDiplomacy(id){
+  var d=DIPLOMACY.filter(function(x){return x.id===id;})[0];
+  if(G.cooldowns[id]>0||!d.can()){toast("Not available now");return;}
+  d.fn();G.cooldowns[id]=d.cd;G.immigration=immigrationCalc().flow;renderAll();openDiplomacy();
+}
+/* ============ RENDER ============ */
+function tileColor(s){
+  if(mapMode==="ideo"){var a=Math.abs(s.ideo);return "hsl("+(s.ideo<0?4:212)+","+Math.round(14+a*0.55)+"%,"+Math.round(87-a*0.42)+"%)";}
+  if(mapMode==="share"){var v=s.country==="MX"?s.share:clamp((G.budget.infra+G.budget.industry)/1.2,0,60);return "hsl(45,85%,"+Math.round(88-clamp(v,0,80)*0.62)+"%)";}
+  if(mapMode==="econ"){return "hsl(140,55%,"+Math.round(86-clamp(s.dev,0,100)*0.48)+"%)";}
+  var st=s.country==="MX"?s.sent:G.approval;return "hsl("+Math.round(clamp((st+60)/1.6,0,130))+",60%,72%)";
+}
+function tileVal(s){
+  if(mapMode==="ideo")return (s.ideo>25?"🔵 ":s.ideo<-25?"🔴 ":"⚪ ")+Math.round(s.ideo);
+  if(mapMode==="share")return s.country==="MX"?"🇺🇸 "+s.share.toFixed(0)+"%":"🏛️ fed";
+  if(mapMode==="econ")return "🏭 "+s.dev.toFixed(0);
+  return (s.country==="MX"?(s.sent>=0?"😊 ":"😟 ")+Math.round(s.sent):"👍 "+Math.round(G.approval)+"%");
+}
+function renderHUD(){
+  var imm=G.immigration;
+  document.getElementById("hud").innerHTML=
+   '<span class="stat"><small>📅 TERM</small>'+dateStr()+' · '+G.month+'/48</span>'+
+   '<div id="termbar"><div id="termfill" style="width:'+(G.month/48*100)+'%"></div></div>'+
+   '<span class="stat" title="Treasury"><small>💰 TREASURY</small><span class="'+(G.treasury<0?"down":"")+'">'+fmt(G.treasury)+'</span> <span class="sm '+(G.lastNet>=0?"up":"down")+'">'+sgn(G.lastNet,1)+'/mo</span></span>'+
+   '<span class="stat" title="Influence: regenerates +1/month"><small>◆ INFLUENCE</small>'+Math.floor(G.influence)+'</span>'+
+   '<span class="stat"><small>👍 APPROVAL</small><span class="'+(G.approval<35?"down":"")+'">'+Math.round(G.approval)+'%</span></span>'+
+   '<span class="stat"><small>🤝 RELATION</small>'+relFace()+' '+Math.round(G.relation)+'</span>'+
+   '<span class="stat" title="Illegal immigration flow index (100 = start)"><small>🚧 IMMIGRATION</small><span class="'+(imm>110?"down":imm<75?"up":"")+'">'+Math.round(imm)+'</span></span>'+
+   '<span class="stat"><small>💼 DIVIDENDS</small>'+fmt(G.lastDiv,1)+'/mo</span>'+
+   '<span class="speed"><button id="btnPause" aria-label="Pause" class="'+(speed===0?"sel":"")+'">⏸</button>'+
+   '<button id="btnStep" aria-label="Step one month">⏭</button>'+
+   '<button data-speed="1" class="'+(speed===1?"sel":"")+'" aria-label="Speed 1">▶</button>'+
+   '<button data-speed="2" class="'+(speed===2?"sel":"")+'" aria-label="Speed 2">▶▶</button>'+
+   '<button data-speed="3" class="'+(speed===3?"sel":"")+'" aria-label="Speed 3">⏩</button></span>';
+  document.getElementById("btnPause").onclick=function(){setSpeed(0);};
+  document.getElementById("btnStep").onclick=function(){setSpeed(0);tick();};
+  Array.prototype.forEach.call(document.querySelectorAll("[data-speed]"),function(b){b.onclick=function(){setSpeed(+b.getAttribute("data-speed"));};});
+}
+function renderMap(){
+  var modes=[["ideo","🧭 Ideology"],["share","🇺🇸 US share"],["econ","🏭 Economy"],["sent","😊 Sentiment"]];
+  var h='<div class="maphead"><h2>🇺🇸 United States</h2><span class="sm mut">you: '+G.stance.icon+' '+G.stance.name+' ('+sgn(G.usIdeo)+')</span><span class="modes">'+
+    modes.map(function(m){return '<button data-mode="'+m[0]+'" class="'+(mapMode===m[0]?"sel":"")+'">'+m[1]+'</button>';}).join("")+'</span></div>';
+  h+='<div class="gridUS">'+US.map(function(s,i){return tileHTML(s,"US",i);}).join("")+'</div>';
+  h+='<div class="maphead"><h2>🇲🇽 Mexico — 32 states</h2><span class="sm mut">avg 🇺🇸 '+weightedShare().toFixed(1)+'% · border 🇺🇸 '+borderShare().toFixed(1)+'% · ideology '+Math.round(mexIdeo())+' · gap '+Math.round(gap())+'</span></div>';
+  h+='<div class="gridMX">'+MX.map(function(s,i){return tileHTML(s,"MX",i);}).join("")+'</div>';
+  h+='<div class="legend">'+(mapMode==="ideo"?"🔴 left/statist −100 → 🔵 right/market +100. Owned states drift toward your marker ("+sgn(G.usIdeo)+").":
+      mapMode==="share"?"Gold intensity = US ownership %. 🚧 dashed = border state: owning it cuts immigration. Tap a state to invest.":
+      mapMode==="econ"?"Green intensity = development level. Rich north = expensive & stable · poor south = cheap, high migration pressure.":
+      "Sentiment toward the US. Heavy ownership + bad relation turns states hostile and resistant.")+'</div>';
+  document.getElementById("main").innerHTML=h;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-mode]"),function(b){b.onclick=function(){mapMode=b.getAttribute("data-mode");renderMap();};});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-tile]"),function(b){b.onclick=function(){var p=b.getAttribute("data-tile").split(":");openState(p[0]==="MX"?MX[+p[1]]:US[+p[1]]);};});
+}
+function tileHTML(s,c,i){
+  return '<button class="tile'+(s.border?" border":"")+'" data-tile="'+c+":"+i+'" style="background:'+tileColor(s)+'" aria-label="'+s.n+'">'+
+   '<b>'+(s.border?"🚧":"")+s.a+'</b><span>'+tileVal(s)+'</span>'+
+   (c==="MX"&&s.share>0.5?'<span class="own">🇺🇸 '+s.share.toFixed(0)+'%</span>':"")+'</button>';
+}
+var DOCK=[["map","🗺️","Map"],["budget","🏛️","Budget"],["invest","💼","Invest"],["diplo","🤝","Diplomacy"],["dossier","📖","Dossiers"],["news","📰","News"],["help","❓","Help"]];
+function renderDock(){
+  document.getElementById("dock").innerHTML=DOCK.map(function(d){
+    var badge=d[0]==="diplo"&&G.grievance>=55?" ⚠️":"";
+    return '<button data-dock="'+d[0]+'" class="'+(sheetKind===d[0]?"sel":"")+'"><span class="ic">'+d[1]+'</span>'+d[2]+badge+'</button>';}).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-dock]"),function(b){b.onclick=function(){openScreen(b.getAttribute("data-dock"));};});
+}
+function renderAll(){renderHUD();renderMap();renderDock();}
+/* ============ SHEETS ============ */
+function openSheet(title,html,kind){
+  sheetKind=kind||"";
+  document.getElementById("sheetTitle").textContent=title;
+  document.getElementById("sheetBody").innerHTML=html;
+  document.getElementById("overlay").classList.add("open");
+  renderDock();
+}
+function closeSheet(){document.getElementById("overlay").classList.remove("open");sheetKind="";renderDock();}
+document.getElementById("sheetClose").onclick=closeSheet;
+document.getElementById("overlay").addEventListener("click",function(e){if(e.target===this&&!pendingEvent)closeSheet();});
+function openScreen(k){
+  if(k==="map"){closeSheet();return;}
+  if(k==="budget")openBudget(); else if(k==="invest")openInvest(); else if(k==="diplo")openDiplomacy();
+  else if(k==="dossier")openDossier(); else if(k==="news")openNews(); else if(k==="help")openHelp();
+}
+function refreshSheet(){if(sheetKind)openScreen(sheetKind);}
+function meterHTML(label,val,min,max,color,note){
+  var pct=clamp((val-min)/(max-min)*100,0,100);
+  return '<div class="sm"><b>'+label+'</b> '+note+'</div><div class="meter"><i style="width:'+pct+'%;background:'+color+'"></i></div>';
+}
+function spectrumHTML(markers){
+  return '<div class="spectrum">'+markers.map(function(m){
+    return '<span class="mk" style="left:calc('+clamp((m[1]+100)/2,0,100)+'% - 1px)"><em>'+m[0]+'</em></span>';}).join("")+'</div>'+
+    '<div class="sm mut" style="display:flex;justify-content:space-between"><span>🔴 −100 statist</span><span>0</span><span>🔵 +100 market</span></div>';
+}
+function openState(s){
+  var isMX=s.country==="MX",pp=isMX?priceParts(s):null;
+  var lean=s.ideo>25?"🔵 right / market":s.ideo<-25?"🔴 left / statist":"⚪ centre";
+  var h='<div class="kv">'+
+   '<div><small>🏙️ CAPITAL</small>'+s.cap+'</div><div><small>👥 POPULATION ≈</small>'+s.pop.toFixed(1)+'M</div>'+
+   '<div><small>🧭 POLITICAL STANCE</small>'+lean+' ('+sgn(Math.round(s.ideo))+')</div>'+
+   '<div><small>🏭 OUTPUT (game)</small>'+fmt(s.out)+'/mo · dev '+Math.round(s.dev)+'/100</div>'+
+   '<div><small>🏢 INDUSTRIES</small>'+s.ind+'</div><div><small>⛏️ RESOURCES</small>'+s.res+'</div>'+
+   '<div><small>🗺️ GEOGRAPHY</small>'+s.geo+'</div>'+
+   '<div><small>💼 JOBS</small>unemployment '+s.unemp.toFixed(1)+'%'+(isMX?' · migration pressure '+Math.round(s.mig)+'/100':"")+'</div>'+
+   (isMX?'<div><small>🇺🇸 US OWNERSHIP</small><b class="gold">'+s.share.toFixed(1)+'%</b> · sentiment '+(s.sent>=0?"😊 ":"😟 ")+Math.round(s.sent)+'</div>'+
+         '<div><small>💵 RETURN</small>×'+s.ret.toFixed(2)+(s.vol>=1?" · 🎢 volatile":s.vol<=0.45?" · 🛡️ stable":"")+(s.ind.indexOf("🏖️")>=0||s.geo.indexOf("🏖️")>=0?" · 🏖️ seasonal":"")+'</div>'
+        :'<div><small>🏛️ FEDERAL FOCUS</small>infra '+G.budget.infra+'% · industry '+G.budget.industry+'% · social '+G.budget.social+'%</div>'+
+         '<div><small>👍 APPROVAL</small>'+Math.round(G.approval)+'%</div>')+
+   '</div>';
+  h+='<h3 style="margin:14px 0 2px">🧭 Ideology</h3>'+spectrumHTML([["📍",s.ideo],["🇺🇸",G.usIdeo],["🇲🇽",mexIdeo()]])+
+     '<div class="sm mut">📍 this '+(isMX?"state":"region")+' · 🇺🇸 your gov '+sgn(G.usIdeo)+' · 🇲🇽 Mexico avg '+Math.round(mexIdeo())+'</div>';
+  if(isMX){
+    var divNow=s.share/100*s.out*0.10*s.ret;
+    h+='<div class="card" style="margin-top:12px"><h3>💼 Invest — buy US share</h3>';
+    if(pp.banned)h+='<p class="down"><b>🚫 BANNED</b> — relation '+Math.round(G.relation)+' ≤ −60. Repair diplomacy first (aid, summit, accept demands, divest).</p>';
+    else{
+      h+='<div class="sm" style="line-height:1.7">Price per 1%: <b class="gold">'+fmt(pp.per1,2)+'</b><br>'+
+       '🏭 base '+fmt(pp.base,2)+' × 🤝 relation ×'+pp.relM.toFixed(2)+' × 🧭 ideology gap ×'+pp.gapM.toFixed(2)+' × '+G.stance.icon+' stance ×'+pp.stanceM.toFixed(2)+'<br>'+
+       '💵 Dividend at current share ≈ <b class="up">'+fmt(divNow,2)+'/mo</b> · Mexico keeps '+(100-s.share).toFixed(0)+'% + jobs</div>'+
+       '<div class="amt">'+[1,5,10,25].map(function(a){return '<button data-inv="'+a+'" '+(G.treasury<a?"disabled":"")+'>'+fmt(a)+'<br><span class="sm">+'+(a/pp.per1).toFixed(1)+'pts</span></button>';}).join("")+'</div>';
+    }
+    if(s.share>0.5)h+='<button id="divestBtn" style="width:100%">↩️ Sell 5pts back (≈'+fmt(Math.min(5,s.share)*pp.per1*0.7,1)+', 30% haircut) — equity ▲ relation ▲</button>';
+    h+='<p class="sm mut" style="line-height:1.6">Effects: share ≥10% → ideology drifts toward 🇺🇸'+(s.border?' · 🚧 border jobs → immigration ▼':'')+
+       (s.mig>70?' · 🌴 high migration pressure: jobs here cut the push north':'')+' · avg ownership &gt;12% → ⚖️ grievance ▲</p></div>';
+  }else{
+    h+='<div class="card" style="margin-top:12px"><h3>🏛️ Federal policy</h3><p class="sm mut">Steer this region via the national budget.</p><button id="goBudget" style="width:100%">🏛️ Open Budget</button></div>';
+  }
+  openSheet((isMX?"🇲🇽 ":"🇺🇸 ")+s.n,h,"state");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-inv]"),function(b){b.onclick=function(){invest(s,+b.getAttribute("data-inv"));};});
+  var dv=document.getElementById("divestBtn");if(dv)dv.onclick=function(){divest(s,5);};
+  var gb=document.getElementById("goBudget");if(gb)gb.onclick=openBudget;
+}
+function openBudget(){
+  var total=BUDGET_CATS.reduce(function(t,c){return t+G.budget[c.id];},0);
+  var h='<p class="sm mut">Monthly spend $40bn split by %. Revenue ≈ $42bn + dividends '+fmt(G.lastDiv,1)+' − interest '+fmt(G.debt*0.0022,1)+' → net <b class="'+(G.lastNet>=0?"up":"down")+'">'+sgn(G.lastNet,1)+'/mo</b> · debt '+fmt(G.debt)+'</p>';
+  h+=BUDGET_CATS.map(function(c){
+    return '<div class="stepper"><span class="grow"><b>'+c.icon+' '+c.name+'</b><br><span class="sm mut">'+c.fx+'</span></span>'+
+     '<button data-bud="'+c.id+':-5" aria-label="Decrease '+c.name+'">−</button><span class="val">'+G.budget[c.id]+'%</span>'+
+     '<button data-bud="'+c.id+':5" aria-label="Increase '+c.name+'">+</button></div>';}).join("");
+  h+='<p>Total <b class="'+(total===100?"up":"down")+'">'+total+'%</b> '+(total!==100?"— must be 100% (adjust ±5)":"✅")+'</p>'+
+     '<div class="diagram">🚧 border % ▲ → immigration ▼ · 🧑‍🤝‍🧑 social ▲ → approval ▲▲ · 🏭🛣️ ▲ → growth/revenue ▲ · 💳 debt ▲ → interest ▼</div>';
+  openSheet("🏛️ US Budget",h,"budget");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-bud]"),function(b){b.onclick=function(){
+    var p=b.getAttribute("data-bud").split(":");G.budget[p[0]]=clamp(G.budget[p[0]]+(+p[1]),0,70);
+    G.immigration=immigrationCalc().flow;renderAll();openBudget();};});
+}
+function openInvest(){
+  var sorts=[["share","🇺🇸 share"],["ret","💵 return"],["price","🏷️ price"],["name","🔤 name"]];
+  var list=MX.slice();
+  if(sortMode==="share")list.sort(function(a,b){return b.share-a.share;});
+  if(sortMode==="ret")list.sort(function(a,b){return b.ret-a.ret;});
+  if(sortMode==="price")list.sort(function(a,b){return priceParts(a).per1-priceParts(b).per1;});
+  if(sortMode==="name")list.sort(function(a,b){return a.n<b.n?-1:1;});
+  var pp0=priceParts(MX[0]);
+  var h='<p class="sm mut">Avg ownership <b>'+weightedShare().toFixed(1)+'%</b> · border <b>'+borderShare().toFixed(1)+'%</b> · dividends <b class="up">'+fmt(G.lastDiv,1)+'/mo</b>'+
+    (pp0.banned?' · <b class="down">🚫 INVESTMENT BANNED (relation ≤ −60)</b>':"")+'</p>'+
+    '<div class="tabs">'+sorts.map(function(s){return '<button data-sort="'+s[0]+'" class="'+(sortMode===s[0]?"sel":"")+'">'+s[1]+'</button>';}).join("")+'</div>';
+  h+=list.map(function(s){
+    return '<button class="row" data-state="'+MX.indexOf(s)+'"><span style="font-size:18px">'+(s.border?"🚧":"🇲🇽")+'</span>'+
+     '<span class="grow"><b>'+s.n+'</b> <span class="sm mut">'+s.ind.split("·")[0]+'</span><br><span class="sm mut">dev '+Math.round(s.dev)+' · 🧭 '+sgn(Math.round(s.ideo))+' · mig '+Math.round(s.mig)+'</span></span>'+
+     '<span class="sm" style="text-align:right">🇺🇸 <b class="gold">'+s.share.toFixed(0)+'%</b><br>💵 ×'+s.ret.toFixed(2)+' · 🏷️ '+fmt(priceParts(s).per1,2)+'/1%</span></button>';}).join("");
+  openSheet("💼 Invest in Mexico",h,"invest");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-sort]"),function(b){b.onclick=function(){sortMode=b.getAttribute("data-sort");openInvest();};});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-state]"),function(b){b.onclick=function(){openState(MX[+b.getAttribute("data-state")]);};});
+}
+function openDiplomacy(){
+  var ic=immigrationCalc();
+  var h=meterHTML("🤝 Relation",G.relation,-100,100,G.relation>=0?"var(--green)":"var(--red)",relFace()+" <b>"+Math.round(G.relation)+"</b> / −100…+100"+(G.relation<=-60?' · <b class="down">🚫 investment banned</b>':G.relation<=-30?' · 🏷️ heavy premium':""))+
+    meterHTML("⚖️ Equity — US share of gains",equityUS(),0,100,equityUS()>65?"var(--red)":"var(--teal)","<b>"+Math.round(equityUS())+"%</b> US vs "+Math.round(100-equityUS())+"% Mexico (dividends "+fmt(G.cumDiv,1)+" · Mexico gain+aid "+fmt(G.cumMexGain,1)+")")+
+    meterHTML("😠 Grievance",G.grievance,0,100,G.grievance>=70?"var(--red)":G.grievance>=45?"var(--gold)":"var(--green)","<b>"+Math.round(G.grievance)+"</b>/100 · demand at 70 · avg ownership "+weightedShare().toFixed(1)+"%")+
+    '<h3 style="margin:12px 0 2px">🧭 Ideology gap '+Math.round(gap())+'</h3>'+spectrumHTML([["🇺🇸",G.usIdeo],["🇲🇽",mexIdeo()]])+
+    '<div class="sm mut">Closer → relation ▲ &amp; prices ▼. Owning Mexican states pulls 🇲🇽 toward 🇺🇸.</div>';
+  if(G.lastRelParts.length)h+='<div class="card" style="margin-top:10px"><h3>🤝 Relation last month — why</h3><div class="sm" style="line-height:1.8">'+
+    G.lastRelParts.map(function(p){return p[0]+' <b class="'+(p[1]>=0?"up":"down")+'">'+sgn(p[1],1)+'</b>';}).join("<br>")+'</div></div>';
+  h+='<div class="card" style="margin-top:10px"><h3>🚧 Immigration index '+Math.round(ic.flow)+' — why</h3><div class="sm" style="line-height:1.8">'+
+    ic.parts.map(function(p){return p[0]+' <b class="'+(p[1]<=0?"up":"down")+'">'+sgn(p[1],0)+'</b>';}).join("<br>")+'</div></div>';
+  h+='<h3 style="margin:14px 0 8px">🎬 Actions</h3><div class="cards">'+DIPLOMACY.map(function(d){
+    var cd=G.cooldowns[d.id]||0,ok=cd===0&&d.can();
+    return '<div class="card"><h3>'+d.icon+' '+d.name+'</h3><div class="sm mut" style="line-height:1.6">'+d.fx+'<br>Cost '+d.cost+(cd>0?' · ⏳ '+cd+'mo':"")+'</div>'+
+     '<button data-diplo="'+d.id+'" '+(ok?"":"disabled")+' style="width:100%;margin-top:8px">'+d.icon+' Do it</button></div>';}).join("")+'</div>';
+  var active=[];if(G.tradeDeal>0)active.push("📦 trade deal "+G.tradeDeal+"mo");if(G.jointBorder>0)active.push("🚧 joint border "+G.jointBorder+"mo");
+  if(G.tariff>0)active.push("🧾 tariffs "+G.tariff+"mo");if(G.windfallTax>0)active.push("🧾 windfall tax "+G.windfallTax+"mo");
+  if(active.length)h+='<p class="sm mut">Active: '+active.join(" · ")+'</p>';
+  openSheet("🤝 Diplomacy — Mexico",h,"diplo");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-diplo]"),function(b){b.onclick=function(){doDiplomacy(b.getAttribute("data-diplo"));};});
+}
+function openDossier(){
+  var h='<div class="tabs"><button data-dc="US" class="'+(dossierCountry==="US"?"sel":"")+'">🇺🇸 USA</button>'+
+    '<button data-dc="MX" class="'+(dossierCountry==="MX"?"sel":"")+'">🇲🇽 Mexico</button></div>'+
+    '<div class="tabs">'+[["overview","📋 Overview"],["economy","🏭 Economy"],["politics","🧭 Politics"],["geo","🗺️ Geography"]].map(function(t){
+      return '<button data-dt="'+t[0]+'" class="'+(dossierTab===t[0]?"sel":"")+'">'+t[1]+'</button>';}).join("")+'</div>';
+  if(dossierCountry==="US"){
+    if(dossierTab==="overview")h+='<div class="kv"><div><small>👥 POPULATION ≈</small>340M</div><div><small>🏙️ CAPITAL</small>Washington, DC</div>'+
+      '<div><small>🏛️ GOVERNMENT</small>Federal republic · you: President ('+G.stance.icon+' '+G.stance.name+')</div><div><small>🧭 GOV IDEOLOGY</small>'+sgn(G.usIdeo)+'</div>'+
+      '<div><small>👍 APPROVAL</small>'+Math.round(G.approval)+'%</div><div><small>💰 TREASURY / DEBT</small>'+fmt(G.treasury)+' / '+fmt(G.debt)+'</div></div>'+
+      '<p class="sm mut" style="line-height:1.6">6 regions on the map (Northeast → Pacific, incl. AK/HI). Tap any tile for its traits. Term: 48 months, scored on approval, relation, immigration, US share of Mexico and fiscal health.</p>';
+    if(dossierTab==="economy")h+='<div class="kv"><div><small>🏭 SECTORS</small>💻 tech · 🏦 finance · 🛢️ energy · 🚗 autos · 🌽 agriculture</div>'+
+      '<div><small>📦 TRADE WITH MEXICO</small>Mexico is a top US trading partner; autos &amp; electronics cross the border repeatedly</div>'+
+      '<div><small>💼 YOUR MEXICO STAKES</small>avg '+weightedShare().toFixed(1)+'% · dividends '+fmt(G.lastDiv,1)+'/mo</div>'+
+      '<div><small>🚧 IMMIGRATION INDEX</small>'+Math.round(G.immigration)+' (100 = start)</div></div>';
+    if(dossierTab==="politics")h+='<h3>🧭 Ideology spectrum</h3>'+spectrumHTML([["🇺🇸",G.usIdeo],["🇲🇽",mexIdeo()]])+
+      '<p class="sm mut" style="line-height:1.6">Gap <b>'+Math.round(gap())+'</b>. US regions lean 🔵 market in the South/Mountain, ⚪ centre on the Pacific, 🔴-leaning cities in the Northeast. Your stance sets the 🇺🇸 marker Mexican states drift toward when you own them.</p>';
+    if(dossierTab==="geo")h+='<p class="sm" style="line-height:1.7">🌊 Atlantic + Pacific + Gulf coasts · ⛰️ Rockies &amp; Appalachians · 🌾 Great Plains breadbasket · 🛢️ Texas shale · 🚧 3,100km border with Mexico (CA · AZ · NM · TX).</p>';
+  }else{
+    if(dossierTab==="overview")h+='<div class="kv"><div><small>👥 POPULATION ≈</small>130M</div><div><small>🏙️ CAPITAL</small>Mexico City (CDMX)</div>'+
+      '<div><small>🏛️ GOVERNMENT</small>Federal republic · 32 states · left-leaning gov ≈ '+Math.round(G.mexGovIdeo)+'</div><div><small>🧭 AVG IDEOLOGY</small>'+Math.round(mexIdeo())+' (gap '+Math.round(gap())+')</div>'+
+      '<div><small>🤝 RELATION</small>'+relFace()+' '+Math.round(G.relation)+'</div><div><small>🇺🇸 US TOTAL SHARE</small>'+weightedShare().toFixed(1)+'% (border '+borderShare().toFixed(1)+'%)</div></div>'+
+      meterHTML("⚖️ Profit split — US take",equityUS(),0,100,equityUS()>65?"var(--red)":"var(--teal)","<b>"+Math.round(equityUS())+"%</b> US · "+Math.round(100-equityUS())+"% Mexico")+
+      meterHTML("😠 Grievance",G.grievance,0,100,G.grievance>=70?"var(--red)":"var(--gold)","<b>"+Math.round(G.grievance)+"</b>/100"+(G.grievance>=55?" · ⚠️ demand brewing":""));
+    if(dossierTab==="economy")h+='<div class="kv"><div><small>🏭 SECTORS</small>🚗 autos · 🏭 maquiladoras · 🛢️ oil · 🏖️ tourism · 🌽 agriculture · ⛏️ silver/copper</div>'+
+      '<div><small>📦 TRADE DEPENDENCE</small>~80% of exports go to the USA — tariffs &amp; relation hit jobs fast</div>'+
+      '<div><small>⬆️ RICH NORTH</small>Nuevo León · Querétaro · Aguascalientes · Baja California — expensive, stable, 🔵</div>'+
+      '<div><small>⬇️ POOR SOUTH</small>Chiapas · Oaxaca · Guerrero — cheap, 🔴, high migration pressure</div></div>';
+    if(dossierTab==="politics")h+='<h3>🧭 Ideology spectrum</h3>'+spectrumHTML([["🇺🇸",G.usIdeo],["🇲🇽",mexIdeo()]])+
+      '<p class="sm mut" style="line-height:1.6">North (NL, COAH, AGS, QRO) leans 🔵 market; south &amp; capital lean 🔴 statist. Owning ≥10% of a state pulls it toward 🇺🇸 — strong above 30%, resisted when sentiment is hostile. Mid-term shift at month 24.</p>';
+    if(dossierTab==="geo")h+='<p class="sm" style="line-height:1.7">🚧 6 border states: Baja California · Sonora · Chihuahua · Coahuila · Nuevo León · Tamaulipas.<br>🌵 Desert north · ⛰️ Sierra Madre spine · 🌴 tropical south · 🏖️ Cancún/Yucatán Caribbean · 🛢️ Gulf oil (Tabasco, Campeche) · 🌀 hurricane coasts.</p>';
+  }
+  h+='<p class="sm mut">Figures are game approximations, not official statistics.</p>';
+  openSheet("📖 Country Dossiers",h,"dossier");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-dc]"),function(b){b.onclick=function(){dossierCountry=b.getAttribute("data-dc");openDossier();};});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-dt]"),function(b){b.onclick=function(){dossierTab=b.getAttribute("data-dt");openDossier();};});
+}
+function openNews(){
+  var h='<div class="log">'+(G.log.length?G.log.map(function(l){return '<div><span class="mut sm">M'+l.m+'</span> '+l.t+'</div>';}).join(""):'<div>No news yet — press ▶ or ⏭.</div>')+'</div>';
+  openSheet("📰 News & Log",h,"news");
+}
+function openHelp(){
+  var h='<div class="diagram"><b>🎯 Goal (48 months)</b><br>👍 approval + 🤝 relation + 🚧 immigration control + 💼 US share of Mexico + 💳 fiscal health → score /100</div>'+
+   '<div class="diagram"><b>🔗 How it interacts</b><br>'+
+   '💼 buy share of a 🇲🇽 state → 💵 dividends + jobs there<br>'+
+   '🇺🇸 share ≥10% → 🧭 state ideology drifts toward your gov<br>'+
+   '🚧 border-state share ▲ → jobs ▲ → illegal immigration ▼<br>'+
+   '🌴 southern investment/aid → migration push ▼<br>'+
+   '🧭 ideology gap ▼ → 🤝 relation ▲ → 🏷️ investment price ▼<br>'+
+   '⚖️ US takes &gt;65% of gains or owns &gt;12% avg → 😠 grievance ▲ → 📜 demands → refuse → relation ▼▼ → 🏷️ premium → relation ≤−60 → 🚫 BANNED</div>'+
+   '<div class="diagram"><b>🏷️ Price per 1%</b> = 🏭 state size/dev × 🤝 relation × 🧭 gap × stance<br>Rich north: expensive, stable, high return. Poor south: cheap, volatile, cuts migration.</div>'+
+   '<div class="diagram"><b>🎮 Controls</b><br>Tap tile → state dossier + invest · dock = Budget / Invest / Diplomacy / Dossiers / News<br>⏸ pause · ⏭ step 1 month · ▶ ▶▶ ⏩ speeds · ◆ influence +1/mo, spent on diplomacy</div>'+
+   '<button id="restartBtn" style="width:100%">🔄 Restart — pick a new stance</button>';
+  openSheet("❓ Help",h,"help");
+  document.getElementById("restartBtn").onclick=function(){closeSheet();setSpeed(0);document.getElementById("start").style.display="block";};
+}
+function showEvent(){
+  var ev=pendingEvent;
+  openSheet(ev.title,'<p style="line-height:1.6">'+ev.body+'</p>'+ev.choices.map(function(c,i){
+    return '<button data-choice="'+i+'" style="width:100%;margin-bottom:8px;text-align:left">'+c.label+'</button>';}).join(""),"event");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-choice]"),function(b){b.onclick=function(){chooseEvent(+b.getAttribute("data-choice"));};});
+}
+function chooseEvent(i){if(!pendingEvent)return;var r=pendingEvent.choices[i].fn();if(r===false)return;pendingEvent=null;closeSheet();G.immigration=immigrationCalc().flow;renderAll();}
+function showTermEnd(){
+  var parts=scoreParts(),total=totalScore();
+  var grade=total>=75?"🏆 Statesman":total>=60?"🥈 Solid president":total>=45?"😐 Mixed legacy":"📉 Rough term";
+  var h='<div class="big">'+grade+' — '+total+'/100</div><div style="margin:12px 0">'+
+    parts.map(function(p){return meterHTML(p[0],p[1],0,100,p[1]>=60?"var(--green)":p[1]>=40?"var(--gold)":"var(--red)","<b>"+Math.round(p[1])+"</b>");}).join("")+'</div>'+
+    '<p class="sm mut" style="line-height:1.7">🇲🇽 avg ownership '+weightedShare().toFixed(1)+'% · border '+borderShare().toFixed(1)+'% · 🤝 relation '+Math.round(G.relation)+
+    ' · 🚧 immigration '+Math.round(G.immigration)+' · 💵 dividends earned '+fmt(G.cumDiv,1)+' · 🎁 aid given '+fmt(G.cumAid,1)+' · 💰 treasury '+fmt(G.treasury)+'</p>'+
+    '<button id="continueBtn" style="width:100%;margin-bottom:8px">▶ Continue beyond term</button>'+
+    '<button id="againBtn" style="width:100%">🔄 New term (pick stance)</button>';
+  openSheet("🏁 End of term — score",h,"end");
+  document.getElementById("continueBtn").onclick=function(){G.continued=true;G.over=false;closeSheet();hint("Continuing beyond the term — score was "+total+"/100.");};
+  document.getElementById("againBtn").onclick=function(){closeSheet();document.getElementById("start").style.display="block";};
+}
+/* ============ SPEED / START ============ */
+function setSpeed(s){
+  speed=s;clearInterval(timer);
+  if(s>0)timer=setInterval(tick,[0,1600,800,380][s]);
+  if(G)renderHUD();
+}
+function renderStances(){
+  document.getElementById("stances").innerHTML=STANCES.map(function(s){
+    return '<button class="stance card'+(pendingStance===s.id?" sel":"")+'" data-stance="'+s.id+'"><h3>'+s.icon+' '+s.name+' <span class="sm mut">🧭 '+sgn(s.ideo)+'</span></h3>'+
+     '<div class="sm" style="line-height:1.6">'+s.desc+'<br><span class="mut">'+s.fx+'</span></div></button>';}).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-stance]"),function(b){b.onclick=function(){pendingStance=b.getAttribute("data-stance");renderStances();};});
+}
+document.getElementById("startBtn").onclick=function(){
+  var stance=STANCES.filter(function(s){return s.id===pendingStance;})[0];
+  MX.forEach(function(s){if(s.ideo0!=null){s.ideo=s.ideo0;s.dev=s.dev0;s.unemp=s.unemp0;}});
+  G=freshGame(stance);pendingEvent=null;G.immigration=immigrationCalc().flow;
+  document.getElementById("start").style.display="none";
+  news("🏛️ Inauguration: "+stance.icon+" "+stance.name+" administration. Mexico watches closely.");
+  hint("Tap a 🇲🇽 border state (🚧) to invest, or open 🤝 Diplomacy. Then press ▶.");
+  setSpeed(0);renderAll();
+};
+renderStances();
+// expose for automated logic checks
+window.__game={get G(){return G;},tick:tick,MX:MX,US:US,invest:invest,immigrationCalc:immigrationCalc,weightedShare:weightedShare,borderShare:borderShare,priceParts:priceParts,chooseEvent:chooseEvent,diplomacy:doDiplomacy,get pending(){return pendingEvent;},equityUS:equityUS};
+</script>
+</body>
+</html>
