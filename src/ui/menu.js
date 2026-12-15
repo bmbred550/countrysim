@@ -19,6 +19,7 @@ function openMenu(){
     ["diplo","🤝","Diplo","🤝 "+Math.round(G.relation)+" · 🚧 "+Math.round(G.immigration)+
       " · 🧭 gap "+Math.round(gap())+" · 😠 "+Math.round(G.grievance),
       (G.grievance>=55||occupied().length>0||G.incursion)?"!":""],
+    ["education","🎓","Education","🎓 "+Math.round(G.humanCap)+" · 🏫"+Math.round(ensureEdu().school)+" 🛠️"+Math.round(G.edu.trades)+" 🎓"+Math.round(G.edu.uni),""],
     ["map","🗺️","Map","🇺🇸+🇲🇽 tiles",""]];
   if(G.war&&(G.war.active||G.war.weariness>0)||G.incursion)items.unshift(["war","⚔","War",G.war&&G.war.active?"⚔ "+sgn(Math.round(G.war.score))+
     " · 😩 "+Math.round(G.war.weariness):G.war?"😩 "+Math.round(G.war.weariness)+" fading":"🇲🇽⚔ "+G.incursion.a,
@@ -64,6 +65,9 @@ function openHelp(){
    'Lobby in Politics: tap member → firm your side · n lobbies = ◆n² (1·4·9·16) · moderates drift /10d, lobbied may slip<br>'+
    '📜 propose ◆3 / 6mo · today’s lean shown first · laws ⏳3y (🔍 Oversight 2y) · ⚖️ push 1 value<br>'+
    'Your party\'s bill passes 👍+1 · fails 👍−1</div>'+
+   '<div class="diagram"><b>🎓 Education</b><br>🏛️ Education % split 🏫 Schools · 🛠️ Trades · 🎓 Universities (5%/tap, 10–80%)<br>'+
+   '⏳ funding arrives later: 🏫 ~4y · 🛠️ ~6mo · 🎓 ~2y · 🎓 cap. = ½🏫+⅓🛠️+⅕🎓 · default 50/30/20 = most long-run<br>'+
+   '📜 policies ◆ to enact, free to repeal (⏳180d) · ✓/✗ value fit ±3% · 🇲🇽 🏫 aid $5bn+◆1 → 🚧 push▼ ~1y</div>'+
    '<div class="diagram"><b>🏛️⚠️ Impeach</b><br>Meter in Politics · HUD warn ≥50 · warn 65 · vote 85 (never blind)<br>'+
    '▲: 👍▼▼ · 📰 scandal · ⚔/🔥 · 💳 crisis · ▼: 👍▲ · quiet<br>'+
    'Whip ◆4 = fading 🛡️ · cure = good gov.</div>'+
