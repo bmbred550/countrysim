@@ -361,13 +361,24 @@
       g.openScreen("war"); g.openScreen("diplo");
       assert(d.getElementById("warPanelBtn"), "Diplo has no war panel button during the war");
       g.openScreen("menu"); assert(d.querySelector('[data-menu="war"]'), "Menu has no War entry");
+      // advance: blocked under +20, works at +30 into a neighbour only
+      g.G.war.score = 5; g.G.treasury += 400; g.G.influence = 24;
+      assert(!w.canAdvance(mx("CHIH")).ok, "Advance allowed at score 5");
+      g.G.war.score = 30;
+      assert(!w.canAdvance(mx("YUC")).ok, "Advance allowed into a far state");
+      assert(w.advanceTargets().indexOf(mx("CHIH")) >= 0, "Chihuahua should border Sonora");
+      assert(w.warAdvance(mx("CHIH")) && mx("CHIH").occ && g.G.war.score === 20, "Advance into Chihuahua failed");
+      // counter-attack: below −40 Mexico retakes the state with the most unrest each month
+      g.G.war.score = -60; mx("CHIH").occ.unrest = 90;
+      play(w, (Math.floor(g.G.day / 30) + 1) * 30 + 30, 0);
+      assert(!mx("CHIH").occ, "Counter-attack did not retake Chihuahua");
       g.occAction(mx("SON"), "withdraw"); g.occAction(mx("BC"), "withdraw");
       play(w, g.G.day + 1, 0);
       assert(g.G.war && !g.G.war.active, "War did not end when no state was held");
       play(w, g.G.day + 600, 0);
       assert(!g.G.war, "Weariness never faded after the war");
       w.closeSheet();
-      return "war started, posture, weariness, joined, ended, faded";
+      return "war started, posture, weariness, joined, advance, counter-attack, ended, faded";
     } },
     { name: "Every screen opens without errors", run: function (w) {
       var g = start(w, "D", "balanced"), opened = [];

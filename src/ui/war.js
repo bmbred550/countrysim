@@ -47,6 +47,17 @@ function openWar(){
         Math.round(o.unrest)+'</b> ('+sgn(unrestRate(s),1)+'/mo)</span></button>';}).join("");
   }
   if(w.active){
+    var tg=advanceTargets();
+    h+='<div class="sect">➡️ Advance</div>'+
+      '<p class="sm mut" style="line-height:1.6">⚔ ≥ +'+WAR_ADVANCE_MIN+' · ½ cost · ◆3 · ⚔−10 · neighbours of held states'+
+      (w.score<WAR_ADVANCE_MIN?' · <b class="down">⚔ '+sgn(Math.round(w.score))+' too low</b>':'')+
+      ' · ⚔ &lt; −40 → 🇲🇽 retakes one /mo</p>'+
+      (tg.length?tg.map(function(s){var c=advanceCost(s),ok=canAdvance(s);
+        return '<button class="row" data-advance="'+MX.indexOf(s)+'" '+(ok.ok?"":"disabled")+
+          ' aria-label="Advance into '+s.n+'"><span style="font-size:18px">➡️</span><span class="grow"><b>'+s.n+'</b> '+
+          '<span class="sm mut">👥 '+s.pop+'M · 🧭 '+sgn(Math.round(s.ideo))+'</span></span>'+
+          '<span class="sm">'+fmt(c.usd)+' · ◆'+c.inf+'</span></button>';}).join(""):
+        '<p class="sm mut">— no neighbour left</p>');
     h+='<div class="btnrow"><button id="warCeaseBtn" class="primary" '+
       ((G.cooldowns.ceasefire||0)>0||G.influence<4||G.treasury<10?"disabled":"")+
       '>🕊️ Ceasefire ◆4 · $10bn — 🤝+12 · 😠−15 · 🔥▼ · ⏳8mo'+
@@ -60,6 +71,8 @@ function openWar(){
     b.onclick=function(){setWarPosture(b.getAttribute("data-posture"));};});
   Array.prototype.forEach.call(document.querySelectorAll("[data-warstate]"),function(b){
     b.onclick=function(){openState(MX[+b.getAttribute("data-warstate")]);};});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-advance]"),function(b){
+    b.onclick=function(){warAdvance(MX[+b.getAttribute("data-advance")]);};});
   var cf=document.getElementById("warCeaseBtn");
   if(cf)cf.onclick=function(){doCeasefire();if(sheetKind==="diplo")openWar();};
   wireIncursionButtons(openWar);
