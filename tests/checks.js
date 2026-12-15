@@ -634,6 +634,23 @@
         assert(g.G.edu && Math.abs(g.G.edu.school - 61) < 1 && Math.abs(g.G.humanCap - 61) < 1, "Old save did not start the levels from its human capital");
       } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
       return "50/30/20 · shift limits ok · 🛠️ " + tr0.toFixed(1) + "→" + e.trades.toFixed(1) + " in a year · 🏫 waits · v5 save upgraded";
+      } },
+    { name: "A card that waits for an answer cannot be closed into a frozen game", run: function (w) {
+      var g = start(w, "D", "balanced"), d = w.document, G = g.G;
+      play(w, 1);
+      var c = w.ensureCongress(); c.nextBill = G.day + 1;
+      d.getElementById("btnDay").click(); d.getElementById("btnDay").click();
+      assert(g.pending && /Congress/.test(g.pending.title), "Vote card did not open");
+      d.getElementById("sheetClose").click();
+      assert(d.getElementById("overlay").classList.contains("open") && d.querySelectorAll("[data-seat]").length === 20, "✕ closed the vote card");
+      w.openScreen("politics");
+      d.getElementById("btnDay").click();
+      assert(d.querySelectorAll("[data-seat]").length === 20, "+Day did not bring the vote card back over another screen");
+      var day = G.day;
+      d.querySelector("[data-choice]").click();
+      d.getElementById("btnDay").click();
+      assert(!g.pending && G.day === day + 1, "The game did not move on after the vote");
+      return "✕ blocked · card back on +Day · day moves after the vote";
     } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);
