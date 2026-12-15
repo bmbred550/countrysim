@@ -2,53 +2,53 @@
 // game core (src/game-core.js), a classic script that reaches the engine through window.Engine and the
 // data through window.GameData.
 // Keep every ?v= number in index.html and src/ the same; bump it in each PR that changes a file.
-import { createRng, seedFromUrl } from "./engine/rng.js?v=27";
-import * as save from "./engine/save.js?v=27";
-import { createBus } from "./engine/events.js?v=27";
-import { createClock } from "./engine/clock.js?v=27";
-import { validateCountry } from "../data/schema.js?v=27";
-import us from "../data/countries/us.js?v=27";
-import mx from "../data/countries/mx.js?v=27";
-import cn from "../data/countries/cn.js?v=27";
-import de from "../data/countries/de.js?v=27";
-import { createGovernment } from "./gov/index.js?v=27";
-import world from "../data/world/world.js?v=27";
-import laws from "../data/laws.js?v=27";
-import { initWorld, registerTiers } from "./sim/tiers.js?v=27";
+import { createRng, seedFromUrl } from "./engine/rng.js?v=28";
+import * as save from "./engine/save.js?v=28";
+import { createBus } from "./engine/events.js?v=28";
+import { createClock } from "./engine/clock.js?v=28";
+import { validateCountry } from "../data/schema.js?v=28";
+import us from "../data/countries/us.js?v=28";
+import mx from "../data/countries/mx.js?v=28";
+import cn from "../data/countries/cn.js?v=28";
+import de from "../data/countries/de.js?v=28";
+import { createGovernment } from "./gov/index.js?v=28";
+import world from "../data/world/world.js?v=28";
+import laws from "../data/laws.js?v=28";
+import { initWorld, registerTiers } from "./sim/tiers.js?v=28";
 // Game systems (rules). Each publishes its functions on window.
-import "./systems/influence.js?v=27";
-import "./systems/economy.js?v=27";
-import "./systems/budget.js?v=27";
-import "./systems/education.js?v=27";
-import "./systems/investment.js?v=27";
-import "./systems/values.js?v=27";
-import "./systems/lean.js?v=27";
-import "./systems/elections.js?v=27";
-import "./systems/impeachment.js?v=27";
-import "./systems/immigration.js?v=27";
-import "./systems/equity.js?v=27";
-import "./systems/diplomacy.js?v=27";
-import "./systems/intel.js?v=27";
-import "./systems/military.js?v=27";
-import "./systems/partners.js?v=27";
-import "./systems/congress.js?v=27";
-import "./systems/war.js?v=27";
+import "./systems/influence.js?v=28";
+import "./systems/economy.js?v=28";
+import "./systems/budget.js?v=28";
+import "./systems/education.js?v=28";
+import "./systems/investment.js?v=28";
+import "./systems/values.js?v=28";
+import "./systems/lean.js?v=28";
+import "./systems/elections.js?v=28";
+import "./systems/impeachment.js?v=28";
+import "./systems/immigration.js?v=28";
+import "./systems/equity.js?v=28";
+import "./systems/diplomacy.js?v=28";
+import "./systems/intel.js?v=28";
+import "./systems/military.js?v=28";
+import "./systems/partners.js?v=28";
+import "./systems/congress.js?v=28";
+import "./systems/war.js?v=28";
 // Screens. Each publishes its functions on window.
-import "./ui/hud.js?v=27";
-import "./ui/sheet.js?v=27";
-import "./ui/values.js?v=27";
-import "./ui/state.js?v=27";
-import "./ui/budget.js?v=27";
-import "./ui/economy.js?v=27";
-import "./ui/menu.js?v=27";
-import "./ui/invest.js?v=27";
-import "./ui/diplomacy.js?v=27";
-import "./ui/partners.js?v=27";
-import "./ui/war.js?v=27";
-import "./ui/dossier.js?v=27";
-import "./ui/politics.js?v=27";
-import "./ui/congress.js?v=27";
-import "./ui/start.js?v=27";
+import "./ui/hud.js?v=28";
+import "./ui/sheet.js?v=28";
+import "./ui/values.js?v=28";
+import "./ui/state.js?v=28";
+import "./ui/budget.js?v=28";
+import "./ui/economy.js?v=28";
+import "./ui/menu.js?v=28";
+import "./ui/invest.js?v=28";
+import "./ui/diplomacy.js?v=28";
+import "./ui/partners.js?v=28";
+import "./ui/war.js?v=28";
+import "./ui/dossier.js?v=28";
+import "./ui/politics.js?v=28";
+import "./ui/congress.js?v=28";
+import "./ui/start.js?v=28";
 
 const bus = createBus();
 window.Engine = {
@@ -95,6 +95,6 @@ if (problems.length) {
 }
 
 const core = document.createElement("script");
-core.src = "src/game-core.js?v=27";
+core.src = "src/game-core.js?v=28";
 core.async = false;
 document.body.appendChild(core);

@@ -563,45 +563,48 @@
       w.closeSheet();
       return "🇨🇳 33 rows · JS 🏢 + 🏛️ (🏦) + sell · 🇩🇪 16 rows · 🇲🇽 32 rows";
     } },
-    { name: "Congress votes on bills, passes laws and lets the player flip votes", run: function (w) {
-      var g = start(w, "D", "balanced"), G = g.G;
+    { name: "Congress debates bills for 30 days, then votes; lobbying costs n² and can slip", run: function (w) {
+      var g = start(w, "D", "balanced"), G = g.G, d = w.document;
       play(w, 1);
       var c = w.ensureCongress();
       assert(c.seats.length === 20, "Congress should have 20 seats");
       assert(w.congressCount("D") >= 6 && w.congressCount("D") <= 14, "Seat split out of range");
       assert(w.lawFx().revenue === 0 && w.lawFx().infMul === 1, "Law effects should be zero with no laws");
-      // flip costs n²
-      assert(w.flipCost(1) === 1 && w.flipCost(2) === 4 && w.flipCost(3) === 9, "Flip cost should be n²");
-      // a 10–10 Congress: a Democratic bill fails 10–10 unless one vote is flipped
-      c.seats = w.makeSeats(10); G.approval = 45;
-      var law = w.lawById("health");
-      var t0 = w.billTally(law, []);
-      assert(t0.yes === 10 && !t0.pass, "Health bill should fail 10–10, got " + t0.yes);
-      var rSeat = c.seats.map(function (s, i) { return s.p === "R" ? i : -1; }).filter(function (i) { return i >= 0; })[0];
-      assert(w.billTally(law, [rSeat]).pass, "Flipping one Republican should pass it 11–9");
-      // propose it: preview matches the vote, ◆3 + ◆1 for the flip, the law takes effect and pushes the value
-      G.influence = 10; var appr = G.approval, econStr = G.vStrUS.econ, econSide = G.valuesUS.econ;
+      // a 10–10 Congress: the Health bill starts 10–10
+      c.seats = w.makeSeats(10); G.approval = 45; G.influence = 20;
+      var appr = G.approval;
       var p = w.proposePreview("health");
       assert(p.ok && p.tally.yes === 10, "Proposal preview wrong: " + JSON.stringify(p));
-      var d = w.document;
-      assert(w.congressPropose("health") && c.bill && c.bill.id === "health", "Proposing did not put the bill on the floor");
-      assert(g.pending && d.querySelectorAll("[data-seat]").length === 20, "Vote card with 20 seats did not open");
-      d.querySelector('[data-seat="' + rSeat + '"]').click();
-      assert(/passes 11–9 · ◆1/.test(d.querySelector("[data-choice]").textContent), "Vote button should read passes 11–9 · ◆1");
-      d.querySelector("[data-choice]").click();
-      assert(!g.pending && G.influence === 6, "Vote with one flip should close the card and cost ◆3+◆1, ◆ left " + G.influence);
-      assert(w.lawInForce("health") && w.lawFx().eff.social === 0.10, "Health Care law not in force");
+      assert(w.congressPropose("health") && c.bill && c.bill.lean, "Proposing did not start a debate");
+      assert(g.pending && /introduced/.test(g.pending.title), "Intro card did not open");
+      assert(c.bill.voteDay === G.day + 30, "Vote should be 30 days after introduction");
+      // open the debate from the card, lobby two Republican loyalists: ◆1 + ◆3 = ◆4 (n² = 4)
+      d.querySelectorAll("[data-choice]")[1].click();
+      assert(d.querySelectorAll("[data-lobby]").length === 20, "Debate seats not shown in Politics");
+      var loyalR = c.seats.map(function (s, i) { return s.p === "R" && !s.mod ? i : -1; }).filter(function (i) { return i >= 0; });
+      var inf0 = G.influence;
+      d.querySelector('[data-lobby="' + loyalR[0] + '"]').click();
+      d.querySelector('[data-lobby="' + loyalR[1] + '"]').click();
+      assert(Math.abs(inf0 - G.influence - 4) < 1e-9 && w.lobbyCost(c.bill) === 5, "Two lobbies should cost ◆4 in total, next ◆5");
+      assert(c.bill.lean[loyalR[0]] === 2 && w.debateTally(c.bill).yes === 12, "Lobbied members should be firm yes, 12–8");
+      // drift is seeded: lobbied loyalists against their party can slip back
+      var slipped = 0, trials = 0;
+      for (var k = 0; k < 200; k++) { c.bill.lean[loyalR[0]] = 2; w.driftBill(c.bill); trials++; if (c.bill.lean[loyalR[0]] < 2) slipped++; }
+      assert(slipped > 20 && slipped < 90, "A lobbied loyalist should slip back about 1 in 4 times, got " + slipped + "/" + trials);
+      // the vote comes on day 30 by itself, with no pause
+      c.bill.lean = c.bill.lean.map(function (l, i) { return c.seats[i].p === "D" || i === loyalR[0] ? 2 : -2; });
+      w.closeSheet(); play(w, c.bill.voteDay);
+      assert(!c.bill && !g.pending && w.lawInForce("health") && w.lawFx().eff.social === 0.10, "Health Care law did not pass on day 30");
       assert(G.approval > appr, "Passing an own-party law with +3 approval should raise approval");
-      assert(econSide === 1 ? G.vStrUS.econ > econStr : (G.vStrUS.econ < econStr || G.valuesUS.econ === 1), "Value not pushed toward State-led");
       assert(!w.proposePreview("taxcut").ok, "Proposal cooldown not applied");
       assert(!w.proposePreview("oversight").ok, "The player must not propose the Oversight Act");
-      // laws expire at their end date; Congress keeps drafting bills on its own until the first election
+      // laws expire; Congress writes and debates bills on its own until the first election
       c.laws.filter(function (l) { return l.id === "health"; })[0].until = G.day + 1;
       play(w, G.day + 2);
       assert(!w.lawInForce("health") && w.lawFx().eff.social === 0, "Health Care law did not expire");
       play(w, 700);
-      assert(c.passed + c.failed >= 4, "Congress voted on too few bills by day 700: " + (c.passed + c.failed));
-      return "20 seats 🔵" + w.congressCount("D") + " · n² flips · propose + flip passes 11–9 · " + c.passed + " passed / " + c.failed + " failed by day 700";
+      assert(c.passed + c.failed >= 3, "Congress voted on too few bills by day 700: " + (c.passed + c.failed));
+      return "20 seats · intro card · 30-day debate · 2 lobbies = ◆4 · slip " + slipped + "/" + trials + " · " + c.passed + " passed / " + c.failed + " failed by day 700";
     } },
     { name: "Education: three levels, budget split, delays, old saves", run: function (w) {
       var g = start(w, "D", "balanced");
@@ -640,17 +643,18 @@
       play(w, 1);
       var c = w.ensureCongress(); c.nextBill = G.day + 1;
       d.getElementById("btnDay").click(); d.getElementById("btnDay").click();
-      assert(g.pending && /Congress/.test(g.pending.title), "Vote card did not open");
+      assert(g.pending && /introduced/.test(g.pending.title), "Bill card did not open");
       d.getElementById("sheetClose").click();
-      assert(d.getElementById("overlay").classList.contains("open") && d.querySelectorAll("[data-seat]").length === 20, "✕ closed the vote card");
-      w.openScreen("politics");
+      assert(d.getElementById("overlay").classList.contains("open") && g.pending, "✕ closed the bill card");
+      w.openScreen("budget");
       d.getElementById("btnDay").click();
-      assert(d.querySelectorAll("[data-seat]").length === 20, "+Day did not bring the vote card back over another screen");
+      assert(/introduced/.test(d.getElementById("sheetTitle").textContent), "+Day did not bring the card back over another screen");
       var day = G.day;
       d.querySelector("[data-choice]").click();
       d.getElementById("btnDay").click();
-      assert(!g.pending && G.day === day + 1, "The game did not move on after the vote");
-      return "✕ blocked · card back on +Day · day moves after the vote";
+      assert(!g.pending && G.day === day + 1, "The game did not move on after the card");
+      assert(d.getElementById("hudBill"), "No 🏛️ vote chip in the top bar during the debate");
+      return "✕ blocked · card back on +Day · day moves on · HUD vote chip";
     } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);
