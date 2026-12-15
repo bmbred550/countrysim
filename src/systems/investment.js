@@ -74,7 +74,7 @@ function privConfTarget(){
     -18*crisisScale("debt")-5*crisisScale("social")-4*crisisScale("energy")
     -Math.max(0,rr-1)*3+Math.max(0,0.5-rr)*2
     +(G.treasury<0?-10:G.treasury>80?4:0)-G.grievance*0.08
-    +(G.stance.id==="market"?5:G.stance.id==="interv"?-4:0),5,95);}
+    +(G.stance.id==="market"?5:G.stance.id==="interv"?-4:0)+lawFx().conf,5,95);} // 🏛️ laws (0 when none)
 
 function privCapMax(){var rr=G&&G.econ?G.econ.fed-G.econ.infl:1.15;
   return (38+G.privConf*0.45)*(1-clamp((rr-1)*0.04,-0.08,0.22));}

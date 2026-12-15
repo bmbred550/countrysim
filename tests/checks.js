@@ -492,6 +492,44 @@
       w.closeSheet();
       return "🇨🇳 33 rows · JS 🏢 + 🏛️ (🏦) + sell · 🇩🇪 16 rows · 🇲🇽 32 rows";
     } },
+    { name: "Congress votes on bills, passes laws and lets the player flip votes", run: function (w) {
+      var g = start(w, "D", "balanced"), G = g.G;
+      play(w, 1);
+      var c = w.ensureCongress();
+      assert(c.seats.length === 20, "Congress should have 20 seats");
+      assert(w.congressCount("D") >= 6 && w.congressCount("D") <= 14, "Seat split out of range");
+      assert(w.lawFx().revenue === 0 && w.lawFx().infMul === 1, "Law effects should be zero with no laws");
+      // flip costs n²
+      assert(w.flipCost(1) === 1 && w.flipCost(2) === 4 && w.flipCost(3) === 9, "Flip cost should be n²");
+      // a 10–10 Congress: a Democratic bill fails 10–10 unless one vote is flipped
+      c.seats = w.makeSeats(10); G.approval = 45;
+      var law = w.lawById("health");
+      var t0 = w.billTally(law, []);
+      assert(t0.yes === 10 && !t0.pass, "Health bill should fail 10–10, got " + t0.yes);
+      var rSeat = c.seats.map(function (s, i) { return s.p === "R" ? i : -1; }).filter(function (i) { return i >= 0; })[0];
+      assert(w.billTally(law, [rSeat]).pass, "Flipping one Republican should pass it 11–9");
+      // propose it: preview matches the vote, ◆3 + ◆1 for the flip, the law takes effect and pushes the value
+      G.influence = 10; var appr = G.approval, econStr = G.vStrUS.econ, econSide = G.valuesUS.econ;
+      var p = w.proposePreview("health");
+      assert(p.ok && p.tally.yes === 10, "Proposal preview wrong: " + JSON.stringify(p));
+      w.showBillVote = function () {}; // hold the bill on the floor, as the vote card will
+      assert(w.congressPropose("health") && c.bill && c.bill.id === "health", "Proposing did not put the bill on the floor");
+      delete w.showBillVote;
+      var t = w.congressVote([rSeat]);
+      assert(t && t.pass && G.influence === 6, "Vote with one flip should pass and cost ◆3+◆1, ◆ left " + G.influence);
+      assert(w.lawInForce("health") && w.lawFx().eff.social === 0.10, "Health Care law not in force");
+      assert(G.approval > appr, "Passing an own-party law with +3 approval should raise approval");
+      assert(econSide === 1 ? G.vStrUS.econ > econStr : (G.vStrUS.econ < econStr || G.valuesUS.econ === 1), "Value not pushed toward State-led");
+      assert(!w.proposePreview("taxcut").ok, "Proposal cooldown not applied");
+      assert(!w.proposePreview("oversight").ok, "The player must not propose the Oversight Act");
+      // laws expire at their end date; Congress keeps drafting bills on its own until the first election
+      c.laws.filter(function (l) { return l.id === "health"; })[0].until = G.day + 1;
+      play(w, G.day + 2);
+      assert(!w.lawInForce("health") && w.lawFx().eff.social === 0, "Health Care law did not expire");
+      play(w, 700);
+      assert(c.passed + c.failed >= 4, "Congress voted on too few bills by day 700: " + (c.passed + c.failed));
+      return "20 seats 🔵" + w.congressCount("D") + " · n² flips · propose + flip passes 11–9 · " + c.passed + " passed / " + c.failed + " failed by day 700";
+    } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);
       if (!golden) return { rows: rows, info: "no recorded golden run to compare" };
