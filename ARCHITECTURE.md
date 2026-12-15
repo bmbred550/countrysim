@@ -35,7 +35,7 @@ A year is 360 days (12 × 30). Game length, election cycle and votes needed come
 | Place | What it holds | Style |
 |---|---|---|
 | `src/engine/` | RNG, save format, event bus, clock | ES modules, no DOM |
-| `data/countries/` | Countries with every region: playable (US) and partners (Mexico, China, Germany) | Plain data objects |
+| `data/countries/` | Countries with every region: playable (US) and partners (Mexico, China, Germany, Taiwan) | Plain data objects |
 | `data/world/` | Non-playable majors and blocs | Plain data objects |
 | `data/schema.js` | `validateCountry` | ES module |
 | `src/gov/` | Government types → rules | ES modules |
@@ -75,10 +75,10 @@ assumes the pair US (home) and Mexico (foreign); a third playable country needs 
 - Screen tab keys (`dossierCountry`, `investTab`, `valuesCountry`) still use the literal "US"/"MX".
 - `parliamentary` governments throw "not implemented yet". `one-party` drives China mode (`src/systems/china.js`, `G.mode === "cn"`), which runs its own day and screens beside the US game rather than through the US adapter.
 - The world tier runs and is saved but is not shown on screen.
-- China and Germany (`data/countries/cn.js`, `de.js`) are partners, listed in `GameData.partners`; their
+- China, Germany and Taiwan (`data/countries/cn.js`, `de.js`, `tw.js`) are partners, listed in `GameData.partners`; their
   national totals feed the world tier. `src/systems/partners.js` keeps `G.partners` (relation, deals, tariffs,
   retaliation) and feeds `partnerFx()` into the economy, state lean, human capital, green stock and security.
-  Every effect is zero when the player has not acted, so seeded games replay unchanged. The Diplo sheet has a country row (Mexico, China, Germany);
+  Every effect is zero when the player has not acted, so seeded games replay unchanged. The Diplo sheet has a country row (Mexico, China, Germany, Taiwan);
   `src/ui/partners.js` draws the partner panels and region sheets. The Map tab has a switcher
   (`mapView`: "NA" for US+Mexico, or a partner id). Partner regions are live objects in `PR.cn` / `PR.de`
   (like `MX`), saved as `PR` beside `US`/`MX`; each has a stance (`ideo`) and sentiment (`sent`).

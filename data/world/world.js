@@ -2,8 +2,8 @@
 // not real statistics: population in millions, gdp in trillions of US dollars, trend growth in % a year.
 // tier "major": one entry per country, updated every month. tier "minor": regional blocs, updated every
 // 3 months. Playable countries (data/countries/*.js) are simulated in full detail by the game itself.
-// A country moves from here into data/countries/ when the player can deal with it. China and Germany
-// have moved (data/countries/cn.js, de.js); src/main.js adds their national totals back to the majors.
+// A country moves from here into data/countries/ when the player can deal with it. China, Germany and Taiwan
+// have moved (data/countries/cn.js, de.js, tw.js); src/main.js adds their national totals back to the majors.
 export default {
   majors: [
     { id: "in", name: "India", flag: "🇮🇳", government: "parliamentary", pop: 1440, gdp: 3.9, growth: 6.5 },
@@ -20,7 +20,7 @@ export default {
     { id: "lat", name: "Rest of Latin America", flag: "🌎", members: 30, pop: 320, gdp: 2.6, growth: 2.3 },
     { id: "mena", name: "Middle East & North Africa", flag: "🕌", members: 20, pop: 480, gdp: 4.0, growth: 2.8 },
     { id: "ssa", name: "Sub-Saharan Africa", flag: "🌍", members: 48, pop: 1200, gdp: 2.0, growth: 3.8 },
-    { id: "asia", name: "Rest of Asia", flag: "🌏", members: 25, pop: 1250, gdp: 5.2, growth: 4.2 },
+    { id: "asia", name: "Rest of Asia", flag: "🌏", members: 24, pop: 1227, gdp: 4.4, growth: 4.3 },
     { id: "oce", name: "Oceania", flag: "🇦🇺", members: 14, pop: 45, gdp: 2.0, growth: 2.0 },
   ],
 };
