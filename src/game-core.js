@@ -117,7 +117,7 @@ function freshGame(stance,party){ party=party||"D";rngSeed(nextSeed());
     // 🛟 per-sector capacity reserve (≠ 🏦 idle fund) + 🚨 crisis latch/damage
     sectorReserve:{debt:50,infra:50,education:50,social:50,security:50,energy:50},
     sectorCrisis:{},sectorDamage:{},sectorCrisisDays:{},sectorWarned:{},
-    incursion:null,incursionCd:0,
+    incursion:null,incursionCd:0,war:null,
     cumDiv:0,cumMexGain:0,cumAid:0,grievance:0,immigration:100,lastDiv:0,lastNet:0,lastExtract:0,
     windfallTax:0,tradeDeal:0,jointBorder:0,tariff:0,cooldowns:{},demandCooldown:0,log:[],over:false,
     continued:false,lastRelParts:[],mexGovIdeo:-30,valuesUS:vUS,valuesMX:vMX,vStrUS:sUS,vStrMX:sMX,reformCd:0,

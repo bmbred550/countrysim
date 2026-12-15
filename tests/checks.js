@@ -342,6 +342,33 @@
       play(w, g.G.day + 90, 0);
       return done.length + " events · ended " + (g.G.endKind || "running d" + g.G.day);
     } },
+    { name: "Invading starts a war: panel, posture, score, weariness, end", run: function (w) {
+      var g = start(w, "D", "balanced"), d = w.document;
+      var mx = function (a) { return g.MX.filter(function (s) { return s.a === a; })[0]; };
+      play(w, 30, 0);
+      assert(!g.G.war, "War exists before any invasion");
+      g.G.treasury += 400; g.G.influence = 24;
+      g.invade(mx("SON"));
+      assert(w.atWar() && g.G.war.score === 10 && g.G.war.posture === "hold", "Invasion did not start a war");
+      assert(w.sheetKind === "war" && d.getElementById("sheetTitle").textContent.indexOf("War") >= 0, "War panel did not open");
+      d.querySelector('[data-posture="offensive"]').click();
+      assert(g.G.war.posture === "offensive", "Posture button did nothing");
+      var t0 = g.G.treasury; play(w, 60, 0);
+      assert(g.G.war.weariness > 5 && g.G.war.days >= 29, "Weariness did not grow: " + g.G.war.weariness);
+      assert(w.impeachmentRisk().parts.some(function (p) { return /weariness/.test(p[0]); }), "Weariness missing from impeachment risk");
+      g.G.influence = 24; g.invade(mx("BC"));
+      assert(g.G.war.firstState === "SON" && w.sheetKind === "state", "Second invasion should join the same war");
+      g.openScreen("war"); g.openScreen("diplo");
+      assert(d.getElementById("warPanelBtn"), "Diplo has no war panel button during the war");
+      g.openScreen("menu"); assert(d.querySelector('[data-menu="war"]'), "Menu has no War entry");
+      g.occAction(mx("SON"), "withdraw"); g.occAction(mx("BC"), "withdraw");
+      play(w, g.G.day + 1, 0);
+      assert(g.G.war && !g.G.war.active, "War did not end when no state was held");
+      play(w, g.G.day + 600, 0);
+      assert(!g.G.war, "Weariness never faded after the war");
+      w.closeSheet();
+      return "war started, posture, weariness, joined, ended, faded";
+    } },
     { name: "Every screen opens without errors", run: function (w) {
       var g = start(w, "D", "balanced"), opened = [];
       play(w, 200, 0);

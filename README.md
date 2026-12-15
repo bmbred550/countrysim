@@ -87,6 +87,8 @@ Matching values pull the US–Mexico relationship up; clashes drag it down — a
 - **Show of force** and **border militarisation** are the cheaper coercive tools: base approval up, immigration down, relationship down, investment more expensive.
 - **Invasion** occupies a Mexican state directly: full control and a share of its output, but the relationship crashes (likely into the investment ban), approval takes a shock, and the occupied state gains an **Unrest** meter. Extraction, ideology gap, and grievance feed unrest; unrest cuts output, sparks sabotage, pushes immigration, and drains approval — at 100, the state revolts and throws you out. Manage an occupation with a garrison, civic administration and aid, resource extraction, withdrawal, or — if unrest is low and ideology aligned — an integration referendum. A ceasefire is available when things have gone too far.
 
+The first invasion starts a **war with Mexico** and opens the ⚔ **War panel**. It shows a war score (−100 Mexico winning … +100 US winning) and US **war weariness**, which costs approval and adds impeachment risk the longer the war lasts. Pick a posture: 🗡️ Offensive (costly, score rises fast, weariness rises fast), 🛡️ Hold, or 🏳️ Defensive (cheap, score slips). The war ends when you no longer hold any occupied state; weariness then fades.
+
 ## The interactions that matter
 
 - **Ownership pulls ideology.** The more of a Mexican state the US owns, the more that state's ideology drifts toward your government. Mexico's national ideology is the population-weighted average, and the ideology gap feeds the relationship.
