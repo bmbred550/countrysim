@@ -1,0 +1,85 @@
+// Runs tests/checks.js against the game in headless Chromium. Used by GitHub Actions
+// (.github/workflows/test.yml); you never need to run it by hand.
+//   node tests/run.mjs                  run all checks
+//   UPDATE_GOLDEN=1 node tests/run.mjs  re-record tests/golden/seed1.json (only when a
+//                                       change is meant to alter game balance)
+import { createServer } from "node:http";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { extname, join, normalize, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const ROOT = normalize(join(dirname(fileURLToPath(import.meta.url)), ".."));
+const GOLDEN = join(ROOT, "tests", "golden", "seed1.json");
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".css": "text/css" };
+
+const server = createServer(async (req, res) => {
+  const path = normalize(join(ROOT, decodeURIComponent(new URL(req.url, "http://x").pathname)));
+  if (!path.startsWith(ROOT)) { res.writeHead(403).end(); return; }
+  try {
+    const body = await readFile(path.endsWith("/") ? join(path, "index.html") : path);
+    res.writeHead(200, { "content-type": TYPES[extname(path)] || "application/octet-stream" }).end(body);
+  } catch { res.writeHead(404).end(); }
+});
+await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+const base = `http://127.0.0.1:${server.address().port}`;
+
+const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+const update = process.env.UPDATE_GOLDEN === "1";
+let golden = null;
+try { golden = JSON.parse(await readFile(GOLDEN, "utf8")); } catch { /* none recorded yet */ }
+
+async function gamePage(width, height) {
+  const page = await browser.newPage({ viewport: { width, height } });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await page.goto(`${base}/index.html?seed=1`);
+  await page.addScriptTag({ path: join(ROOT, "tests", "checks.js") });
+  return { page, errors };
+}
+
+let failed = 0;
+function report(ok, name, info) {
+  if (!ok) failed++;
+  console.log(`${ok ? "✅" : "❌"} ${name}${info ? " — " + info : ""}`);
+}
+
+const first = await gamePage(390, 844);
+const names = await first.page.evaluate(() => GAME_CHECKS.CHECKS.map((c) => c.name));
+await first.page.close();
+for (let i = 0; i < names.length; i++) {
+  const { page, errors } = await gamePage(390, 844);
+  try {
+    const out = await page.evaluate(([i, golden, update]) => {
+      const c = GAME_CHECKS.CHECKS[i];
+      return c.run(window, update ? null : golden);
+    }, [i, golden, update]);
+    if (out && out.rows && update) {
+      await mkdir(dirname(GOLDEN), { recursive: true });
+      await writeFile(GOLDEN, JSON.stringify(out.rows, null, 1) + "\n");
+      report(true, names[i], `recorded ${out.rows.length} snapshots to tests/golden/seed1.json`);
+    } else if (out && out.rows && !golden) {
+      report(false, names[i], "tests/golden/seed1.json is missing");
+    } else {
+      report(errors.length === 0, names[i], errors.length ? "console errors: " + errors.slice(0, 3).join(" | ") : (out && out.info) || out);
+    }
+  } catch (e) {
+    report(false, names[i], String(e.message || e).split("\n")[0]);
+  }
+  await page.close();
+}
+
+// Layout: no sideways scrolling at phone portrait, phone landscape or desktop size.
+for (const [w, h] of [[320, 640], [390, 844], [844, 390], [1280, 800]]) {
+  const { page, errors } = await gamePage(w, h);
+  await page.click("#startBtn");
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  report(over <= 0 && errors.length === 0, `No sideways overflow at ${w}×${h}`, over > 0 ? `${over}px too wide` : errors.join(" | "));
+  await page.close();
+}
+
+await browser.close();
+server.close();
+console.log(failed ? `\n${failed} check(s) failed` : "\nAll checks passed");
+process.exit(failed ? 1 : 0);

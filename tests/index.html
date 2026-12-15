@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game checks</title>
+<style>
+  body{margin:0;padding:16px;background:#0d1b2e;color:#e8eef7;font:15px/1.5 system-ui,-apple-system,sans-serif}
+  h1{font-size:20px;margin:0 0 4px;color:#f2c96b}
+  p{margin:0 0 12px;color:#9fb0c8}
+  button{width:100%;min-height:48px;font:inherit;font-weight:700;border-radius:10px;border:1px solid #f2c96b;background:#c9932f;color:#2c1e04}
+  button:disabled{opacity:.5}
+  ol{padding-left:22px}
+  li{margin:10px 0}
+  .info{display:block;color:#9fb0c8;font-size:13px;word-break:break-word}
+  #frame{position:fixed;left:-2000px;top:0;width:390px;height:844px;border:0}
+</style>
+</head>
+<body>
+<h1>Game checks</h1>
+<p>Plays the game in a hidden frame with seed 1 and checks that nothing broke. Takes about a minute. Your saved game is left untouched.</p>
+<button id="go">▶ Run all checks</button>
+<ol id="list"></ol>
+<p id="sum"></p>
+<iframe id="frame" title="game under test"></iframe>
+<script src="checks.js"></script>
+<script>
+(function(){
+  var list=document.getElementById("list"),sum=document.getElementById("sum"),go=document.getElementById("go");
+  var checks=GAME_CHECKS.CHECKS,items=[];
+  checks.forEach(function(c){var li=document.createElement("li");li.textContent="⏳ "+c.name;list.appendChild(li);items.push(li);});
+  function show(i,mark,info){items[i].innerHTML="";items[i].appendChild(document.createTextNode(mark+" "+checks[i].name));
+    if(info){var s=document.createElement("span");s.className="info";s.textContent=info;items[i].appendChild(s);}}
+  function freshGame(){return new Promise(function(ok){var f=document.getElementById("frame");
+    f.onload=function(){ok(f.contentWindow);};f.src="../index.html?seed=1&t="+Date.now();});}
+  var chromium=/Chrome|Chromium|Edg\//.test(navigator.userAgent)&&!/CriOS|FxiOS/.test(navigator.userAgent);
+  go.onclick=async function(){
+    go.disabled=true;var bad=0,golden=null,KEY="countrysim.save",backup=localStorage.getItem(KEY);
+    try{golden=await (await fetch("golden/seed1.json",{cache:"no-store"})).json();}catch(e){}
+    for(var i=0;i<checks.length;i++){
+      show(i,"⏳",null);
+      var w=await freshGame(),errs=[];
+      w.addEventListener("error",function(e){errs.push(e.message);});
+      await new Promise(function(r){setTimeout(r,30);});
+      try{
+        var out=checks[i].run(w,golden),info=out&&out.info||out;
+        if(errs.length)throw new Error("console errors: "+errs.slice(0,3).join(" | "));
+        show(i,"✅",info);
+      }catch(e){
+        // The golden run is recorded in Chrome; other browsers may round the last digits differently.
+        if(checks[i].golden&&!chromium){show(i,"⚠️","differs in this browser (recorded in Chrome): "+e.message);}
+        else{bad++;show(i,"❌",e.message);}
+      }
+      await new Promise(function(r){setTimeout(r,30);});
+    }
+    // checks autosave while they play: put the player's own save back
+    if(backup===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,backup);
+    sum.textContent=bad?bad+" check(s) failed":"All checks passed";
+    go.disabled=false;
+  };
+})();
+</script>
+</body>
+</html>
