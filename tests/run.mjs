@@ -92,7 +92,17 @@ for (let i = 0; i < names.length; i++) {
 for (const [w, h] of [[320, 640], [390, 844], [844, 390], [1280, 800]]) {
   const { page, errors } = await gamePage(w, h);
   await page.click("#startBtn");
-  const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  const over = await page.evaluate(() => {
+    let worst = document.documentElement.scrollWidth - window.innerWidth;
+    // the partner panels (China, Germany) hold the widest tile maps outside the main map
+    for (const pid of ["cn", "de"]) {
+      window.diploCountry = pid; window.openScreen("diplo");
+      const b = document.getElementById("sheetBody");
+      worst = Math.max(worst, b.scrollWidth - b.clientWidth, document.documentElement.scrollWidth - window.innerWidth);
+    }
+    window.diploCountry = "MX"; window.closeSheet();
+    return worst;
+  });
   report(over <= 0 && errors.length === 0, `No sideways overflow at ${w}×${h}`, over > 0 ? `${over}px too wide` : errors.join(" | "));
   await page.close();
 }

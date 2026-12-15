@@ -25,8 +25,9 @@ function wireIncursionButtons(after){
 }
 
 function openDiplomacy(){
+  if(diploCountry!=="MX"){openPartner(diploCountry);return;} // 🇨🇳🇩🇪 partner panels: src/ui/partners.js
   var ic=immigrationCalc(),vn=valuesNet();
-  var h='<div class="kv" style="margin-bottom:10px">'+
+  var h=diploTabsHTML()+'<div class="kv" style="margin-bottom:10px">'+
     '<div><small>💼 🇲🇽 OWN</small><b>'+weightedShare().toFixed(1)+'%</b> (🏢'+privShareW().toFixed(1)+
       '/🏛️'+govShareW().toFixed(1)+') · 🚧 border <b>'+borderShare().toFixed(1)+'%</b></div>'+
     '<div><small>🧭 / 😠</small>gap <b>'+Math.round(gap())+'</b> · 😠 <b>'+Math.round(G.grievance)+
@@ -163,6 +164,7 @@ function openDiplomacy(){
   if(ig)ig.onclick=function(){invade(MX[+document.getElementById("invTarget").value]);};
   var cf=document.getElementById("ceaseBtn");if(cf)cf.onclick=doCeasefire;
   wireIncursionButtons(openDiplomacy);
+  wireDiploTabs();
 }
 
 Object.assign(window, { incursionCardHTML, wireIncursionButtons, openDiplomacy });
