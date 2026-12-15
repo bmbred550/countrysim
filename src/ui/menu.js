@@ -19,7 +19,8 @@ function openMenu(){
     ["diplo","🤝","Diplo","🤝 "+Math.round(G.relation)+" · 🚧 "+Math.round(G.immigration)+
       " · 🧭 gap "+Math.round(gap())+" · 😠 "+Math.round(G.grievance),
       (G.grievance>=55||occupied().length>0||G.incursion)?"!":""],
-    ["education","🎓","Education","🎓 "+Math.round(G.humanCap)+" · 🏫"+Math.round(ensureEdu().school)+" 🛠️"+Math.round(G.edu.trades)+" 🎓"+Math.round(G.edu.uni),""]];
+    ["education","🎓","Education","🎓 "+Math.round(G.humanCap)+" · 🏫"+Math.round(ensureEdu().school)+" 🛠️"+Math.round(G.edu.trades)+" 🎓"+Math.round(G.edu.uni),""],
+    ["journal","📔","Journal",(function(){var n=journalCount();return n?"❗ "+n+" decision"+(n>1?"s":"")+" · 🎯 goals":"🎯 goals · ❗ events";})(),journalCount()?"❗":""]];
   if(G.war&&(G.war.active||G.war.weariness>0)||G.incursion)items.unshift(["war","⚔","War",G.war&&G.war.active?"⚔ "+sgn(Math.round(G.war.score))+
     " · 😩 "+Math.round(G.war.weariness):G.war?"😩 "+Math.round(G.war.weariness)+" fading":"🇲🇽⚔ "+G.incursion.a,
     G.war&&G.war.active||G.incursion?"!":""]);
@@ -66,6 +67,8 @@ function openHelp(){
    '<div class="diagram"><b>🎓 Education</b><br>🏛️ Education % split 🏫 Schools · 🛠️ Trades · 🎓 Universities (5%/tap, 10–80%)<br>'+
    '⏳ funding arrives later: 🏫 ~4y · 🛠️ ~6mo · 🎓 ~2y · 🎓 cap. = ½🏫+⅓🛠️+⅕🎓 · default 50/30/20 = most long-run<br>'+
    '📜 policies ◆ to enact, free to repeal (⏳180d) · ✓/✗ value fit ±3% · 🇲🇽 🏫 aid $5bn+◆1 → 🚧 push▼ ~1y</div>'+
+   '<div class="diagram"><b>📔 Journal</b> (☰)<br>🎯 goals: 📌 pursue ◆1 → ✅ reward in time · ❌ penalty if missed · ✓/✗ live progress<br>'+
+   '❗ special events per country (🇨🇳 incl. the Taiwan question) wait ~3mo, no pause · unanswered = lapse, no effect</div>'+
    '<div class="diagram"><b>🏛️⚠️ Impeach</b><br>Meter in Politics · HUD warn ≥50 · warn 65 · vote 85 (never blind)<br>'+
    '▲: 👍▼▼ · 📰 scandal · ⚔/🔥 · 💳 crisis · ▼: 👍▲ · quiet<br>'+
    'Whip ◆4 = fading 🛡️ · cure = good gov.</div>'+

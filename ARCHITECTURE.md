@@ -36,6 +36,7 @@ A year is 360 days (12 × 30). Game length, election cycle and votes needed come
 |---|---|---|
 | `src/engine/` | RNG, save format, event bus, clock | ES modules, no DOM |
 | `data/countries/` | Countries with every region: playable (US) and partners (Mexico, China, Germany, Taiwan) | Plain data objects |
+| `data/journal.js` | Journal goals and special events per country (rules in `src/systems/journal.js`) | Plain data objects |
 | `data/world/` | Non-playable majors and blocs | Plain data objects |
 | `data/schema.js` | `validateCountry` | ES module |
 | `src/gov/` | Government types → rules | ES modules |

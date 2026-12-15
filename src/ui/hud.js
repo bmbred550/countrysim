@@ -170,8 +170,9 @@ function renderDock(){
         '<span class="badge">'+(crisisSectors().length?"🚨":"!")+'</span>'
       :(d[0]==="diplo"&&(G.grievance>=55||occupied().length>0||G.incursion))||
       (d[0]==="politics"&&(daysToElection()<=180||impeachmentRisk().risk>=50))||
-      (d[0]==="economy"&&(G.econ.infl>=5||G.econ.infl<0))?'<span class="badge">!</span>':"";
-    var sel=sheetKind===d[0]||(d[0]==="menu"&&["dossier","news","help","education","war","peace"].indexOf(sheetKind)>=0);
+      (d[0]==="economy"&&(G.econ.infl>=5||G.econ.infl<0))?'<span class="badge">!</span>'
+      :(d[0]==="menu"&&window.journalCount&&journalCount())?'<span class="badge">❗</span>':""; // 📔 open Journal decisions
+    var sel=sheetKind===d[0]||(d[0]==="menu"&&["dossier","news","help","education","war","peace","journal"].indexOf(sheetKind)>=0);
     return '<button data-dock="'+d[0]+'" class="'+(sel?"sel":"")+'" aria-label="'+d[2]+'"><span class="ic">'+d[1]+'</span><span class="lbl">'+d[2]+'</span>'+badge+'</button>';}).join("");
   Array.prototype.forEach.call(document.querySelectorAll("[data-dock]"),function(b){
     b.onclick=function(){openScreen(b.getAttribute("data-dock"));};});

@@ -1,0 +1,139 @@
+// Journal screen: a country row, open decisions first, then goals, then the finished record.
+// Classic-script style like the other screens: builds HTML from the game globals and publishes its functions
+// on window. Rules live in src/systems/journal.js, entries in data/journal.js.
+
+window.journalCountry = "us"; // which journal tab is shown
+
+var JOURNAL_TAB_ORDER = ["us", "mx", "cn", "de", "tw"];
+
+var JOURNAL_METRIC = {
+  net: ["💰", "budget balance", function (v) { return (v >= 0 ? "+" : "−") + "$" + Math.abs(v).toFixed(1) + "bn/mo"; }],
+  infl: ["🔥", "inflation", function (v) { return v.toFixed(1) + "%"; }],
+  unemp: ["👷", "unemployment", function (v) { return v.toFixed(1) + "%"; }],
+  growth: ["📈", "growth", function (v) { return v.toFixed(1) + "%"; }],
+  raw: ["⛏️", "raw prices", function (v) { return Math.round(v); }],
+  flow: ["🚧", "immigration flow", function (v) { return Math.round(v); }],
+  hc: ["🎓", "human capital", function (v) { return v.toFixed(1); }],
+  uni: ["🎓", "Universities", function (v) { return v.toFixed(1); }],
+  green: ["🌱", "green stock", function (v) { return Math.round(v); }],
+  approval: ["👍", "approval", function (v) { return Math.round(v) + "%"; }],
+  mxRel: ["🇲🇽🤝", "relation with Mexico", function (v) { return Math.round(v); }],
+  south: ["🌴", "avg share Chiapas·Oaxaca·Guerrero", function (v) { return v.toFixed(1) + "%"; }],
+  mxMatch: ["⚖️", "values shared with Mexico", function (v) { return v + "/8"; }],
+  sec: ["🛡️", "Security budget", function (v) { return v + "%"; }],
+  infra: ["🛣️", "Infrastructure budget", function (v) { return v + "%"; }],
+  confidence: ["⭐", "Party confidence", function (v) { return Math.round(v); }],
+  happy: ["😊", "happiness", function (v) { return Math.round(v); }],
+};
+
+function journalFlag(c) { var d = GameData.countries && GameData.countries[c]; return d ? d.flag : c.toUpperCase(); }
+function journalCName(c) { var d = GameData.countries && GameData.countries[c]; return d ? d.name : c.toUpperCase(); }
+
+function journalMetricInfo(m) {
+  if (m.indexOf("rel_") === 0) { var p = m.slice(4); return [journalFlag(p) + "🤝", "relation with " + journalCName(p), function (v) { return Math.round(v); }]; }
+  if (m.indexOf("deal_") === 0) {
+    var s = m.split("_"), a = typeof partnerAction === "function" && partnerAction(s[2]);
+    return [journalFlag(s[1]) + (a ? a.icon : "📜"), (a ? a.name : s[2]) + " with " + journalCName(s[1]), function (v) { return v ? "running" : "not running"; }];
+  }
+  return JOURNAL_METRIC[m] || ["•", m, function (v) { return v; }];
+}
+
+function journalLineHTML(l) {
+  var info = journalMetricInfo(l.m), f = info[2], target;
+  if (l.m.indexOf("deal_") === 0) target = "needed";
+  else if (l.min != null && l.max != null) target = f(l.min) + "–" + f(l.max);
+  else if (l.min != null) target = "≥ " + f(l.min);
+  else target = "≤ " + f(l.max);
+  return '<div class="jline" title="' + info[1] + '"><span class="' + (l.ok ? "up" : "down") + '">' + (l.ok ? "✓" : "✗") + '</span> ' +
+    info[0] + ' <b>' + f(l.v) + '</b> <span class="mut">' + target + '</span></div>';
+}
+
+function journalTabs() {
+  var have = {};
+  journalEntries().forEach(function (e) { if (journalVisible(e)) have[e.c] = true; });
+  return JOURNAL_TAB_ORDER.filter(function (c) { return have[c]; });
+}
+
+function journalCount(c) {
+  return journalOpenEvents().filter(function (e) { return !c || e.c === c; }).length;
+}
+
+function journalGoalCard(e) {
+  var g = journalGoal(e.id), lines = journalLines(e, g && g.base), h = '<div class="card jcard">';
+  var pill = !g ? '<span class="jpill">📌 not pursued</span>' : g.state === "active" ? '<span class="jpill gold">⏳ ' + durStr(g.until - G.day) + '</span>' :
+    g.state === "done" ? '<span class="jpill up">✅ done</span>' : '<span class="jpill down">❌ missed</span>';
+  h += '<h3>' + e.icon + ' ' + e.name + ' ' + pill + '</h3><p class="sm" style="margin:0 0 6px">' + e.text + '</p>';
+  if (!g || g.state === "active") {
+    h += lines.map(journalLineHTML).join("");
+    var need = e.months || 1;
+    if (need > 1) {
+      var st = g ? g.streak : 0;
+      h += '<div class="jbar" title="' + st + ' of ' + need + ' months in a row"><i style="width:' + Math.round(st / need * 100) + '%"></i></div>' +
+        '<div class="sm mut">🗓️ ' + st + '/' + need + ' months in a row' + (g ? "" : " (counts once pursued)") + '</div>';
+    }
+  }
+  h += '<div class="sm" style="margin-top:6px">✅ ' + journalFxText(e.reward) + (e.fail ? ' <span class="mut">· ❌ ' + journalFxText(e.fail) + '</span>' : "") +
+    ' <span class="mut">· ⏳ ' + durStr(e.days) + '</span></div>';
+  if (!g) {
+    var chk = canPursueGoal(e.id);
+    h += '<div class="btnrow"><button data-jgoal="' + e.id + '" ' + (chk.ok ? "" : "disabled") + '>📌 Pursue ◆' + (e.cost || 0) + '</button></div>' +
+      (chk.ok ? "" : '<div class="sm down">' + chk.why + '</div>');
+  }
+  return h + '</div>';
+}
+
+function journalEventCard(e) {
+  var s = journalEvent(e.id), h = '<div class="card jcard goldcard">';
+  h += '<h3>' + e.icon + ' ' + e.name + ' <span class="jpill gold">❗ ' + durStr(s.until - G.day) + '</span></h3>' +
+    '<p class="sm" style="margin:0 0 4px;line-height:1.55">' + e.text + '</p>';
+  h += e.choices.map(function (c, i) {
+    var chk = canChooseJournal(e.id, i), cost = journalCostText(c.cost), fx = journalFxText(c.fx);
+    return '<button class="jchoice" data-jevent="' + e.id + '" data-jpick="' + i + '" ' + (chk.ok ? "" : "disabled") + '>' + c.label +
+      (cost ? ' <span class="gold">' + cost + '</span>' : "") + (fx ? '<br><span class="sm mut">' + fx + '</span>' : "") +
+      (chk.ok ? "" : '<br><span class="sm down">' + chk.why + '</span>') + '</button>';
+  }).join("");
+  return h + '<div class="sm mut">Unanswered → lapses, no effect.</div></div>';
+}
+
+function journalRecordHTML(c) {
+  var j = ensureJournal(), rows = [];
+  journalEntries().forEach(function (e) {
+    if (e.c !== c || !journalVisible(e) || e.kind !== "event") return;
+    var s = j.events[e.id]; if (!s || s.state === "open") return;
+    rows.push('<div class="sm">' + e.icon + ' ' + e.name + ' — ' + (s.state === "done" ? e.choices[s.pick].label : '<span class="mut">lapsed</span>') + '</div>');
+  });
+  return rows.length ? '<div class="diagram"><b>📜 Record</b>' + rows.join("") + '</div>' : "";
+}
+
+function openJournal() {
+  ensureJournal();
+  var tabs = journalTabs();
+  if (tabs.indexOf(journalCountry) < 0) journalCountry = tabs[0] || "us";
+  var c = journalCountry;
+  var h = '<div class="tabs" role="tablist" aria-label="Country">' + tabs.map(function (t) {
+    var sel = t === c, n = journalCount(t);
+    return '<button role="tab" aria-selected="' + sel + '" data-jtab="' + t + '" class="' + (sel ? "sel" : "") + '" aria-label="' + journalCName(t) +
+      (n ? ", " + n + " decisions" : "") + '">' + journalFlag(t) + (n ? ' <span class="jdot">' + n + '</span>' : "") + '</button>';
+  }).join("") + '</div>';
+  var mine = journalEntries().filter(function (e) { return e.c === c && journalVisible(e); });
+  var open = mine.filter(function (e) { var s = journalEvent(e.id); return e.kind === "event" && s && s.state === "open"; });
+  var goals = mine.filter(function (e) { return e.kind === "goal"; });
+  var upcoming = mine.filter(function (e) { return e.kind === "event" && !journalEvent(e.id); }).length;
+  if (open.length) h += '<p class="sm gold" style="margin:2px 0 6px"><b>❗ Decisions</b></p>' + open.map(journalEventCard).join("");
+  h += '<p class="sm gold" style="margin:8px 0 6px"><b>🎯 Goals</b></p>' + goals.map(journalGoalCard).join("");
+  h += journalRecordHTML(c);
+  h += '<p class="sm mut" style="line-height:1.6">📌 Pursue a goal → ✅ reward if met in time, ❌ penalty if not. ' +
+    '❗ Special events appear here as the years pass' + (upcoming ? ' (' + upcoming + ' still to come for ' + journalFlag(c) + ')' : "") + '.</p>';
+  openSheet("📔 Journal · " + journalFlag(c) + " " + journalCName(c), h, "journal");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-jtab]"), function (b) {
+    b.onclick = function () { journalCountry = b.getAttribute("data-jtab"); document.getElementById("sheetBody").scrollTop = 0; openJournal(); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-jgoal]"), function (b) {
+    b.onclick = function () { if (pursueGoal(b.getAttribute("data-jgoal"))) { renderAll(); openJournal(); } };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-jevent]"), function (b) {
+    b.onclick = function () { if (chooseJournal(b.getAttribute("data-jevent"), +b.getAttribute("data-jpick"))) { renderAll(); openJournal(); } };
+  });
+}
+
+Object.assign(window, { openJournal, journalCount });
