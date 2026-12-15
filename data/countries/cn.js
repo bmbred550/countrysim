@@ -1,5 +1,5 @@
 // China (People's Republic of China): country data (game approximations, not real statistics).
-// A partner country: the US player deals with it (not playable yet). Read by data/schema.js.
+// A partner country in a US game, and the player's own country in China mode (data/china-play.js). Read by data/schema.js.
 // The regions are the 31 province-level divisions the PRC administers plus the two special administrative
 // regions, Hong Kong and Macau (sar: true, own currency, separate customs territory). Taiwan is not included.
 // Region fields as in mx.js: a abbr · n name · cap capital · x,y tile position · pop millions ·
@@ -11,8 +11,8 @@ export default {
   id: "cn",
   name: "China",
   flag: "🇨🇳",
-  playable: false,
-  government: { type: "one-party", structure: "unitary", leader: { selection: "party-congress", electionEveryYears: 5 } },
+  playable: true,
+  government: { type: "one-party", structure: "unitary", leader: { selection: "party-congress", electionEveryYears: 5, electionsToWin: 2, confidenceNeeded: 50 } },
   legislature: { chambers: ["National People's Congress"] },
   monetary: { currency: "CNY", sovereign: true, centralBank: "People's Bank of China", independent: false },
   national: { pop: 1410, gdp: 18.7, growth: 4.5 },

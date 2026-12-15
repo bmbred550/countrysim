@@ -105,6 +105,17 @@ The first invasion starts a **war with Mexico** and opens the ⚔ **War panel**.
 
 So the greedy path makes money fast, then poisons the relationship and locks you out. The balanced path — shared gains, aligned values, aid, border jobs — keeps the door open. The military path takes land now and pays for it in unrest. And every two years, whatever you have done, the voters judge it state by state.
 
+## Playing as China
+
+Pick 🇨🇳 **China** at the top of the start screen, then a line: 📈 Reform & Opening, ⚖️ Common Prosperity or 🛡️ Security First.
+
+- **No elections.** The 🏟️ Party Congress meets in Year 5 and Year 10. It re-confirms you when ⭐ Party confidence is 50 or more; surviving the second one wins.
+- ⭐ **Confidence** follows growth, the people's 😊 happiness and calm provinces, and falls with borrowing, debt, a property crash and unrest. 🎖️ Rally the cadres or 🧹 run an anti-corruption campaign with ◆. If it drops to 35 you are warned; at 20 the Politburo votes, and ◆6 buys time.
+- 😊 **Happiness** is different in each of the 33 provinces: development, jobs, prices, welfare (poor provinces most), schools, smog from coal, the gap to your line, heavy policing (market-minded provinces and the SARs mind it most), investment, tours and crackdowns. Tap a province to see why.
+- Unhappy provinces build 🔥 unrest and then protest: concede, crack down (relations with the US and Germany suffer) or wait (it spreads).
+- 🏛️ Budget, 🌱 green / ⛏️ coal, 📜 policies (hukou reform, property rescue, common prosperity tax, tech self-reliance, open door, consumption stimulus, stability drive), 🏞️ state or private investment in provinces, and 🤝 summits, trade deals and tariffs with the US, Germany and Mexico.
+- Standing still loses: trend growth slows every year.
+
 ## Notes
 
 - Symbol-first interface: icons, numbers, and arrows, with a legend in Help (❓).
