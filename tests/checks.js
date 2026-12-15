@@ -224,6 +224,32 @@
       out.push("approval 3%, scandal, debt: risk " + Math.round(maxRisk) + ", " + whips + " whip votes → " + (g.G.endKind || "survived d" + g.G.day));
       return out.join(" · ");
     } },
+    { name: "Rare Mexico events run without errors", run: function (w) {
+      var g = start(w, "R", "market"), done = [];
+      var mx = function (a) { return g.MX.filter(function (s) { return s.a === a; })[0]; };
+      var step = function (label, fn) {
+        if (g.pending) play(w, g.G.day, 0);
+        try { fn(); done.push(label); } catch (e) { throw new Error(label + " threw: " + e.message); }
+        play(w, g.G.day + 3, 0);
+      };
+      play(w, 20, 0);
+      g.G.influence = 24; g.G.treasury += 400;
+      ["cap", "tax", "south", "border"].forEach(function (k) { step("demand " + k, function () { g.invest(mx("NL"), 3, "gov", "reserve"); w.acceptDemand(k); }); });
+      step("spy exposed", function () { g.upgradeSpy(); w.spyExposed(); });
+      step("invade", function () { g.invade(mx("COAH")); });
+      step("integration odds", function () { w.integrationOdds(mx("COAH")); });
+      step("integrate", function () { g.occAction(mx("COAH"), "integrate"); });
+      step("revolt", function () { if (mx("COAH").occ) w.revolt(mx("COAH")); });
+      step("invade again", function () { g.G.treasury += 400; g.invade(mx("SON")); });
+      step("withdraw", function () { g.occAction(mx("SON"), "withdraw"); });
+      step("ceasefire", function () { w.doCeasefire(); });
+      step("border militarisation", function () { w.doForce("border"); });
+      ["negotiate", "mobilise"].forEach(function (k) { step("incursion " + k, function () {
+        g.G.incursion = { a: "TX", stage: "contested", days: 0, deadline: g.G.day + 30, severity: 50 };
+        g.incursionAction(k); }); });
+      play(w, g.G.day + 90, 0);
+      return done.length + " events · ended " + (g.G.endKind || "running d" + g.G.day);
+    } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);
       if (!golden) return { rows: rows, info: "no recorded golden run to compare" };
