@@ -21,6 +21,7 @@ The game is a no-build set of files served as-is by GitHub Pages. See `ARCHITECT
 - `styles/game.css` — all styles.
 - `src/main.js` — boot module (builds `window.Engine` and `window.GameData`, imports systems and screens, then loads `src/game-core.js`).
 - `src/engine/` — DOM-free modules: `rng.js` (seeded mulberry32, `?seed=`), `save.js` (`SAVE_VERSION`, `UPGRADES`), `events.js` (bus), `clock.js` (daily/monthly pipeline, run via `Engine.clock.endOfDay(G)` at the end of `tickDay()`).
+- `data/countries/cn.js`, `de.js` — partner countries (China: 33 regions incl. the Hong Kong and Macau SARs, no Taiwan; Germany: 16 Länder). Not playable; `GameData.partners` lists them and their `national` totals join the world tier's majors.
 - `data/countries/us.js`, `mx.js` — playable countries (government, legislature, money, every region). `data/schema.js` (`validateCountry`) checks them at start-up (a broken file shows a red error page) and in the tests.
 - `src/gov/` — government types. `createGovernment(country)` turns `government` data into rules (`Engine.gov`; the core exposes `TOTAL_DAYS`, `ELECTION_EVERY`, `WIN_EV`, `TOTAL_EV`). Only `presidential` is playable; `parliamentary` and `one-party` throw "not implemented yet".
 - `data/world/world.js` + `src/sim/tiers.js` — simulation tiers: playable countries daily, 10 `majors` monthly, 6 `blocs` every 3 months. State in `G.world`; no random numbers; not shown on screen yet.

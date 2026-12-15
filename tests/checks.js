@@ -157,6 +157,28 @@
       var ids = Object.keys(D.countries).map(function (k) { return D.countries[k].id + ":" + D.countries[k].regions.length; });
       return ids.join(" · ") + " · planted mistakes caught: " + found.length;
     } },
+    { name: "China and Germany: every region, Hong Kong and Macau in, Taiwan out", run: function (w) {
+      var D = w.GameData, cn = D.countries.cn, de = D.countries.de;
+      assert(cn && de, "China or Germany data missing");
+      assert(JSON.stringify(D.partners) === '["cn","de"]', "Partners should be China and Germany, got " + JSON.stringify(D.partners));
+      assert(cn.playable === false && de.playable === false, "China and Germany are not playable yet");
+      assert(de.regions.length === 16, "Germany should have 16 Länder, has " + de.regions.length);
+      assert(cn.regions.length === 33, "China should have 33 regions, has " + cn.regions.length);
+      var count = function (k) { return cn.regions.filter(function (r) { return r.kind === k; }).length; };
+      assert(count("province") === 22 && count("autonomous region") === 5 && count("municipality") === 4 && count("SAR") === 2,
+        "China kinds: " + ["province", "autonomous region", "municipality", "SAR"].map(count).join("/"));
+      var by = {}; cn.regions.forEach(function (r) { by[r.a] = r; });
+      assert(by.HK && by.HK.sar && by.HK.currency === "HKD", "Hong Kong missing or not a SAR");
+      assert(by.MO && by.MO.sar && by.MO.currency === "MOP", "Macau missing or not a SAR");
+      cn.regions.forEach(function (r) { assert(!/taiwan|^tw$/i.test(r.n + " " + r.a) && !/taiwan|taipei/i.test(r.cap), "China data includes " + r.n); });
+      assert(de.regions.filter(function (r) { return r.kind === "city-state"; }).length === 3, "Germany should have 3 city-states");
+      assert(cn.government.type === "one-party" && de.government.type === "parliamentary", "Wrong government types");
+      ["cn", "de"].forEach(function (id) {
+        var m = D.world.majors.filter(function (x) { return x.id === id; });
+        assert(m.length === 1 && m[0].gdp === D.countries[id].national.gdp, id + " should be in the world tier once, from its country file");
+      });
+      return "🇨🇳 " + cn.regions.length + " (22 prov · 5 AR · 4 mun · 2 SAR) · 🇩🇪 " + de.regions.length + " Länder · world majors " + D.world.majors.length;
+    } },
     { name: "Government rules come from the country data", run: function (w) {
       var gov = w.Engine.gov, us = w.GameData.countries.us;
       assert(gov && gov.type === us.government.type, "Engine.gov missing or wrong type");
@@ -175,7 +197,7 @@
       });
       var t0 = Date.now();
       play(w, 360, 0);
-      var ms = Date.now() - t0, W = g.G.world, cn = data.majors[0];
+      var ms = Date.now() - t0, W = g.G.world, cn = data.majors.filter(function (c) { return c.id === "cn"; })[0];
       assert(W.month === 12, "World ran " + W.month + " months in a year");
       var want = cn.gdp * (1 + cn.growth / 100);
       assert(Math.abs(W.majors.cn.gdp - want) < 1e-9, "China gdp " + W.majors.cn.gdp + ", expected " + want);
