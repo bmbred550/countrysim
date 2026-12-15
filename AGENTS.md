@@ -8,6 +8,7 @@ Notes for AI tools (or humans) editing this game.
 - `README.md` — player-facing description and how to play. Keep it about the game only.
 - `GRAPHICS.md` — visual style notes.
 - `.nojekyll` — empty marker file; leave it in place.
+- `tests/` — automatic game checks. `checks.js` holds the checks; `run.mjs` runs them in headless Chromium on every pull request (`.github/workflows/test.yml`); `index.html` runs the same checks in any browser (open `/tests/` on the Pages site); `golden/seed1.json` is the recorded "golden run" (seed 1, Democrat/balanced, scripted choices, key numbers every 180 days). Restructure steps must keep it identical. A change that is meant to alter balance re-records it with `UPDATE_GOLDEN=1 node tests/run.mjs` and says so in the PR.
 - `legacy/index.html` — frozen copy of the single-file game from before the modular restructure, kept playable as a fallback. Never edit it; changes go to the main game.
 
 ## Game model (do not break these interactions)
@@ -51,4 +52,5 @@ Balance checks verified by simulation: full 10-year 5-election win; election los
 
 - Prefer small, targeted edits; re-check the interactions above after any balance change (simulate greedy, balanced, passive, values-aligned vs clashing, occupation, defection accepted/rejected, successor paths, impeachment, and a full decade).
 - Keep figures labelled as game approximations; keep political content neutral and even-handed between parties, countries, stances, and values/migration/military topics.
+- Keep the checks in `tests/` green; add a check to `tests/checks.js` for any new interaction worth protecting.
 - Test at phone width (~390×844), phone landscape, and desktop; confirm no console errors, no overflow, EV total 538, tile counts 51 US incl. DC / 32 MX, no duplicate tile positions.
