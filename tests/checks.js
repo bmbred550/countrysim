@@ -413,6 +413,49 @@
       } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
       return "🇨🇳 33 · 🇩🇪 16 · 🇺🇸🇲🇽 51+32 tiles · 5 colour modes · HK and Bavaria sheets · drift ok · v3 save upgraded";
     } },
+    { name: "Investing in China and Germany: caps, screening, returns, pushback, selling", run: function (w) {
+      var g = start(w, "D", "balanced");
+      w.ensurePartners(); play(w, 30);
+      var G = g.G, by = function (pid, a) { return g.PR[pid].filter(function (s) { return s.a === a; })[0]; };
+      G.treasury = 2000; G.influence = 24; G.reserveFund = 150; G.privCap = 100;
+      var by_ = by("de", "BY"), gd = by("cn", "GD"), hk = by("cn", "HK"), nx = by("cn", "NX");
+      // Germany: government channel up to 50%
+      G.partners.de.rel = 40;
+      var t0 = G.treasury;
+      assert(w.partnerInvest(by_, 40, "gov", "debt") && by_.shareGov > 0, "Germany government investment failed");
+      for (var i = 0; i < 40 && w.partnerInvestPreview(by_, "gov", 60, "debt").ok; i++) w.partnerInvest(by_, 60, "gov", "debt");
+      assert(Math.abs(by_.shareGov - 50) < 0.06, "Germany government cap should be 50%, got " + by_.shareGov.toFixed(2));
+      var nw = by("de", "NW");
+      for (i = 0; i < 40 && w.partnerInvestPreview(nw, "gov", 60, "debt").ok; i++) { w.partnerInvest(nw, 60, "gov", "debt"); G.partners.de.rel = 40; }
+      // China: screening below relation 0, 25% government cap, SARs 50%
+      G.partners.cn.rel = -5;
+      assert(!w.partnerInvestPreview(gd, "gov", 10, "debt").ok, "China government investment should need relation > 0");
+      G.partners.cn.rel = 30;
+      for (i = 0; i < 40 && w.partnerInvestPreview(nx, "gov", 30, "debt").ok; i++) w.partnerInvest(nx, 30, "gov", "debt");
+      assert(Math.abs(nx.shareGov - 25) < 0.06, "China government cap should be 25%, got " + nx.shareGov.toFixed(2));
+      G.partners.cn.rel = 30;
+      for (i = 0; i < 40 && w.partnerInvestPreview(hk, "gov", 30, "debt").ok; i++) { w.partnerInvest(hk, 30, "gov", "debt"); G.partners.cn.rel = 30; }
+      assert(Math.abs(hk.shareGov - 50) < 0.06, "Hong Kong government cap should be 50%, got " + hk.shareGov.toFixed(2));
+      // blocks: China at −40, or while retaliating
+      G.partners.cn.rel = -45;
+      assert(!w.partnerInvestPreview(gd, "priv", 5).ok, "China should block new investment at relation ≤ −40");
+      G.partners.cn.rel = 30; G.partners.cn.retaliation = 30;
+      assert(/Frozen/.test(w.partnerInvestPreview(gd, "priv", 5).reason), "China should freeze investment while retaliating");
+      G.partners.cn.retaliation = 0;
+      // private channel and the 80% total cap
+      G.influence = 24; G.privCap = 100;
+      assert(w.partnerInvest(gd, 5, "priv") && gd.sharePriv > 0, "Private investment failed");
+      // returns, development and pushback over a year
+      var div0 = G.partners.de.cumDiv, dev0 = by_.dev;
+      play(w, G.day + 360);
+      assert(G.partners.de.cumDiv > div0 && by_.dev > dev0, "No dividends or development from Bavaria");
+      assert(G.partners.de.pushback > 0, "A 50% US government stake in Bavaria and North Rhine-Westphalia built no pushback");
+      assert(w.partnerFx().supply > 0, "Resource shares added no raw-material supply");
+      // selling
+      var sh = by_.share;
+      assert(w.partnerDivest(by_, 10) && Math.abs(by_.share - (sh - 10)) < 1e-9, "Selling 10 points failed");
+      return "🇩🇪 BY gov 50% cap · 🇨🇳 screen at 0, gov 25%, HK 50%, block −40, freeze when retaliating · returns, dev, pushback, supply, sell ok";
+    } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);
       if (!golden) return { rows: rows, info: "no recorded golden run to compare" };

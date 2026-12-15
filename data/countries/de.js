@@ -16,6 +16,9 @@ export default {
   // Partner rules (src/systems/partners.js): starting relation before value matches, and the side of each
   // social-values pair (0 = first pole, 1 = second, as in VALUES) the government leans to. Game approximations.
   relationBase: 22,
+  // Investment rules (src/systems/partners.js): caps in % per region, relation thresholds, and how strongly US
+  // ownership pulls a region's stance (Mexico = 1). Game approximations.
+  invest: { maxShare: 80, maxGov: 50, govNeedRel: -20, banAt: -60, banWhileRetaliating: false, ideoPull: 0.7 },
   values: { trade: 0, econ: 0, imm: 0, fed: 0, secular: 0, media: 0, civil: 0, green: 0 },
   regionLabel: "Land",
   regions: [

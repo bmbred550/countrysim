@@ -80,7 +80,96 @@ function partnerIdeo(pid) {
 function partnerGap(pid) { return Math.abs(G.usIdeo - partnerIdeo(pid)); }
 
 function newPartnerState(pid) {
-  return { rel: 0, goodwill: 0, deals: {}, cd: {}, retaliation: 0, parts: [], init: false };
+  return { rel: 0, goodwill: 0, deals: {}, cd: {}, retaliation: 0, parts: [], init: false, pushback: 0, lastDiv: 0, cumDiv: 0 };
+}
+
+// ---- Investment (step 5): Mexico's two channels and three funding sources, each country's own caps ----
+function partnerRules(pid) { return partnerData(pid).invest; }
+
+function partnerShareW(pid, key) {
+  var p = 0, t = 0; partnerRegions(pid).forEach(function (s) { p += s.pop; t += s.pop * (s[key] || 0); }); return p ? t / p : 0;
+}
+function partnerWeightedShare(pid) { return partnerShareW(pid, "share"); }
+
+function partnerMaxGov(s) { var r = partnerRules(s.pid); return s.sar && r.sarMaxGov !== undefined ? r.sarMaxGov : r.maxGov; }
+
+// Returns per region: richer = steadier, poorer = higher but bumpier (Mexico has these in its data).
+function partnerRet(s) { return clamp(0.9 + (80 - s.dev0) * 0.006, 0.85, 1.25); }
+function partnerVol(s) { return clamp(0.3 + (80 - s.dev0) * 0.012, 0.25, 0.9); }
+
+function partnerPriceParts(s) {
+  var p = ensurePartners()[s.pid], r = partnerRules(s.pid);
+  var base = s.out * 0.055 * (0.7 + s.dev / 200);
+  var relM = clamp(1 - p.rel / 220, 0.55, 1.45);
+  var gapM = 1 + partnerGap(s.pid) / 350;
+  var stanceM = G.stance.invDisc;
+  var banned = p.rel <= r.banAt || (r.banWhileRetaliating && p.retaliation > 0);
+  return { base: base, relM: relM, gapM: gapM, stanceM: stanceM, per1: base * relM * gapM * stanceM, banned: banned };
+}
+
+// Preview one investment; same shape as investPreview() for Mexico, so the screens can share code.
+function partnerInvestPreview(s, channel, amt, source) {
+  var pv = investPreview(s, channel, amt, source); // funding sources, private capacity, influence (home-style)
+  var p = ensurePartners()[s.pid], r = partnerRules(s.pid), pp = partnerPriceParts(s);
+  var eff = channel === "priv" ? privEff() : 1;
+  var room = Math.max(0, r.maxShare - s.share);
+  if (channel === "gov") room = Math.min(room, Math.max(0, partnerMaxGov(s) - s.shareGov));
+  var gain = Math.min(amt * eff / pp.per1, room);
+  pv.eff = eff; pv.gain = gain; pv.pp = pp; pv.divMo = gain / 100 * s.out * 0.10 * partnerRet(s);
+  if (pp.banned) { pv.ok = false; pv.reason = p.retaliation > 0 && r.banWhileRetaliating ? "🚫 Frozen while " + partnerData(s.pid).flag + " retaliates" : "🚫 Blocked — 🤝 " + Math.round(p.rel) + " ≤ " + r.banAt; }
+  else if (channel === "gov" && p.rel <= r.govNeedRel) { pv.ok = false; pv.reason = "🏛️ screened — needs 🤝 > " + r.govNeedRel; }
+  else if (gain <= 0.05) { pv.ok = false; pv.reason = channel === "gov" && s.shareGov >= partnerMaxGov(s) - 0.05 ? "🏛️ cap " + partnerMaxGov(s) + "%" : "Cap " + r.maxShare + "%"; }
+  return pv;
+}
+
+// Buys shares; returns true when done. Screens refresh themselves (src/ui/partners.js).
+function partnerInvest(s, amt, channel, source) {
+  channel = channel || "gov";
+  var pv = partnerInvestPreview(s, channel, amt, source);
+  if (!pv.ok) { toast(pv.reason); return false; }
+  var p = G.partners[s.pid], d = partnerData(s.pid), gain = pv.gain, paid;
+  if (channel === "priv") {
+    G.influence -= pv.costInf; G.privCap = Math.max(0, G.privCap - amt); s.sharePriv += gain;
+    s.sent = clamp(s.sent - (gain > 18 ? 4 : 1), -90, 90);
+    G.approval = clamp(G.approval + clamp(amt * 0.03, 0, 0.8), 2, 96); G.cumPrivInv += amt;
+    paid = "◆" + pv.costInf + " · 🏢 cap " + fmt(G.privCap, 1) + " left";
+  } else {
+    paid = payGovSource(amt, pv.source); s.shareGov += gain;
+    s.sent = clamp(s.sent - (gain > 18 ? 8 : 3), -90, 90);
+    p.pushback = clamp((p.pushback || 0) + gain * 0.18, 0, 100);
+    p.rel = clamp(p.rel - clamp(gain * 0.06, 0.2, 1.6), -100, 100);
+    G.approval = clamp(G.approval + (usVal("econ") === 1 ? 0.4 : -0.4) * Math.min(1, amt / 10), 2, 96);
+    G.cumGovInv += amt;
+  }
+  s.share = s.sharePriv + s.shareGov;
+  news((channel === "priv" ? "🏢" : "🏛️") + " " + fmt(amt, 1) + " → " + d.flag + " " + s.n + ": +" + gain.toFixed(1) + "pts (total " + s.share.toFixed(1) + "%) · " + paid);
+  return true;
+}
+
+function partnerDivestPreview(s, pts) {
+  pts = Math.min(pts || 5, s.share); var per1 = partnerPriceParts(s).per1;
+  var govCut = Math.min(pts, s.shareGov), privCut = pts - govCut;
+  return { pts: pts, govCut: govCut, privCut: privCut, toReserve: govCut * per1 * 0.7, toTreasury: privCut * per1 * 0.7 * 0.25 };
+}
+
+function partnerDivest(s, pts) {
+  var pv = partnerDivestPreview(s, pts); if (pv.pts <= 0) return false;
+  var p = G.partners[s.pid];
+  s.shareGov -= pv.govCut; s.sharePriv -= pv.privCut; s.share = s.sharePriv + s.shareGov;
+  G.reserveFund = clamp(G.reserveFund + pv.toReserve, 0, 150); G.treasury += pv.toTreasury;
+  G.privCap = clamp(G.privCap + pv.privCut * partnerPriceParts(s).per1 * 0.56, 0, privCapMax());
+  p.pushback = clamp((p.pushback || 0) - pv.pts * 0.5, 0, 100);
+  p.rel = clamp(p.rel + pv.pts * 0.15, -100, 100);
+  news("↩️ Sold " + pv.pts.toFixed(0) + "pts " + partnerData(s.pid).flag + " " + s.n + ": " + fmt(pv.toReserve, 1) + " → 🏦" +
+    (pv.privCut > 0.05 ? ", " + fmt(pv.toTreasury, 1) + " 🏢 exit tax" : "") + ".");
+  return true;
+}
+
+// Raw-material supply from US shares in resource regions (fed into the US economy like Mexico's).
+function partnerResShare() {
+  var t = 0;
+  partnerIds().forEach(function (pid) { partnerRegions(pid).forEach(function (s) { if (s.share > 0 && isResourceState(s)) t += s.share; }); });
+  return t;
 }
 
 // Creates G.partners for new games and for saves made before partners existed.
@@ -108,9 +197,10 @@ function partnerActive(pid, id) { var p = G && G.partners && G.partners[pid]; re
 // Every US-side effect of partner deals, tariffs and retaliation, summed over partners.
 // All zero when nothing is active, so passive play is unchanged.
 function partnerFx() {
-  var fx = { growth: 0, raw: 0, hc: 0, green: 0, secEff: 0,
+  var fx = { growth: 0, raw: 0, hc: 0, green: 0, secEff: 0, supply: 0,
     lean: { trade: 0, agriculture: 0, manufacturing: 0, education: 0, security: 0, green: 0, fossil: 0 } };
   if (!G || !G.partners) return fx;
+  var rs = partnerResShare(); if (rs > 0) fx.supply = Math.sqrt(rs) * 1.5;
   partnerIds().forEach(function (pid) {
     var p = G.partners[pid]; if (!p) return;
     var big = pid === "cn" ? 1 : 0.6; // China is the larger trade partner in this game
@@ -178,13 +268,34 @@ function tickPartners(G) {
     if (p.deals.tariff > 0) { rd -= 1.2; parts.push(["🧾 US tariffs", -1.2]); }
     if (p.deals.controls > 0) { rd -= 1.0; parts.push(["🚫 export controls", -1.0]); }
     if (p.retaliation > 0) { rd -= 0.5; parts.push(["↩️ their tariffs", -0.5]); }
+    if ((p.pushback || 0) > 55) { var pb = -(p.pushback - 55) * 0.18; rd += pb; parts.push(["😠 pushback " + Math.round(p.pushback), pb]); }
     p.rel = clamp(p.rel + rd * D, -100, 100);
     p.parts = parts;
-    // regional politics: stance drifts home, sentiment follows the relation (US shares join in step 5)
+    // regional politics and US-owned shares (same shape as Mexico's daily loop in src/game-core.js)
+    var r = partnerRules(pid), div = 0;
     partnerRegions(pid).forEach(function (s) {
-      s.ideo = clamp(s.ideo + (s.ideo0 - s.ideo) * 0.01 * D, -95, 95);
-      s.sent = clamp(s.sent + (p.rel * 0.5 - s.sent) * 0.04 * D, -90, 90);
+      if (s.share > 0) {
+        var noise = 1 + (rnd() - 0.5) * 0.16 * partnerVol(s) * Math.sqrt(D) * 3; // only drawn when the US owns a share
+        var dBase = s.out * 0.10 * partnerRet(s) * noise * D;
+        var dGov = s.shareGov / 100 * dBase, dPriv = s.sharePriv / 100 * dBase;
+        div += dGov + 0.25 * dPriv; // 🏛️ revenue to the treasury; 🏢 mostly private, 25% tax slice
+        s.dev = clamp(s.dev + (s.shareGov + 0.8 * s.sharePriv) * 0.012 * D, 5, 97);
+        s.unemp = clamp(s.unemp - s.share * 0.004 * D, 1.5, 12);
+        var ctrl = s.shareGov * 1.15 + s.sharePriv * 0.55;
+        var rate = (ctrl < 10 ? 0.004 : ctrl < 30 ? 0.028 : 0.045) * r.ideoPull, resist = s.sent < 0 ? 0.45 : 1;
+        s.ideo = clamp(s.ideo + (G.usIdeo - s.ideo) * rate * (ctrl / 30) * resist * D, -95, 95);
+        s.sent = clamp(s.sent + (p.rel * 0.5 - (s.shareGov * 0.75 + s.sharePriv * 0.35) - s.sent) * 0.06 * D, -90, 90);
+      } else {
+        s.ideo = clamp(s.ideo + (s.ideo0 - s.ideo) * 0.01 * D, -95, 95);
+        s.sent = clamp(s.sent + (p.rel * 0.5 - s.sent) * 0.04 * D, -90, 90);
+      }
     });
+    if (div) { G.treasury += div; p.cumDiv = (p.cumDiv || 0) + div; }
+    p.lastDiv = div * PARTNER_DAYS_PER_MONTH;
+    // pushback: a large US stake builds resistance (like Mexico's grievance, without demand events)
+    var wsEff = partnerShareW(pid, "shareGov") + 0.55 * partnerShareW(pid, "sharePriv");
+    var pbd = wsEff > 12 ? (wsEff - 12) * 0.9 : wsEff > 8 ? (wsEff - 8) * 0.4 : -1.6;
+    p.pushback = clamp((p.pushback || 0) + pbd * D, 0, 100);
   });
 }
 
@@ -207,5 +318,6 @@ function registerPartners(clock) {
 }
 
 Object.assign(window, { makePartnerRegion, resetPartnerRegion, partnerRegions, resetPartnerRegions, isPartnerRegion,
-  partnerIdeo, partnerGap, partnerAction, partnerIds, partnerData, partnerValueMatches, ensurePartners, partnerBaseline,
+  partnerIdeo, partnerGap, partnerRules, partnerShareW, partnerWeightedShare, partnerMaxGov, partnerRet, partnerVol,
+  partnerPriceParts, partnerInvestPreview, partnerInvest, partnerDivestPreview, partnerDivest, partnerResShare, partnerAction, partnerIds, partnerData, partnerValueMatches, ensurePartners, partnerBaseline,
   partnerActive, partnerFx, partnerLeanEffect, canPartnerAction, doPartnerAction, tickPartners, monthlyPartners, registerPartners });
