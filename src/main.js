@@ -2,22 +2,27 @@
 // lives in src/legacy-main.js. The legacy script is a classic script and reaches the engine through
 // window.Engine and the data through window.GameData.
 // Keep every ?v= number in index.html and src/ the same; bump it in each PR that changes a file.
-import { createRng, seedFromUrl } from "./engine/rng.js?v=9";
-import * as save from "./engine/save.js?v=9";
-import { createBus } from "./engine/events.js?v=9";
-import { createClock } from "./engine/clock.js?v=9";
-import { validateCountry } from "../data/schema.js?v=9";
-import us from "../data/countries/us.js?v=9";
-import mx from "../data/countries/mx.js?v=9";
+import { createRng, seedFromUrl } from "./engine/rng.js?v=10";
+import * as save from "./engine/save.js?v=10";
+import { createBus } from "./engine/events.js?v=10";
+import { createClock } from "./engine/clock.js?v=10";
+import { validateCountry } from "../data/schema.js?v=10";
+import us from "../data/countries/us.js?v=10";
+import mx from "../data/countries/mx.js?v=10";
 // Game systems moved out of src/legacy-main.js. Each publishes its functions on window.
-import "./systems/influence.js?v=9";
-import "./systems/economy.js?v=9";
-import "./systems/budget.js?v=9";
-import "./systems/investment.js?v=9";
-import "./systems/values.js?v=9";
-import "./systems/lean.js?v=9";
-import "./systems/elections.js?v=9";
-import "./systems/impeachment.js?v=9";
+import "./systems/influence.js?v=10";
+import "./systems/economy.js?v=10";
+import "./systems/budget.js?v=10";
+import "./systems/investment.js?v=10";
+import "./systems/values.js?v=10";
+import "./systems/lean.js?v=10";
+import "./systems/elections.js?v=10";
+import "./systems/impeachment.js?v=10";
+import "./systems/immigration.js?v=10";
+import "./systems/equity.js?v=10";
+import "./systems/diplomacy.js?v=10";
+import "./systems/intel.js?v=10";
+import "./systems/military.js?v=10";
 
 const bus = createBus();
 window.Engine = {
@@ -42,6 +47,6 @@ if (problems.length) {
 }
 
 const legacy = document.createElement("script");
-legacy.src = "src/legacy-main.js?v=9";
+legacy.src = "src/legacy-main.js?v=10";
 legacy.async = false;
 document.body.appendChild(legacy);
