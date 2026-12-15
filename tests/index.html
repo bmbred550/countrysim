@@ -35,10 +35,11 @@
     f.onload=function(){ok(f.contentWindow);};f.src="../index.html?seed=1&t="+Date.now();});}
   var chromium=/Chrome|Chromium|Edg\//.test(navigator.userAgent)&&!/CriOS|FxiOS/.test(navigator.userAgent);
   go.onclick=async function(){
-    go.disabled=true;var bad=0,golden=null,KEY="countrysim.save",backup=localStorage.getItem(KEY);
-    try{golden=await (await fetch("golden/seed1.json",{cache:"no-store"})).json();}catch(e){}
+    go.disabled=true;var bad=0,KEY="countrysim.save",backup=localStorage.getItem(KEY);
     for(var i=0;i<checks.length;i++){
       show(i,"⏳",null);
+      var golden=null;
+      if(checks[i].golden){try{golden=await (await fetch("golden/"+checks[i].golden+".json",{cache:"no-store"})).json();}catch(e){}}
       var w=await freshGame(),errs=[];
       w.addEventListener("error",function(e){errs.push(e.message);});
       await new Promise(function(r){setTimeout(r,30);});

@@ -1,7 +1,7 @@
 // Runs tests/checks.js against the game in headless Chromium. Used by GitHub Actions
 // (.github/workflows/test.yml); you never need to run it by hand.
 //   node tests/run.mjs                  run all checks
-//   UPDATE_GOLDEN=1 node tests/run.mjs  re-record tests/golden/seed1.json (only when a
+//   UPDATE_GOLDEN=1 node tests/run.mjs  re-record tests/golden/*.json (only when a
 //                                       change is meant to alter game balance)
 import { createServer } from "node:http";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const ROOT = normalize(join(dirname(fileURLToPath(import.meta.url)), ".."));
-const GOLDEN = join(ROOT, "tests", "golden", "seed1.json");
+const goldenPath = (name) => join(ROOT, "tests", "golden", name + ".json");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".css": "text/css" };
 
 const server = createServer(async (req, res) => {
@@ -26,8 +26,9 @@ const base = `http://127.0.0.1:${server.address().port}`;
 
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
 const update = process.env.UPDATE_GOLDEN === "1";
-let golden = null;
-try { golden = JSON.parse(await readFile(GOLDEN, "utf8")); } catch { /* none recorded yet */ }
+async function loadGolden(name) {
+  try { return JSON.parse(await readFile(goldenPath(name), "utf8")); } catch { return null; }
+}
 
 async function gamePage(width, height) {
   const page = await browser.newPage({ viewport: { width, height } });
@@ -47,20 +48,22 @@ function report(ok, name, info) {
 
 const first = await gamePage(390, 844);
 const names = await first.page.evaluate(() => GAME_CHECKS.CHECKS.map((c) => c.name));
+const goldens = await first.page.evaluate(() => GAME_CHECKS.CHECKS.map((c) => c.golden || null));
 await first.page.close();
 for (let i = 0; i < names.length; i++) {
   const { page, errors } = await gamePage(390, 844);
+  const golden = goldens[i] ? await loadGolden(goldens[i]) : null;
   try {
     const out = await page.evaluate(([i, golden, update]) => {
       const c = GAME_CHECKS.CHECKS[i];
       return c.run(window, update ? null : golden);
     }, [i, golden, update]);
     if (out && out.rows && update) {
-      await mkdir(dirname(GOLDEN), { recursive: true });
-      await writeFile(GOLDEN, JSON.stringify(out.rows, null, 1) + "\n");
-      report(true, names[i], `recorded ${out.rows.length} snapshots to tests/golden/seed1.json`);
+      await mkdir(dirname(goldenPath(goldens[i])), { recursive: true });
+      await writeFile(goldenPath(goldens[i]), JSON.stringify(out.rows, null, 1) + "\n");
+      report(true, names[i], `recorded ${out.rows.length} snapshots to tests/golden/${goldens[i]}.json`);
     } else if (out && out.rows && !golden) {
-      report(false, names[i], "tests/golden/seed1.json is missing");
+      report(false, names[i], `tests/golden/${goldens[i]}.json is missing`);
     } else {
       report(errors.length === 0, names[i], errors.length ? "console errors: " + errors.slice(0, 3).join(" | ") : (out && out.info) || out);
     }
