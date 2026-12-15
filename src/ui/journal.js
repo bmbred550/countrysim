@@ -51,7 +51,8 @@ function journalLineHTML(l) {
 function journalTabs() {
   var have = {};
   journalEntries().forEach(function (e) { if (journalVisible(e)) have[e.c] = true; });
-  return JOURNAL_TAB_ORDER.filter(function (c) { return have[c]; });
+  var home = (G && G.mode) || "us"; // home country's tab first
+  return [home].concat(JOURNAL_TAB_ORDER.filter(function (c) { return c !== home; })).filter(function (c) { return have[c]; });
 }
 
 function journalCount(c) {
@@ -108,6 +109,8 @@ function journalRecordHTML(c) {
 function openJournal() {
   ensureJournal();
   var tabs = journalTabs();
+  var home = (G && G.mode) || "us"; // a China game opens on 🇨🇳, a US game on 🇺🇸
+  if (window.journalHome !== home) { window.journalHome = home; journalCountry = home; }
   if (tabs.indexOf(journalCountry) < 0) journalCountry = tabs[0] || "us";
   var c = journalCountry;
   var h = '<div class="tabs" role="tablist" aria-label="Country">' + tabs.map(function (t) {
@@ -120,7 +123,7 @@ function openJournal() {
   var goals = mine.filter(function (e) { return e.kind === "goal"; });
   var upcoming = mine.filter(function (e) { return e.kind === "event" && !journalEvent(e.id); }).length;
   if (open.length) h += '<p class="sm gold" style="margin:2px 0 6px"><b>❗ Decisions</b></p>' + open.map(journalEventCard).join("");
-  h += '<p class="sm gold" style="margin:8px 0 6px"><b>🎯 Goals</b></p>' + goals.map(journalGoalCard).join("");
+  if (goals.length) h += '<p class="sm gold" style="margin:8px 0 6px"><b>🎯 Goals</b></p>' + goals.map(journalGoalCard).join("");
   h += journalRecordHTML(c);
   h += '<p class="sm mut" style="line-height:1.6">📌 Pursue a goal → ✅ reward if met in time, ❌ penalty if not. ' +
     '❗ Special events appear here as the years pass' + (upcoming ? ' (' + upcoming + ' still to come for ' + journalFlag(c) + ')' : "") + '.</p>';

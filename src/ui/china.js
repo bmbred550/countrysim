@@ -93,8 +93,9 @@ var CN_DOCK = [["map", "🗺️", "Map"], ["budget", "🏛️", "Budget"], ["eco
 function cnRenderDock() {
   document.getElementById("dock").innerHTML = CN_DOCK.map(function (d) {
     var badge = (d[0] === "budget" && cnUnderfunded().length) || (d[0] === "politics" && (G.confidence < 50 || G.nextCongress - G.day <= 180)) ||
-      (d[0] === "invest" && cnUnrestList(50).length) || (d[0] === "economy" && (G.crash > 0 || G.econ.infl >= 4)) ? '<span class="badge">!</span>' : "";
-    var sel = sheetKind === d[0] || (d[0] === "invest" && sheetKind === "cnprov") || (d[0] === "menu" && ["news", "help"].indexOf(sheetKind) >= 0);
+      (d[0] === "invest" && cnUnrestList(50).length) || (d[0] === "economy" && (G.crash > 0 || G.econ.infl >= 4)) ? '<span class="badge">!</span>'
+      : (d[0] === "menu" && window.journalCount && journalCount()) ? '<span class="badge">❗</span>' : ""; // 📔 open Journal decisions
+    var sel = sheetKind === d[0] || (d[0] === "invest" && sheetKind === "cnprov") || (d[0] === "menu" && ["news", "help", "journal"].indexOf(sheetKind) >= 0);
     return '<button data-dock="' + d[0] + '" class="' + (sel ? "sel" : "") + '" aria-label="' + d[2] + '"><span class="ic">' + d[1] + '</span><span class="lbl">' + d[2] + '</span>' + badge + '</button>';
   }).join("");
   wire("[data-dock]", function (b) { b.onclick = function () { openScreen(b.getAttribute("data-dock")); }; });
@@ -238,7 +239,8 @@ function openCnMenu() {
     ["economy", "📈", "Economy", "📈" + G.econ.growth.toFixed(1) + "% 🔥" + G.econ.infl.toFixed(1) + "%"],
     ["politics", "⭐", "Party", "⭐ " + Math.round(G.confidence) + " · 🏟️ " + (G.nextCongress - G.day) + "d"],
     ["invest", "🏞️", "Provinces", "😊 " + Math.round(G.happy) + " · 🔥 " + cnUnrestList(50).length],
-    ["diplo", "🤝", "Diplo", CP_partners().map(function (p) { return p.flag + Math.round(G.rel[p.id]); }).join(" ")]];
+    ["diplo", "🤝", "Diplo", CP_partners().map(function (p) { return p.flag + Math.round(G.rel[p.id]); }).join(" ")],
+    ["journal", "📔", "Journal", journalCount() ? "❗ " + journalCount() + " · 🎯 goals" : "🎯 goals · ❗ events"]];
   var h = '<div class="menugrid">' + items.map(function (m) {
     return '<button class="menubtn" data-menu="' + m[0] + '" aria-label="' + m[2] + '"><span class="ic">' + m[1] + '</span><span class="lbl">' + m[2] + '</span><span class="sub">' + m[3] + '</span></button>'; }).join("") + '</div>';
   h += '<button id="saveBtn" style="width:100%;margin-bottom:8px">💾 Save now</button><button id="restartBtn" style="width:100%">🔄 Restart</button>';
@@ -255,6 +257,7 @@ function openCnHelp() {
     '<div class="diagram"><b>😊 Happiness</b> per province: 🏭 development · 📈 growth · 👷 jobs · 🔥 prices · 🧑‍🤝‍🧑 welfare (poor provinces ×1.5) · 🎓 schools · 🏭 smog (coal/steel provinces on ⛏️) · 🌱 clean air · 🧭 gap to your line · 🛡️ heavy policing (market provinces, SARs ×2) · 💼 investment · 🚶 tours · 🛡️ crackdowns · 🏚️ property crash · 📜 policies.<br>' +
     'Below ' + P.happiness.unrestBelow + ' 🔥 unrest builds; at 60 protests: 🤝 concede · 🛡️ crack down · 👀 wait.</div>' +
     '<div class="diagram"><b>💼 Provinces</b> 🏛️ state firm ' + fmt(P.province.invest) + ' (treasury) · 🏢 private ' + fmt(P.province.invest) + ' (◆1 + private capital) · 🚶 tour ◆1.</div>' +
+    '<div class="diagram"><b>📔 Journal</b> (☰) 🎯 goals: 📌 pursue ◆1 → ✅ ⭐ reward in time · ❌ penalty if missed · ❗ events (🇹🇼 the Taiwan question) wait ~3mo, unanswered = lapse, no effect.</div>' +
     '<div class="diagram"><b>🔣 Legend</b><br>⭐ Party confidence · 😊 happiness · 🔥 unrest · ◆ political capital · 💰 treasury · 💳 debt · 🏚️ property risk · 🌱 green stock · 🏟️ Congress · 🤝 relation · 📦 trade deal · 🧾 tariffs · ⏳ cooldown</div>' +
     '<div class="diagram"><b>💾 Save</b> autosave each month (this browser only) · one slot</div>' +
     '<button id="saveBtn" style="width:100%;margin-bottom:8px">💾 Save now</button><button id="restartBtn" style="width:100%">🔄 Restart</button>';
