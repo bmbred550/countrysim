@@ -2,59 +2,59 @@
 // game core (src/game-core.js), a classic script that reaches the engine through window.Engine and the
 // data through window.GameData.
 // Keep every ?v= number in index.html and src/ the same; bump it in each PR that changes a file.
-import { createRng, seedFromUrl } from "./engine/rng.js?v=34";
-import * as save from "./engine/save.js?v=34";
-import { createBus } from "./engine/events.js?v=34";
-import { createClock } from "./engine/clock.js?v=34";
-import { validateCountry } from "../data/schema.js?v=34";
-import us from "../data/countries/us.js?v=34";
-import mx from "../data/countries/mx.js?v=34";
-import cn from "../data/countries/cn.js?v=34";
-import de from "../data/countries/de.js?v=34";
-import tw from "../data/countries/tw.js?v=34";
-import { createGovernment } from "./gov/index.js?v=34";
-import world from "../data/world/world.js?v=34";
-import laws from "../data/laws.js?v=34";
-import education from "../data/education.js?v=34";
-import chinaPlay from "../data/china-play.js?v=34";
-import { initWorld, registerTiers } from "./sim/tiers.js?v=34";
+import { createRng, seedFromUrl } from "./engine/rng.js?v=35";
+import * as save from "./engine/save.js?v=35";
+import { createBus } from "./engine/events.js?v=35";
+import { createClock } from "./engine/clock.js?v=35";
+import { validateCountry } from "../data/schema.js?v=35";
+import us from "../data/countries/us.js?v=35";
+import mx from "../data/countries/mx.js?v=35";
+import cn from "../data/countries/cn.js?v=35";
+import de from "../data/countries/de.js?v=35";
+import tw from "../data/countries/tw.js?v=35";
+import { createGovernment } from "./gov/index.js?v=35";
+import world from "../data/world/world.js?v=35";
+import laws from "../data/laws.js?v=35";
+import education from "../data/education.js?v=35";
+import chinaPlay from "../data/china-play.js?v=35";
+import { initWorld, registerTiers } from "./sim/tiers.js?v=35";
 // Game systems (rules). Each publishes its functions on window.
-import "./systems/influence.js?v=34";
-import "./systems/economy.js?v=34";
-import "./systems/budget.js?v=34";
-import "./systems/education.js?v=34";
-import "./systems/investment.js?v=34";
-import "./systems/values.js?v=34";
-import "./systems/lean.js?v=34";
-import "./systems/elections.js?v=34";
-import "./systems/impeachment.js?v=34";
-import "./systems/immigration.js?v=34";
-import "./systems/equity.js?v=34";
-import "./systems/diplomacy.js?v=34";
-import "./systems/intel.js?v=34";
-import "./systems/military.js?v=34";
-import "./systems/partners.js?v=34";
-import "./systems/congress.js?v=34";
-import "./systems/war.js?v=34";
-import "./systems/china.js?v=34";
+import "./systems/influence.js?v=35";
+import "./systems/economy.js?v=35";
+import "./systems/budget.js?v=35";
+import "./systems/education.js?v=35";
+import "./systems/investment.js?v=35";
+import "./systems/values.js?v=35";
+import "./systems/lean.js?v=35";
+import "./systems/elections.js?v=35";
+import "./systems/impeachment.js?v=35";
+import "./systems/immigration.js?v=35";
+import "./systems/equity.js?v=35";
+import "./systems/diplomacy.js?v=35";
+import "./systems/intel.js?v=35";
+import "./systems/military.js?v=35";
+import "./systems/partners.js?v=35";
+import "./systems/congress.js?v=35";
+import "./systems/war.js?v=35";
+import "./systems/china.js?v=35";
 // Screens. Each publishes its functions on window.
-import "./ui/hud.js?v=34";
-import "./ui/sheet.js?v=34";
-import "./ui/values.js?v=34";
-import "./ui/state.js?v=34";
-import "./ui/budget.js?v=34";
-import "./ui/economy.js?v=34";
-import "./ui/menu.js?v=34";
-import "./ui/invest.js?v=34";
-import "./ui/diplomacy.js?v=34";
-import "./ui/partners.js?v=34";
-import "./ui/war.js?v=34";
-import "./ui/education.js?v=34";
-import "./ui/dossier.js?v=34";
-import "./ui/politics.js?v=34";
-import "./ui/congress.js?v=34";
-import "./ui/china.js?v=34";
-import "./ui/start.js?v=34";
+import "./ui/hud.js?v=35";
+import "./ui/sheet.js?v=35";
+import "./ui/values.js?v=35";
+import "./ui/state.js?v=35";
+import "./ui/budget.js?v=35";
+import "./ui/economy.js?v=35";
+import "./ui/menu.js?v=35";
+import "./ui/invest.js?v=35";
+import "./ui/diplomacy.js?v=35";
+import "./ui/partners.js?v=35";
+import "./ui/war.js?v=35";
+import "./ui/education.js?v=35";
+import "./ui/dossier.js?v=35";
+import "./ui/politics.js?v=35";
+import "./ui/congress.js?v=35";
+import "./ui/china.js?v=35";
+import "./ui/start.js?v=35";
 
 const bus = createBus();
 window.Engine = {
@@ -101,6 +101,6 @@ if (problems.length) {
 }
 
 const core = document.createElement("script");
-core.src = "src/game-core.js?v=34";
+core.src = "src/game-core.js?v=35";
 core.async = false;
 document.body.appendChild(core);

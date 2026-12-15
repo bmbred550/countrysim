@@ -636,10 +636,10 @@
       var p = w.proposePreview("health");
       assert(p.ok && p.tally.yes === 10, "Proposal preview wrong: " + JSON.stringify(p));
       assert(w.congressPropose("health") && c.bill && c.bill.lean, "Proposing did not start a debate");
-      assert(g.pending && /introduced/.test(g.pending.title), "Intro card did not open");
+      // your own bill skips the intro card and opens the debate straight away
+      assert(!g.pending, "Your own bill should not open the intro card");
       assert(c.bill.voteDay === G.day + 30, "Vote should be 30 days after introduction");
-      // open the debate from the card, lobby two Republican loyalists: ◆1 + ◆3 = ◆4 (n² = 4)
-      d.querySelectorAll("[data-choice]")[1].click();
+      // lobby two Republican loyalists: ◆1 + ◆3 = ◆4 (n² = 4)
       assert(d.querySelectorAll("[data-lobby]").length === 20, "Debate seats not shown in Politics");
       var loyalR = c.seats.map(function (s, i) { return s.p === "R" && !s.mod ? i : -1; }).filter(function (i) { return i >= 0; });
       var inf0 = G.influence;
@@ -664,7 +664,7 @@
       assert(!w.lawInForce("health") && w.lawFx().eff.social === 0, "Health Care law did not expire");
       play(w, 700);
       assert(c.passed + c.failed >= 3, "Congress voted on too few bills by day 700: " + (c.passed + c.failed));
-      return "20 seats · intro card · 30-day debate · 2 lobbies = ◆4 · slip " + slipped + "/" + trials + " · " + c.passed + " passed / " + c.failed + " failed by day 700";
+      return "20 seats · own bill → debate · 30-day debate · 2 lobbies = ◆4 · slip " + slipped + "/" + trials + " · " + c.passed + " passed / " + c.failed + " failed by day 700";
     } },
     { name: "Education: three levels, budget split, delays, old saves", run: function (w) {
       var g = start(w, "D", "balanced");
@@ -777,6 +777,7 @@
       assert(g.MX.some(function (s) { return s.schoolAid === 5; }), "School aid from the screen failed");
       g.openScreen("menu");
       assert(d.querySelector('[data-menu="education"]'), "Menu has no Education entry");
+      assert(!d.querySelector('[data-menu="map"]') && d.getElementById("saveBtn") && d.getElementById("restartBtn"), "Menu should hold Save/Restart and no Map duplicate");
       d.querySelector('[data-menu="education"]').click();
       assert(/Education/.test(d.getElementById("sheetTitle") ? d.getElementById("sheetTitle").textContent : d.body.textContent), "Menu did not open Education");
       w.closeSheet();
@@ -797,7 +798,14 @@
       assert(d.getElementById("whipBtn") && !d.querySelector("[data-propose]"), "Impeach tab broken");
       w.closeSheet(); g.openScreen("politics");
       assert(d.getElementById("whipBtn"), "Politics should reopen on the last tab");
-      return "3 tabs · ◆ pill · remembers last tab";
+      // the top-bar ⚠️ chip is a shortcut to the Impeach tab
+      w.closeSheet(); w.politicsTab = "election"; g.G.approval = 3; g.G.scandalHeat = 60;
+      w.renderHUD();
+      var chip = d.getElementById("hudImp");
+      assert(chip, "No impeachment chip at high risk (" + Math.round(w.impeachmentRisk().risk) + ")");
+      chip.click();
+      assert(d.getElementById("whipBtn"), "Impeachment chip did not open the Impeach tab");
+      return "3 tabs · ◆ pill · remembers last tab · ⚠️ chip → Impeach";
     } },
     { name: "China mode: start screen, own politics, Party Congress win and loss, Politburo removal", run: function (w) {
       var gov = w.Engine.createGovernment(w.GameData.countries.cn);

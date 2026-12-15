@@ -112,10 +112,7 @@ function openPolitics(){
       "<b>"+poll.share.toFixed(1)+"%</b> · win <b>"+poll.winChance+"%</b> · "+poll.info.label,50)+
     '<div class="card"><div class="why">'+poll.parts.map(function(p){
       return p[0]+' <b class="'+(p[1]>=0?"up":"down")+'">'+sgn(p[1],1)+'</b>';}).join("<br>")+'</div></div>';
-  h+='<div class="sect">🗺️ Map 50+DC</div>'+electionMapHTML(chosen)+
-    '<div class="legend">🗺️ Main map: 🔵 Dem / 🔴 Rep · pale=close, deep=safe · '+
-    'EV ('+TOTAL_EV+', '+WIN_EV+' wins) · 🟨 swing ≤5 · 🇲🇽 dashed = 🚧 border · ⚔ occupied · '+
-    '🇲🇽 🟣/🟠 ideology</div>';
+  h+='<div class="sect">🗺️ Map 50+DC</div>'+electionMapHTML(chosen);
   var swing=swingStates(chosen).slice();
   if(swingSort==="ev")swing.sort(function(a,b){return b.st.ev-a.st.ev;});
   else swing.sort(function(a,b){return Math.abs(a.candMargin)-Math.abs(b.candMargin);});

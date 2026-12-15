@@ -27,7 +27,7 @@ function cnRenderHUD() {
     '<span class="stat" title="Party Congress: Year 5 and Year 10. ⭐ 50+ re-confirms you"><small>🏟️ ' + Math.min(cnGov().electionsToWin, G.congressesWon + 1) + '/' + cnGov().electionsToWin + '</small>' + (G.over ? "—" : left + "d") + '</span>' +
     '<span class="stat" title="⭐ Party confidence — 50 needed at each Congress"><small>⭐ PARTY</small><span class="' + (G.confidence < 50 ? "down" : "up") + '">' + Math.round(G.confidence) + '</span></span>' +
     '<span class="stat" title="😊 Happiness of the people (population-weighted)"><small>😊</small><span class="' + (G.happy < 45 ? "down" : "") + '">' + cnFace(G.happy) + ' ' + Math.round(G.happy) + '</span></span>' +
-    (un ? '<span class="stat" title="Provinces with high unrest — open Provinces"><small>🔥 UNREST</small><span class="down">' + un + '</span></span>' : "") +
+    (un ? '<button class="stat" id="hudUnrest" title="Provinces with high unrest — open Provinces"><small>🔥 UNREST</small><span class="down">' + un + '</span></button>' : "") +
     (G.crash > 0 ? '<span class="stat" title="Property crash"><small>🏚️ CRASH</small><span class="down">' + G.crash + 'd</span></span>' : "") +
     '<span class="stat goldstat" title="Treasury"><small>💰</small><span class="v ' + (G.treasury < 0 ? "down" : "") + '">' + fmt(G.treasury) +
     '</span> <span class="sm ' + (G.lastNet >= 0 ? "up" : "down") + '">' + sgn(G.lastNet, 1) + '/mo</span></span>' +
@@ -39,6 +39,7 @@ function cnRenderHUD() {
     '<button data-speed="1" class="' + (speed === 1 ? "sel" : "") + '" title="Play: days tick by">▶</button>' +
     '<button data-speed="2" class="' + (speed === 2 ? "sel" : "") + '" title="Faster">▶▶</button>' +
     '<button data-speed="3" class="' + (speed === 3 ? "sel" : "") + '" title="Fastest">⏩</button></span>';
+  var hu = document.getElementById("hudUnrest"); if (hu) hu.onclick = function () { cnProvSort = "unrest"; openScreen("invest"); };
   document.getElementById("btnDay").onclick = function () { setSpeed(0); if (reshowEvent()) return; tickDay(); };
   document.getElementById("btnPause").onclick = function () { setSpeed(0); };
   wire("[data-speed]", function (b) { b.onclick = function () { setSpeed(+b.getAttribute("data-speed")); reshowEvent(); }; });
@@ -237,12 +238,13 @@ function openCnMenu() {
     ["economy", "📈", "Economy", "📈" + G.econ.growth.toFixed(1) + "% 🔥" + G.econ.infl.toFixed(1) + "%"],
     ["politics", "⭐", "Party", "⭐ " + Math.round(G.confidence) + " · 🏟️ " + (G.nextCongress - G.day) + "d"],
     ["invest", "🏞️", "Provinces", "😊 " + Math.round(G.happy) + " · 🔥 " + cnUnrestList(50).length],
-    ["diplo", "🤝", "Diplo", CP_partners().map(function (p) { return p.flag + Math.round(G.rel[p.id]); }).join(" ")],
-    ["map", "🗺️", "Map", "🇨🇳 33 tiles"]];
+    ["diplo", "🤝", "Diplo", CP_partners().map(function (p) { return p.flag + Math.round(G.rel[p.id]); }).join(" ")]];
   var h = '<div class="menugrid">' + items.map(function (m) {
     return '<button class="menubtn" data-menu="' + m[0] + '" aria-label="' + m[2] + '"><span class="ic">' + m[1] + '</span><span class="lbl">' + m[2] + '</span><span class="sub">' + m[3] + '</span></button>'; }).join("") + '</div>';
+  h += '<button id="saveBtn" style="width:100%;margin-bottom:8px">💾 Save now</button><button id="restartBtn" style="width:100%">🔄 Restart</button>';
   openSheet("☰ Menu", h, "menu");
   wire("[data-menu]", function (b) { b.onclick = function () { openScreen(b.getAttribute("data-menu")); }; });
+  cnWireSaveRestart();
 }
 
 function openCnHelp() {
@@ -257,6 +259,9 @@ function openCnHelp() {
     '<div class="diagram"><b>💾 Save</b> autosave each month (this browser only) · one slot</div>' +
     '<button id="saveBtn" style="width:100%;margin-bottom:8px">💾 Save now</button><button id="restartBtn" style="width:100%">🔄 Restart</button>';
   openSheet("❓ Help", h, "help");
+  cnWireSaveRestart();
+}
+function cnWireSaveRestart() {
   document.getElementById("saveBtn").onclick = function () { saveGame(false); };
   document.getElementById("restartBtn").onclick = function () {
     closeSheet(); setSpeed(0); refreshLoadBtn(); document.getElementById("start").style.display = "flex"; document.querySelector("#start .wrap").scrollTop = 0; };
