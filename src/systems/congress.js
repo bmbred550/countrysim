@@ -196,6 +196,8 @@ function tickCongress() {
     c.seats = makeSeats(seatsFromEV(G.lastResults.demEV));
     news("🏛️ New Congress: 🔵 " + congressCount("D") + " · 🔴 " + congressCount("R") + ".");
   }
+  // a bill left on the floor (a save loaded mid-vote) comes back to the vote card
+  if (c.bill && !pendingEvent) { congressFloor(); return; }
   // a new bill every 90–150 days
   if (!c.bill && G.day >= c.nextBill && !pendingEvent) {
     c.nextBill = G.day + 90 + Math.floor(rnd() * 61);

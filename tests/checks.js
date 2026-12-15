@@ -512,11 +512,13 @@
       G.influence = 10; var appr = G.approval, econStr = G.vStrUS.econ, econSide = G.valuesUS.econ;
       var p = w.proposePreview("health");
       assert(p.ok && p.tally.yes === 10, "Proposal preview wrong: " + JSON.stringify(p));
-      w.showBillVote = function () {}; // hold the bill on the floor, as the vote card will
+      var d = w.document;
       assert(w.congressPropose("health") && c.bill && c.bill.id === "health", "Proposing did not put the bill on the floor");
-      delete w.showBillVote;
-      var t = w.congressVote([rSeat]);
-      assert(t && t.pass && G.influence === 6, "Vote with one flip should pass and cost ◆3+◆1, ◆ left " + G.influence);
+      assert(g.pending && d.querySelectorAll("[data-seat]").length === 20, "Vote card with 20 seats did not open");
+      d.querySelector('[data-seat="' + rSeat + '"]').click();
+      assert(/passes 11–9 · ◆1/.test(d.querySelector("[data-choice]").textContent), "Vote button should read passes 11–9 · ◆1");
+      d.querySelector("[data-choice]").click();
+      assert(!g.pending && G.influence === 6, "Vote with one flip should close the card and cost ◆3+◆1, ◆ left " + G.influence);
       assert(w.lawInForce("health") && w.lawFx().eff.social === 0.10, "Health Care law not in force");
       assert(G.approval > appr, "Passing an own-party law with +3 approval should raise approval");
       assert(econSide === 1 ? G.vStrUS.econ > econStr : (G.vStrUS.econ < econStr || G.valuesUS.econ === 1), "Value not pushed toward State-led");
