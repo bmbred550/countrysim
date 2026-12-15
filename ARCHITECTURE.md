@@ -78,7 +78,8 @@ assumes the pair US (home) and Mexico (foreign); a third playable country needs 
 - China and Germany (`data/countries/cn.js`, `de.js`) are partners, listed in `GameData.partners`; their
   national totals feed the world tier. `src/systems/partners.js` keeps `G.partners` (relation, deals, tariffs,
   retaliation) and feeds `partnerFx()` into the economy, state lean, human capital, green stock and security.
-  Every effect is zero when the player has not acted, so seeded games replay unchanged. Screens come next.
+  Every effect is zero when the player has not acted, so seeded games replay unchanged. The Diplo sheet has a country row (Mexico, China, Germany);
+  `src/ui/partners.js` draws the partner panels and their region tile maps.
 - The module version needs GitHub Pages or a local web server; `legacy/index.html` opens from disk.
 
 ## Roadmap

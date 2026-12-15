@@ -354,6 +354,28 @@
       assert(body, "sheet body missing");
       return opened.length + " screens: " + opened.join(", ");
     } },
+    { name: "Diplo shows China and Germany panels, region maps and actions", run: function (w) {
+      var g = start(w, "D", "balanced"), d = w.document;
+      play(w, 30, 0); g.G.influence = 24; g.G.treasury = 200;
+      w.diploCountry = "MX"; g.openScreen("diplo");
+      var tabs = d.querySelectorAll("[data-diplotab]");
+      assert(tabs.length === 3, "Expected 3 country tabs, got " + tabs.length);
+      d.querySelector('[data-diplotab="cn"]').click();
+      assert(d.getElementById("sheetTitle").textContent.indexOf("🇨🇳") >= 0, "China tab did not open");
+      assert(d.querySelectorAll("[data-pregion]").length === 33, "China map should have 33 tiles");
+      assert(!d.querySelector('[data-pregion="TW"]') && !/Taiwan/.test(d.getElementById("sheetBody").textContent), "China panel mentions Taiwan");
+      d.querySelector('[data-pregion="HK"]').click();
+      assert(/Hong Kong/.test(d.getElementById("sheetBody").textContent) && /SAR/.test(d.getElementById("sheetBody").textContent), "Hong Kong card missing");
+      d.querySelector('[data-partner="supply"]').click();
+      assert(g.G.partners.cn.deals.supply === 360, "Supply-chain button did nothing");
+      d.querySelector('[data-diplotab="de"]').click();
+      assert(d.querySelectorAll("[data-pregion]").length === 16, "Germany map should have 16 tiles");
+      assert(!d.querySelector('[data-partner="supply"]') && d.querySelector('[data-partner="climate"]'), "Wrong actions on the Germany panel");
+      d.querySelector('[data-diplotab="MX"]').click();
+      assert(d.querySelector("[data-diplo]"), "Mexico panel did not come back");
+      w.closeSheet();
+      return "🇲🇽 · 🇨🇳 33 tiles, HK card, supply deal · 🇩🇪 16 tiles · back to 🇲🇽";
+    } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);
       if (!golden) return { rows: rows, info: "no recorded golden run to compare" };
