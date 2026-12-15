@@ -94,15 +94,15 @@ for (const [w, h] of [[320, 640], [390, 844], [844, 390], [1280, 800]]) {
   await page.click("#startBtn");
   const over = await page.evaluate(() => {
     let worst = document.documentElement.scrollWidth - window.innerWidth;
-    // the partner panels (China, Germany) hold the widest tile maps outside the main map
-    for (const pid of ["cn", "de"]) {
+    // the partner panels (China, Germany, Taiwan) hold the widest tile maps outside the main map
+    for (const pid of window.partnerIds()) {
       window.diploCountry = pid; window.openScreen("diplo");
       const b = document.getElementById("sheetBody");
       worst = Math.max(worst, b.scrollWidth - b.clientWidth, document.documentElement.scrollWidth - window.innerWidth);
     }
     window.diploCountry = "MX"; window.closeSheet();
     // the partner maps on the Map tab, with a region sheet open
-    for (const pid of ["cn", "de"]) {
+    for (const pid of window.partnerIds()) {
       window.mapView = pid; window.renderMap();
       document.querySelector('[data-tile^="' + pid.toUpperCase() + ':"]').click();
       const b = document.getElementById("sheetBody");
@@ -111,7 +111,7 @@ for (const [w, h] of [[320, 640], [390, 844], [844, 390], [1280, 800]]) {
     }
     window.mapView = "NA"; window.renderMap();
     // invest tab lists and a region sheet with an investment preview open
-    for (const pid of ["cn", "de"]) {
+    for (const pid of window.partnerIds()) {
       window.investTab = pid; window.openScreen("invest");
       let b = document.getElementById("sheetBody");
       worst = Math.max(worst, b.scrollWidth - b.clientWidth);
