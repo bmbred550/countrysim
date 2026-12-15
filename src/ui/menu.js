@@ -56,6 +56,10 @@ function openHelp(){
    '🌱 helps CA/NV/AZ/CO, hurts TX/PA/WV/ND/WY (⛏️ reverse) · welfare FL/AZ/WV/MS<br>'+
    '🛡️/🚧 TX/AZ/NM/CA/VA/NC · 🛣️/🎓/📦 manuf./tech/🚧 states · ⚖️ reform flips liberal/conservative oppositely<br>'+
    'Policy sustained → structural lean drifts → 🟨 swing (≤5) set moves. 📣 ◆ in swing states</div>'+
+   '<div class="diagram"><b>🏛️ Congress</b> (Politics)<br>20 seats 🔵/🔴 · hollow / m = moderate · <b>11</b> to pass · re-seated each 🗳️<br>'+
+   'Bill every ~3–5mo → ⏸ vote card · tap seat = flip · n flips = ◆n² (1·4·9·16)<br>'+
+   '📜 propose ◆3 / 6mo · tally shown first · laws ⏳3y (🔍 Oversight 2y) · ⚖️ push 1 value<br>'+
+   'Your party\'s bill passes 👍+1 · fails 👍−1</div>'+
    '<div class="diagram"><b>🏛️⚠️ Impeach</b><br>Meter in Politics · HUD warn ≥50 · warn 65 · vote 85 (never blind)<br>'+
    '▲: 👍▼▼ · 📰 scandal · ⚔/🔥 · 💳 crisis · ▼: 👍▲ · quiet<br>'+
    'Whip ◆4 = fading 🛡️ · cure = good gov.</div>'+
