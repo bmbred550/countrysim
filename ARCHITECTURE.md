@@ -73,7 +73,7 @@ assumes the pair US (home) and Mexico (foreign); a third playable country needs 
 ## Known limits
 
 - Screen tab keys (`dossierCountry`, `investTab`, `valuesCountry`) still use the literal "US"/"MX".
-- `parliamentary` and `one-party` governments throw "not implemented yet".
+- `parliamentary` governments throw "not implemented yet". `one-party` drives China mode (`src/systems/china.js`, `G.mode === "cn"`), which runs its own day and screens beside the US game rather than through the US adapter.
 - The world tier runs and is saved but is not shown on screen.
 - China, Germany and Taiwan (`data/countries/cn.js`, `de.js`, `tw.js`) are partners, listed in `GameData.partners`; their
   national totals feed the world tier. `src/systems/partners.js` keeps `G.partners` (relation, deals, tariffs,

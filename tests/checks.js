@@ -31,6 +31,15 @@
     return g.G.day;
   }
 
+  // Start a China-mode game the same way the start screen does (🇨🇳 country, then a line).
+  function startChina(w, line) {
+    w.document.querySelector('[data-country="cn"]').click();
+    w.pendingLine = line || "prosperity";
+    w.document.getElementById("startBtn").click();
+    w.pendingCountry = "us"; w.renderStances();
+    return w.__game;
+  }
+
   function snapshot(w) {
     var g = w.__game;
     return JSON.stringify({ G: g.G, US: g.US, MX: g.MX, PR: g.PR, rng: g.RNG.s });
@@ -47,6 +56,7 @@
   }
 
   function assert(cond, msg) { if (!cond) throw new Error(msg); }
+  function cnHasPart(w, s, word) { return w.cnHappyTarget(s).parts.some(function (p) { return p[0].indexOf(word) >= 0; }); }
 
   // Key numbers recorded every 6 months: the "golden run". Rounded so that tiny
   // floating-point differences between browsers do not matter.
@@ -161,7 +171,7 @@
       var D = w.GameData, cn = D.countries.cn, de = D.countries.de;
       assert(cn && de, "China or Germany data missing");
       assert(JSON.stringify(D.partners) === '["cn","de","tw"]', "Partners should be China, Germany and Taiwan, got " + JSON.stringify(D.partners));
-      assert(cn.playable === false && de.playable === false, "China and Germany are not playable yet");
+      assert(cn.playable === true && de.playable === false, "China is playable (China mode), Germany not yet");
       assert(de.regions.length === 16, "Germany should have 16 Länder, has " + de.regions.length);
       assert(cn.regions.length === 33, "China should have 33 regions, has " + cn.regions.length);
       var count = function (k) { return cn.regions.filter(function (r) { return r.kind === k; }).length; };
@@ -518,7 +528,9 @@
       // politics: sentiment follows the relation, a moved stance drifts home
       w.ensurePartners();
       var hk = g.PR.cn.filter(function (s) { return s.a === "HK"; })[0];
-      assert(hk.sent === Math.round(g.G.partners.cn.rel * 0.5), "Sentiment should start at half the relation");
+      assert(hk.sent === Math.round(g.G.partners.cn.rel * 0.5 + w.partnerSentBase(hk)), "Sentiment should start at half the relation plus the region's own lean");
+      var xj = g.PR.cn.filter(function (s) { return s.a === "XJ"; })[0];
+      assert(hk.sent > xj.sent + 10, "Regions should not all feel the same (HK " + hk.sent + ", XJ " + xj.sent + ")");
       var sent0 = hk.sent; hk.ideo = hk.ideo0 - 40; g.G.partners.cn.rel = 60;
       play(w, 360);
       assert(hk.ideo > hk.ideo0 - 40 && hk.sent > sent0 + 3, "Stance did not drift home or sentiment did not follow the relation (" + Math.round(hk.ideo) + ", " + Math.round(hk.sent) + ")");
@@ -794,6 +806,74 @@
       chip.click();
       assert(d.getElementById("whipBtn"), "Impeachment chip did not open the Impeach tab");
       return "3 tabs · ◆ pill · remembers last tab · ⚠️ chip → Impeach";
+    } },
+    { name: "China mode: start screen, own politics, Party Congress win and loss, Politburo removal", run: function (w) {
+      var gov = w.Engine.createGovernment(w.GameData.countries.cn);
+      assert(gov.type === "one-party" && gov.electionEveryDays === 1800 && gov.electionsToWin === 2 && gov.totalDays === 3600 && gov.winTarget === 50, "China government rules wrong: " + JSON.stringify(gov));
+      assert(w.Engine.gov.type === "presidential", "The US game must keep presidential rules");
+      var d = w.document;
+      d.querySelector('[data-country="cn"]').click();
+      assert(d.getElementById("cnIntro").style.display !== "none" && d.getElementById("usIntro").style.display === "none", "Start screen did not switch to China");
+      assert(d.querySelectorAll("[data-cnline]").length === 3, "Three China lines expected");
+      d.querySelector('[data-country="us"]').click();
+      assert(d.getElementById("usIntro").style.display !== "none", "Start screen did not switch back to the US");
+      var g = startChina(w, "security");
+      assert(g.G.mode === "cn" && g.G.cnProv.length === 33, "China game did not start with 33 provinces");
+      assert(!g.G.cnProv.some(function (s) { return s.a === "TW"; }), "Taiwan should not be a province");
+      assert(d.querySelectorAll("[data-cntile]").length === 33 && !d.querySelector('[data-tile^="US:"]'), "China map not shown");
+      assert(/Party/.test(d.getElementById("dock").textContent), "China dock should have a Party tab");
+      var hk = g.G.cnProv.filter(function (s) { return s.a === "HK"; })[0], gs = g.G.cnProv.filter(function (s) { return s.a === "GS"; })[0];
+      assert(hk.happy !== gs.happy, "Provinces should not all be equally happy");
+      // passive Security First loses the first Congress
+      play(w, 1800, 0);
+      assert(g.G.over && g.G.endKind === "cncongress" && g.G.day === 1800, "Passive game should lose the Year 5 Congress, got " + g.G.endKind + " d" + g.G.day);
+      // a leader the Party trusts wins both
+      g = startChina(w, "prosperity"); var guard = 0;
+      while (!g.G.over && guard++ < 5000) { if (g.pending) { g.chooseEvent(0); continue; } g.G.confidence = 70; g.tickDay(); }
+      assert(g.G.endKind === "cnwin" && g.G.day === 3600 && g.G.congressesWon === 2, "High confidence should win at Year 10, got " + g.G.endKind + " d" + g.G.day);
+      // Politburo: warning, then a vote that ◆6 can delay, then removal
+      g = startChina(w, "reform"); play(w, 59, 0);
+      g.G.confidence = 10; g.G.influence = 6; g.G.lastParts = []; w.chinaMonthEnd();
+      assert(g.G.warned && g.pending && /Politburo/.test(g.pending.title), "No Politburo vote after the warning");
+      g.chooseEvent(0); assert(!g.G.over && g.G.confidence === 22 && g.G.influence === 0, "Calling in favours should cost ◆6 and add ⭐12");
+      g.G.confidence = 10; w.chinaMonthEnd(); g.chooseEvent(0); assert(g.pending, "◆0 must not buy time");
+      g.chooseEvent(1); assert(g.G.over && g.G.endKind === "cnremoved", "Stepping down should end the game");
+      return "one-party 2 × 1800d · 3 lines · 33 provinces, no TW · passive Security loses Y5 · trusted leader wins Y10 · Politburo vote ok";
+    } },
+    { name: "China mode: screens, province actions, policies, protests, save and load", run: function (w) {
+      var ls = w.localStorage, key = "countrysim.save", backup = ls.getItem(key);
+      try {
+        var g = startChina(w, "reform"), d = w.document;
+        ["budget", "economy", "politics", "invest", "diplo", "menu", "help", "news", "map"].forEach(function (k) {
+          w.openScreen(k); assert(k === "map" || d.getElementById("overlay").classList.contains("open"), k + " did not open"); });
+        assert(/Party Congress/.test((w.openScreen("politics"), d.getElementById("sheetBody").textContent)), "Party screen has no Congress card");
+        // province sheet and actions
+        w.closeSheet(); d.querySelector('[data-cntile="GS"]').click();
+        var gs = g.G.cnProv.filter(function (s) { return s.a === "GS"; })[0], t0 = g.G.treasury, i0 = g.G.influence;
+        d.querySelector('[data-cnact="soe"]').click(); assert(gs.inv === 5 && g.G.treasury === t0 - 5, "State investment failed");
+        d.querySelector('[data-cnact="tour"]').click(); assert(gs.tour > 0 && g.G.influence === i0 - 1, "Tour failed");
+        assert(cnHasPart(w, gs, "investment") && cnHasPart(w, gs, "tour"), "Happiness reasons missing investment or tour");
+        // budget taps and green toggle
+        var s0 = g.G.budget.social; assert(g.cnBudgetShift("social", 1) && g.G.budget.social === s0 + 1, "Budget tap failed");
+        var tot = 0; for (var k in g.G.budget) tot += g.G.budget[k]; assert(tot === 100, "Budget should total 100, is " + tot);
+        // policy: ◆ to enact, free repeal, cooldown
+        g.G.influence = 10; assert(g.cnTogglePolicy("consume") && g.G.pol.consume && g.G.influence === 8, "Policy did not enact for ◆2");
+        assert(g.cnTogglePolicy("consume") && !g.G.pol.consume && g.G.polCd.consume === 180, "Repeal should be free and start a cooldown");
+        assert(!g.cnTogglePolicy("consume"), "Re-enacting during the cooldown should be refused");
+        // diplomacy
+        var r0 = g.G.rel.de; assert(g.cnDiplo("de", "summit") && g.G.rel.de === r0 + 8, "Summit failed");
+        // protest card: crack down
+        gs.unrest = 80; gs.happy = 20; w.chinaProtest(gs); assert(g.pending && /Protests/.test(g.pending.title), "No protest card");
+        g.chooseEvent(1); assert(gs.unrest === 0 && gs.crack > 0, "Crackdown did not clear unrest");
+        // save and load continue exactly
+        play(w, 120); assert(g.saveGame(true), "China save refused");
+        var saved = ls.getItem(key); play(w, 400); var a = snapshot(w);
+        ls.setItem(key, saved); assert(g.loadGame() && g.G.mode === "cn", "China save did not load");
+        play(w, 400); assert(snapshot(w) === a, "Loaded China game drifted");
+        // a US game afterwards is a normal US game
+        start(w, "D", "balanced"); assert(!g.G.mode && w.document.querySelectorAll('[data-tile^="US:"]').length === 51, "US game broken after China mode");
+        return "9 screens · invest, tour, budget, policy cooldown, summit, crackdown · save/load identical · US game after ok";
+      } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
     } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);
