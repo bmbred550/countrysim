@@ -69,6 +69,58 @@
     return rows;
   }
 
+  // A scripted game that uses most player actions, so moved code paths get exercised:
+  // investment (private, government, local), divest, green toggle, every diplomacy option, a value
+  // reform, surveillance, spies, covert op, show of force, invasion and occupation orders, campaigning,
+  // whip votes. Key numbers are recorded every 120 days, like the golden run.
+  function actionsRun(w) {
+    var g = start(w, "R", "market"), rows = [], log = [];
+    var mx = function (a) { return g.MX.filter(function (s) { return s.a === a; })[0]; };
+    var us = function (a) { return g.US.filter(function (s) { return s.a === a; })[0]; };
+    var act = function (label, fn) {
+      if (g.pending) play(w, g.G.day, 0);
+      try { var r = fn(); log.push(label + (r === false ? ":no" : "")); }
+      catch (e) { throw new Error("Action '" + label + "' on day " + g.G.day + " threw: " + e.message); }
+    };
+    var snap = function () {
+      var G = g.G, e = G.econ || {};
+      rows.push({ day: G.day, treasury: r(G.treasury), influence: r(G.influence), approval: r(G.approval),
+        relation: r(G.relation), debt: r(G.debt), grievance: r(G.grievance), immigration: r(G.immigration),
+        growth: r(e.growth), infl: r(e.infl), spy: G.spyLvl,
+        mxShare: r(g.MX.reduce(function (t, s) { return t + s.share; }, 0)),
+        occupied: g.MX.filter(function (s) { return s.occ; }).map(function (s) { return s.a; }).join(","),
+        over: G.over ? G.endKind : "" });
+    };
+    play(w, 10, 0);
+    act("invest priv BC", function () { return g.invest(mx("BC"), 2, "priv"); });
+    act("invest gov SON reserve", function () { return g.invest(mx("SON"), 3, "gov", "reserve"); });
+    act("invest gov CHIH debt", function () { return g.invest(mx("CHIH"), 2, "gov", "debt"); });
+    act("invest local TX", function () { return g.investLocal(us("TX"), 2, "gov", "budget"); });
+    act("green on", function () { return g.setGreenDev(true); });
+    ["trade", "aid", "summit", "joint", "tariff"].forEach(function (id) { act("diplomacy " + id, function () { return g.diplomacy(id); }); });
+    act("reform imm", function () { return g.doReform("imm"); });
+    act("surveillance", function () { return g.doSurveillance(); });
+    play(w, 60, 0);
+    g.G.influence = 24; g.G.treasury += 200; // enough to afford the intelligence actions below
+    act("spy up", function () { return g.upgradeSpy(); });
+    act("spy up again", function () { return g.upgradeSpy(); });
+    play(w, 120, 0); snap();
+    act("covert", function () { return g.covertOp(mx("SIN")); });
+    act("divest BC", function () { return g.divest(mx("BC"), 1); });
+    act("force", function () { return w.doForce("force"); });
+    act("campaign rally", function () { return g.campaignAction("rally"); });
+    act("whip", function () { return g.whipVotes(); });
+    play(w, 240, 0); snap();
+    act("invade TAM", function () { return g.invade(mx("TAM")); });
+    act("garrison", function () { return g.occAction(mx("TAM"), "gar+"); });
+    act("civic", function () { return g.occAction(mx("TAM"), "civ+"); });
+    play(w, 360, 0); snap();
+    act("extract", function () { return g.occAction(mx("TAM"), "extract"); });
+    act("green off", function () { return g.setGreenDev(false); });
+    for (var d = 480; !g.G.over && d <= 1440; d += 120) { play(w, d, 0); snap(); }
+    return { rows: rows, log: log };
+  }
+
   var CHECKS = [
     { name: "Map has 51 US tiles, 32 Mexico tiles, 538 EV, no overlapping tiles", run: function (w) {
       var g = w.__game;
@@ -143,7 +195,15 @@
       });
       return ends.join(" · ");
     } },
-    { name: "Golden run matches the recorded one", golden: true, run: function (w, golden) {
+    { name: "Player actions run without errors and match the recorded run", golden: "actions1", run: function (w, golden) {
+      var out = actionsRun(w), rows = out.rows;
+      if (!golden) return { rows: rows, info: "no recorded actions run to compare" };
+      assert(rows.length === golden.length, "Actions run length differs: " + rows.length + " vs recorded " + golden.length);
+      for (var i = 0; i < rows.length; i++) for (var k in golden[i])
+        assert(rows[i][k] === golden[i][k], "Day " + golden[i].day + ": " + k + " is " + rows[i][k] + ", recorded " + golden[i][k]);
+      return { rows: rows, info: out.log.length + " actions, " + rows.length + " snapshots match" };
+    } },
+    { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);
       if (!golden) return { rows: rows, info: "no recorded golden run to compare" };
       var n = Math.max(rows.length, golden.length);
@@ -156,5 +216,5 @@
     } }
   ];
 
-  root.GAME_CHECKS = { CHECKS: CHECKS, start: start, play: play, snapshot: snapshot, goldenRun: goldenRun };
+  root.GAME_CHECKS = { CHECKS: CHECKS, start: start, play: play, snapshot: snapshot, goldenRun: goldenRun, actionsRun: actionsRun };
 })(typeof window !== "undefined" ? window : globalThis);

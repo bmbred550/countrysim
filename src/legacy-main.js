@@ -73,33 +73,7 @@ var STANCES=[
 {id:"balanced",icon:"⚖️",name:"Balanced",ideo:12,desc:"⚖️ centre · 🤝 deals+aid · 🚧 steady",fx:"— no big ± · 🤝 easiest",appr:54,rel:10,immSens:1.0,invDisc:1.0},
 {id:"interv",icon:"🏛️",name:"Interventionist",ideo:-34,desc:"🏛️ state-led · 🎁 aid · 🚧 softer",fx:"🧭 close 🇲🇽 → 🤝 easier · 💸 spend → 👍▲",appr:52,rel:22,immSens:.6,invDisc:1.05}
 ];
-/* Budget sectors. ties: value poles this sector works best under —
-   spending efficiency scales with how strongly US values lean that way.
-   base = neutral allocation % the impact formulas are calibrated around. */
-/* min = soft floor %: below it the sector 🛟 reserve drains and effect
-   falls nonlinearly; 0% + 🛟0 = 🚨 crisis (crisisFx) until restored ≥ min.
-   🏦 idle Investment Reserve fund is separate (min 0, exempt). */
-var BUDGET_CATS=[
-{id:"debt",icon:"💳",name:"Debt",base:14,min:5,fx:"💳 interest▼ · room▲ · 👍—",
- crisisFx:"🚨 💳 default scare · interest▲▲ · 🏢😊▼▼ · 👍▼",
- ties:[{v:"econ",side:0},{v:"trade",side:0}]},
-{id:"infra",icon:"🛣️",name:"Infrastructure",base:18,min:8,fx:"📈 growth▲ · 👍▲ · 🇲🇽 dev▲",
- crisisFx:"🚨 🛣️ decay · 📈▼ · 🏙️ dev▼ · 💥 failures · 👍▼",
- ties:[{v:"fed",side:1},{v:"trade",side:0}]},
-{id:"education",icon:"🎓",name:"Education",base:16,min:8,fx:"🎓 human cap▲ slow · 💰▲ · 🕵▲",
- crisisFx:"🚨 🎓 cap.▼▼ · 📈▼ slow · 👍▼",
- ties:[{v:"secular",side:0},{v:"media",side:0}]},
-{id:"social",icon:"🧑‍🤝‍🧑",name:"Social / Welfare",base:24,min:12,fx:"👍▲▲ · stability▲ · 🔥▼",
- crisisFx:"🚨 🧑‍🤝‍🧑 poverty/unrest · 👍▼▼ · 🏛️⚠️▲",
- ties:[{v:"econ",side:1},{v:"imm",side:0}]},
-{id:"security",icon:"🛡️",name:"National Security",base:18,min:8,fx:"🚧▲ · 🪖/🕵▲ · 🔥▼",
- crisisFx:"🚨 🚧 border loose · 🚧 flow▲▲ · 🪖/🕵▼ · 🇲🇽⚔ incursion risk",
- ties:[{v:"civil",side:1},{v:"imm",side:1}]},
-{id:"energy",icon:"⚡",name:"Energy",base:10,min:6,fx:"⚡ supply/price · 📈 jobs · 🔌 independence · 🌱 toggle ↓",
- crisisFx:"🚨 ⚡ blackouts · ⛏️▲ · 🔥▲ · 📈▼ · 👍▼",
- ties:[{v:"green",side:0},{v:"green",side:1},{v:"econ",side:0},{v:"econ",side:1},{v:"trade",side:0},{v:"secular",side:0}]}
-];
-function catById(id){return BUDGET_CATS.filter(function(c){return c.id===id;})[0];}
+
 /* ===== SOCIAL VALUES (Victoria 3-style binary pairs) =====
    side 0 = left label, side 1 = right label. sal = salience to Mexico (1-3, hidden until intel).
    usStart per stance, mxStart = game setup. fx[side] = US mechanical effect text. */
@@ -227,12 +201,7 @@ function freshGame(stance,party){ party=party||"D";rngSeed(nextSeed());
       hist:[{g:2.2,i:2.6,f:3.75}]}};
 }
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
-/* ◆/mo vs 👍 approval: NON-LINEAR, asymmetric logistic 1.6/(1+exp(-(👍-45)/10)).
-   Unpopular = almost no influence (25%→+0.2 · 35%→+0.4 · 50%→+1.0 baseline),
-   popular hits a low legal ceiling (60%→+1.3 · 75%→+1.5 · max ≈+1.6 ⚖️).
-   Defector debuff then cuts the gain by up to 45%. Start ◆12, cap ◆24, prorated daily. */
-function influenceBaseRate(){return G?1.6/(1+Math.exp(-(G.approval-45)/10)):1;}
-function influenceRate(){return influenceBaseRate()*(1-Math.min(0.45,(G?G.defectorDebuff:0)*0.025));}
+
 function fmt(n,d){return (n<0?"−":"")+"$"+Math.abs(n).toFixed(d==null?0:d)+"bn";}
 function sgn(n,d){return (n>0?"+":"")+n.toFixed(d==null?0:d);}
 var MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -244,66 +213,12 @@ function hint(t){document.getElementById("hint").textContent="💡 "+t;}
 /* ================= DERIVED ================= */
 function mexIdeo(){var p=0,s=0;MX.forEach(function(x){p+=x.pop;s+=x.pop*x.ideo;});return s/p;}
 function gap(){return Math.abs(G.usIdeo-mexIdeo());}
-function weightedShare(){var p=0,s=0;MX.forEach(function(x){p+=x.pop;s+=x.pop*x.share;});return s/p;}
-function borderShare(){var p=0,s=0;MX.forEach(function(x){if(x.border){p+=x.pop;s+=x.pop*x.share;}});return p?s/p:0;}
-function southShare(){var names=["Chiapas","Oaxaca","Guerrero","Veracruz","Puebla"];var p=0,s=0;
-  MX.forEach(function(x){if(names.indexOf(x.n)>=0){p+=x.pop;s+=x.pop*x.share;}});return s/p;}
-function equityUS(){var t=G.cumDiv+G.cumMexGain;return t>0.5?100*G.cumDiv/t:0;}
-/* ===== INVESTMENT CHANNELS =====
-   🏢 Direct private investment: government steers private capital with ◆ influence.
-      Limited by private-capital capacity (regenerates) + confidence; returns flow
-      mainly to the private economy (treasury keeps a 25% tax slice), control /
-      ideology pull is weaker (×0.55), diplomatic friction abroad is lower.
-   🏛️ Government investment: state ownership — stronger control (×1.15), revenue
-      to the treasury, but paid from one of THREE funding sources chosen per deal:
-      (1) current budget — squeezes sector spending (fiscal strain, settles ~3mo),
-      (2) accumulated Investment Reserve — idle budget % saved up, no new strain,
-      (3) raise extra funds — new debt + issuance fee + future interest. */
-function syncShare(s){s.share=(s.sharePriv||0)+(s.shareGov||0);return s.share;}
-function setShareTotal(s,total){total=clamp(total,0,80);var cur=s.share||0;
-  if(cur>0.0001){var f=total/cur;s.sharePriv*=f;s.shareGov*=f;}
-  else{s.sharePriv=0;s.shareGov=0;}return syncShare(s);}
-function reduceShare(s,pts){pts=Math.min(pts,s.share||0);
-  if(pts<=0||!s.share)return{gov:0,priv:0};
-  var f=(s.share-pts)/s.share,cut={gov:s.shareGov*(1-f),priv:s.sharePriv*(1-f)};
-  s.shareGov*=f;s.sharePriv*=f;syncShare(s);return cut;}
-function shareW(key,filter){var p=0,t=0;MX.forEach(function(x){
-  if(filter&&!filter(x))return;p+=x.pop;t+=x.pop*(x[key]||0);});return p?t/p:0;}
-function govShareW(){return shareW("shareGov");}
-function privShareW(){return shareW("sharePriv");}
-function controlShareW(){return govShareW()*1.15+privShareW()*0.55;}
-function borderJobsShare(){return shareW("shareGov",function(x){return x.border;})+
-  0.9*shareW("sharePriv",function(x){return x.border;});}
-function southJobsShare(){var names=["Chiapas","Oaxaca","Guerrero","Veracruz","Puebla"];
-  var f=function(x){return names.indexOf(x.n)>=0;};
-  return shareW("shareGov",f)+0.9*shareW("sharePriv",f);}
-function reserveInflow(){return 40*(G.budget.reserve||0)/100;} // $bn/mo from idle %
-function budgetRoom(){return Math.max(0,14-(G.budgetStrain||0));} // current-budget room $bn
-function strainMul(){return 1-Math.min(0.15,(G.budgetStrain||0)*0.006);}
-function debtFeePct(){ // issuance fee % — fiscal health, confidence, overuse, 💳🚨
-  return clamp(0.8+G.debt/650+(G.invDebt||0)/110+(G.treasury<0?1.6:0)-G.privConf/70
-    +2.5*crisisScale("debt"),0.4,9);}
-function fedInterestMul(){return G&&G.econ?clamp(0.55+G.econ.fed*0.12,0.55,1.75):1;} // 🏦 3.75%→×1
-function invDebtInterest(){return (G.invDebt||0)*0.0022*budgetEffects().interestMul*fedInterestMul();}
-function privConfTarget(){
-  var econ=G.valuesUS.econ===0?8*G.vStrUS.econ:-7*G.vStrUS.econ;
-  var trade=G.valuesUS.trade===0?6*G.vStrUS.trade:-5*G.vStrUS.trade;
-  var rr=G.econ?G.econ.fed-G.econ.infl:1.15;
-  return clamp(42+(G.approval-50)*0.35+G.relation*0.08+econ+trade
-    -18*crisisScale("debt")-5*crisisScale("social")-4*crisisScale("energy")
-    -Math.max(0,rr-1)*3+Math.max(0,0.5-rr)*2
-    +(G.treasury<0?-10:G.treasury>80?4:0)-G.grievance*0.08
-    +(G.stance.id==="market"?5:G.stance.id==="interv"?-4:0),5,95);}
-function privCapMax(){var rr=G&&G.econ?G.econ.fed-G.econ.infl:1.15;
-  return (38+G.privConf*0.45)*(1-clamp((rr-1)*0.04,-0.08,0.22));} // 🏦 real rate → 🏢 capacity
-function privEff(){ // how much share/stock $1 of steered private capital buys
-  var econ=G.valuesUS.econ===0?0.10*G.vStrUS.econ:-0.09*G.vStrUS.econ;
-  var trade=G.valuesUS.trade===0?0.06*G.vStrUS.trade:-0.05*G.vStrUS.trade;
-  return clamp(0.80+G.privConf/240+econ+trade
-    +(G.stance.id==="market"?0.05:G.stance.id==="interv"?-0.04:0),0.65,1.35);}
-function privCostInf(amt){return Math.max(1,Math.round(amt*0.16));}
-function usInvTotals(){var pr=0,gv=0;US.forEach(function(x){pr+=x.invPriv||0;gv+=x.invGov||0;});
-  return{priv:pr,gov:gv,total:pr+gv};}
+
+ // $bn/mo from idle %
+ // current-budget room $bn
+
+ // 🏦 real rate → 🏢 capacity
+
 function splitBarHTML(priv,gov,totalLabel){
   var tot=priv+gov;
   return '<div class="splitbar" aria-label="'+totalLabel+'"><i class="sp-priv" style="width:'+
@@ -320,127 +235,7 @@ function valuesNet(){var net=0,matches=0,clashes=0;
   return{net:net,matches:matches,clashes:clashes};}
 function relationCap(){var vn=valuesNet();return clamp(52+vn.net*9,8,95);}
 function usVal(id){return G.valuesUS[id];}
-/* ===== value-alignment efficiency =====
-   A sector tied to poles the country leans toward (side matches, strength
-   high) gets more effect per $; leaning away wastes money. ×0.75–×1.35. */
-/* ⚡ Energy efficiency depends on the green-development toggle:
-   conventional energy aligns with Resource-led Growth + Market Economy + Free Trade;
-   developing green industry aligns with Green Transition + Secular State (innovation)
-   + State-led Economy (communal investment). */
-function energyTies(green){
-  return green?[{v:"green",side:0},{v:"secular",side:0},{v:"econ",side:1}]
-              :[{v:"green",side:1},{v:"econ",side:0},{v:"trade",side:0}];
-}
-function catTies(cat,greenOverride){
-  if(cat.id==="energy"){
-    var green=greenOverride!=null?greenOverride:(G?G.greenDev:false);
-    return energyTies(green);
-  }
-  return cat.ties;
-}
-function sectorEff(cat,sideOverride,strOverride,greenOverride){
-  var lean=0,aligned=[],clashing=[];
-  catTies(cat,greenOverride).forEach(function(t){
-    var v=valById(t.v);
-    var side=sideOverride&&sideOverride[t.v]!=null?sideOverride[t.v]:G.valuesUS[t.v];
-    var str=strOverride&&strOverride[t.v]!=null?strOverride[t.v]:G.vStrUS[t.v];
-    if(side===t.side){lean+=str;aligned.push(t.side===0?v.a:v.b);}
-    else{lean-=str;clashing.push(side===0?v.a:v.b);}
-  });
-  lean/=cat.ties.length;
-  return{mult:clamp(1+0.45*lean,0.75,1.35),lean:lean,aligned:aligned,clashing:clashing};
-}
-/* ===== 🛟 SECTOR RESERVE + 🚨 CRISIS =====
-   🛟 (0–100, start 50) builds at/above min%, drains below it (0% fastest).
-   While 🛟 lasts it fills part of the shortfall, so a brief dip is absorbed;
-   0% + 🛟0 latches a 🚨 crisis until spending is restored ≥ min, after
-   which damage (and a fading debuff) decays slowly as 🛟 rebuilds. */
-function sectorReserve(id){return G&&G.sectorReserve?(G.sectorReserve[id]||0):50;}
-function sectorDrainPerMo(id){var c=catById(id),pct=G?G.budget[id]:c.base;
-  return pct>=c.min?0:2.5+(c.min-pct)*1.35+(pct===0?3:0);}
-function sectorBuildPerMo(id){var c=catById(id),pct=G?G.budget[id]:c.base;
-  return pct<c.min?0:Math.min(8,1.8+(pct-c.min)*0.32);}
-function crisisScale(id){ // 0 none · ~0.5–1.35 in crisis · fading tail after
-  if(!G||!G.sectorDamage)return 0;
-  var d=G.sectorDamage[id]||0;
-  if(G.sectorCrisis&&G.sectorCrisis[id])return clamp(Math.max(d,35)/70,0.5,1.35);
-  return clamp(d/160,0,0.6);}
-function sectorStatus(id){
-  var c=catById(id),pct=G.budget[id],res=sectorReserve(id);
-  var drain=sectorDrainPerMo(id),crisis=!!(G.sectorCrisis&&G.sectorCrisis[id]);
-  return{cat:c,pct:pct,min:c.min,reserve:res,under:pct<c.min,crisis:crisis,
-    damage:(G.sectorDamage&&G.sectorDamage[id])||0,scale:crisisScale(id),
-    drainPerMo:drain,buildPerMo:sectorBuildPerMo(id),
-    monthsToEmpty:drain>0?res/drain:Infinity};}
-function crisisSectors(){return BUDGET_CATS.filter(function(c){
-  return G&&G.sectorCrisis&&G.sectorCrisis[c.id];});}
-function warnSectors(){return BUDGET_CATS.filter(function(c){var st=sectorStatus(c.id);
-  return st.crisis||(st.under&&st.monthsToEmpty<4);});}
-function effShare(id){var c=catById(id),m=sectorEff(c).mult,pct=G.budget[id];
-  var fill=Math.max(0,c.min-pct)*m*(sectorReserve(id)/100)*0.85; // 🛟 fills shortfall
-  return pct*m+fill;}
-function rootEff(id){var c=catById(id);
-  var root=Math.sqrt(Math.max(0,effShare(id))/c.base)*strainMul();
-  if(G.budget[id]<c.min) // nonlinear fall below the floor
-    root*=0.62+0.38*Math.pow(Math.max(0,G.budget[id])/c.min,1.4);
-  return root;}
-/* All sector impacts in one place — tick and Budget UI read the same numbers.
-   sqrt() = diminishing returns: doubling a sector never doubles its effect,
-   and cutting below base hurts (underfunding penalties). */
-function budgetEffects(){
-  var r={};
-  BUDGET_CATS.forEach(function(c){r[c.id]={eff:sectorEff(c),root:rootEff(c.id)};});
-  // ⚡ Energy: conventional = cheap energy + fossil/industrial jobs now, pollution pressure;
-  // 🌱 green development = transition cost early, then green jobs / innovation / independence
-  // as greenStock builds. Flipping the toggle reverses the stock target — momentum is wasted.
-  var gs=G.greenStock, er=r.energy.root;
-  var cr={debt:crisisScale("debt"),infra:crisisScale("infra"),
-    education:crisisScale("education"),social:crisisScale("social"),
-    security:crisisScale("security"),energy:crisisScale("energy")};
-  var pollution=G.greenDev?clamp(2.2-gs*0.03,0,2.2):clamp(0.6+effShare("energy")*0.16,0,3.4);
-  var independence=clamp(30+effShare("energy")*2.2+gs*0.38-26*cr.energy,0,98);
-  var revEnergy=(er-1)*3.6+(G.greenDev?(gs-45)*0.018:0.9*er)-2.5*cr.energy;
-  var apprEnergy=(er-1)*6+(G.greenDev?(gs-40)*0.045:1.8-pollution*0.55)-7*cr.energy;
-  return{
-    roots:r,crisis:cr,
-    revInfra:(r.infra.root-1)*3.4-2.0*cr.infra, revEnergy:revEnergy,
-    revEdu:(r.education.root-1)*0.8+(G.humanCap-52)*0.035-0.8*cr.education,
-    apprSocial:(r.social.root-1)*20-12*cr.social,
-    apprInfra:(r.infra.root-1)*9-5*cr.infra,
-    apprEdu:(r.education.root-1)*5+(G.humanCap-52)*0.05-4*cr.education,
-    apprEnergy:apprEnergy, apprSecurity:(r.security.root-1)*4-6*cr.security,
-    apprCrisis:-6*cr.debt, // 💳 default scare (others ride their sector line)
-    pollution:pollution, independence:independence,
-    immSecurity:-26*(r.security.root-1)+34*cr.security,
-    interestMul:1-clamp((r.debt.root-1)*0.30,-0.25,0.35)+0.9*cr.debt,
-    debtPayMul:r.debt.eff.mult*(1-0.45*cr.debt),
-    unrestAdj:-(r.security.root-1)*0.9-(r.social.root-1)*0.7
-      +(G.greenDev?-gs*0.004:pollution*0.14)+0.8*cr.social+0.5*cr.security,
-    exposureAdj:-(r.security.root-1)*4-(G.humanCap-52)*0.04+6*cr.security,
-    invasionMul:1-clamp((r.security.root-1)*0.20,-0.18,0.28)+0.35*cr.security,
-    hcTarget:clamp(28+effShare("education")*1.7+(G.greenDev?gs*0.09:0)-18*cr.education,12,92),
-    devMul:(0.75+0.25*r.infra.root)*(1-0.3*cr.infra)
-  };
-}
-/* Mexico's values matter too: US investment develops Mexican states faster
-   when Mexico leans market/open (Free Trade + Market Economy). */
-function mxInvestEff(){
-  var lean=0;
-  [{v:"trade",side:0},{v:"econ",side:0}].forEach(function(t){
-    lean+=G.valuesMX[t.v]===t.side?G.vStrMX[t.v]:-G.vStrMX[t.v];});
-  return clamp(1+0.30*(lean/2),0.8,1.25);
-}
-function priceParts(s){
-  var base=s.out*0.055*(0.7+s.dev/200);
-  var relM=clamp(1-G.relation/220,0.55,1.45);
-  var gapM=1+gap()/350;
-  var stanceM=G.stance.invDisc;
-  var valM=usVal("trade")===0?0.95:1.05;
-  var spyM=1-0.03*G.spyLvl;
-  var milM=G.militarise>0?1.06:1;
-  return{base:base,relM:relM,gapM:gapM,stanceM:stanceM,valM:valM,spyM:spyM,milM:milM,
-    per1:base*relM*gapM*stanceM*valM*spyM*milM,banned:G.relation<=-60||!!s.occ};
-}
+
 function immigrationCalc(){
   var parts=[],flow=92;
   var press=0,p=0;MX.forEach(function(x){press+=x.pop*x.mig;p+=x.pop;});var avgMig=press/p;
@@ -465,107 +260,6 @@ function immigrationCalc(){
   return{flow:clamp(flow,12,195),parts:parts};
 }
 
-/* ===== 📈 ECONOMY: inflation + independent Fed =====
-   🔥 inflation = 2.2 baseline + 🛒 demand-pull (📈 growth vs 1.5–2.5 neutral band,
-   square beyond) + ⛏️ raw cost-push (price index vs 100; supply stock from ⚡ Energy
-   budget + resource-state investment 🇺🇸/🇲🇽, lagged, √ returns; tariffs/🤝▼/⚔ push ▲)
-   + 👷 labour cost-push (wages − productivity; 🚧 immigration loosens labour → wages ▼,
-   crackdowns tighten → wages ▲) + 🎯 expectations (de-anchor if 🔥>4 sustained).
-   🏦 Fed 🔒 independent: Taylor rule desired ≈ 2.5+1.5(🔥−2)+0.5(📈−2), meets ~45d,
-   moves ≤0.50 in 0.25 steps. Real rate (🏦−🔥) feeds 📈/🏢/💳; 🔥/👷/📈 feed 👍. */
-function isResourceState(st){
-  if(st._res==null){
-    var txt=(st.ind+" "+(st.res||"")+" "+(st.geo||""));
-    st._res=/⛏️|🛢️|🌽|🌾|⚡|🥇|🥈|🟠|⚫|🪵|🥑|☕|oil|coal|gas|shale|energy|mining|agriculture|corn|wheat|dairy|cattle|farmland|potatoes|timber|lithium|copper|petrochemical/i.test(txt)?1:0;
-  }
-  return st._res;
-}
-function econCalc(){
-  var e=G.econ,be=budgetEffects(),r=be.roots;
-  // ⛏️ raw-material supply stock target (lagged in tickEcon)
-  var usRes=0;US.forEach(function(st){if(isResourceState(st))usRes+=(st.invPriv||0)+(st.invGov||0);});
-  var mxRes=0;MX.forEach(function(st){if(isResourceState(st)&&!st.occ)mxRes+=st.share||0;});
-  var energySupply=G.greenDev?G.greenStock*0.35:effShare("energy")*1.3;
-  var supplyTarget=clamp(energySupply+Math.sqrt(usRes)*1.5+Math.sqrt(mxRes)*2.0,0,100);
-  var transCost=G.greenDev?clamp((45-G.greenStock)*0.16,0,7):0; // 🌱 transition cost first
-  var rawTarget=clamp(100+transCost-e.rawSupply*0.42+(G.tariff>0?11:0)
-    +38*crisisScale("energy") // ⚡🚨 blackouts → supply shock
-    +Math.max(0,-G.relation)*0.16+occupied().length*6+(G.borderMil>0?4:0)
-    +(G.militarise>0?3:0)+(G.disruption>0?5:0)-(G.tradeDeal>0?5:0),52,185);
-  var rawPush=clamp((e.raw-100)*0.035,-1.2,2.3);
-  // 👷 labour: tightness (unemp) + immigration supply vs welfare reservation wage
-  var wageTarget=clamp(3.1+Math.max(0,4.6-e.unemp)*0.95-Math.max(0,e.unemp-5)*0.55
-    +(95-G.immigration)*0.025+(r.social.root-1)*0.55,0,8.5);
-  var productivity=clamp(1.1+(G.humanCap-52)*0.02+(r.infra.root-1)*0.4+(r.education.root-1)*0.3
-    -0.45*crisisScale("education")-0.3*crisisScale("infra"),0.2,2.3);
-  var labourPush=clamp((e.wage-productivity-2.0)*0.45,-0.8,1.9);
-  // 🛒 demand-pull: neutral 1.5–2.5, square beyond, drag below
-  var demand=e.growth>2.5?Math.min(2.6,0.6*Math.pow(e.growth-2.5,2))
-    :e.growth<1.5?-Math.min(1.9,0.35*(1.5-e.growth)+0.15*Math.pow(Math.max(0,-e.growth),2)):0;
-  var expectPush=clamp((e.expect-2.3)*0.5,-0.2,1.6);
-  var inflTarget=clamp(2.2+demand+rawPush+labourPush+expectPush,-1.2,13);
-  // 📈 growth target
-  var rr=e.fed-e.infl;
-  var rrFx=rr>1?-Math.min(3.0,0.35*(rr-1)+0.12*Math.pow(rr-1,2))
-    :rr<0.5?Math.min(0.95,0.32*(0.5-rr)):0;
-  var inflFx=e.infl>5?-Math.min(1.9,0.18*(e.infl-5)+0.05*Math.pow(e.infl-5,2))
-    :e.infl<0?Math.max(-1.3,0.38*e.infl):0;
-  var totalAlloc=BUDGET_CATS.reduce(function(t,c){return t+G.budget[c.id];},0)+(G.budget.reserve||0);
-  var fiscalImpulse=clamp((totalAlloc-100)*0.02,-0.5,0.85); // deficit spending = demand
-  var usInv=usInvTotals().total;
-  var growthTarget=clamp(1.9+(r.infra.root-1)*1.1+(r.education.root-1)*0.5
-    +(r.energy.root-1)*0.6+(r.social.root-1)*0.35+(r.security.root-1)*0.15
-    +(G.humanCap-52)*0.015+Math.min(0.5,Math.sqrt(usInv)*0.06)
-    +Math.min(0.4,weightedShare()*0.02)+(G.privConf-55)*0.012
-    +rrFx+inflFx+fiscalImpulse-0.9*crisisScale("infra")-0.5*crisisScale("education")
-    -0.8*crisisScale("energy")-0.4*crisisScale("social")-0.3*crisisScale("debt")
-    +(G.tradeDeal>0?0.25:0)-(G.tariff>0?0.35:0)
-    +clamp(G.relation,-60,60)*0.004+clamp((G.immigration-95)*0.006,-0.35,0.4)
-    -occupied().length*0.15-(G.disruption>0?0.3:0)-(G.treasury<0?0.25:0),-4.2,6.2);
-  var unempTarget=clamp(4.4-(e.growth-2)*0.55,2.6,11);
-  // 🇲🇽 proxy strip only (no second sim)
-  var mxGrowth=clamp(1.7+weightedShare()*0.05+G.relation*0.008-G.grievance*0.012
-    -(G.tariff>0?0.7:0)-occupied().length*0.5,-3,5.5);
-  var mxInfl=clamp(3.5-weightedShare()*0.03+Math.max(0,-G.relation)*0.012
-    +(G.tariff>0?0.6:0)+occupied().length*0.5,0.5,11);
-  return{demand:demand,rawPush:rawPush,labourPush:labourPush,expectPush:expectPush,
-    inflTarget:inflTarget,growthTarget:growthTarget,unempTarget:unempTarget,
-    wageTarget:wageTarget,productivity:productivity,rawTarget:rawTarget,
-    supplyTarget:supplyTarget,usRes:usRes,mxRes:mxRes,transCost:transCost,
-    rr:rr,rrFx:rrFx,inflFx:inflFx,fiscalImpulse:fiscalImpulse,
-    mxGrowth:mxGrowth,mxInfl:mxInfl};
-}
-function fedDesired(){var e=G.econ;
-  return clamp(2.5+1.5*(e.infl-2)+0.5*(e.growth-2),0,10);}
-function fedNextMove(){var gap=fedDesired()-G.econ.fed;
-  if(Math.abs(gap)<0.13)return 0;
-  return clamp(Math.round(gap/0.25)*0.25,-0.5,0.5);}
-function fedStance(){var gap=fedDesired()-G.econ.fed;
-  return gap>0.25?"🦅 hawkish":gap<-0.25?"🕊️ dovish":"⚖️ neutral";}
-function econApprovalAdj(){var e=G.econ,adj=clamp((e.growth-2)*1.6,-5,4);
-  if(e.infl>3)adj-=Math.min(14,0.9*(e.infl-3)+0.35*Math.pow(e.infl-3,2)); // cost of living, square
-  if(e.infl<0)adj-=Math.min(6,-3*e.infl);
-  if(e.unemp>5)adj-=Math.min(12,(e.unemp-5)*2.2);
-  else if(e.unemp<4)adj+=1.5;
-  return adj;}
-function tickEcon(){
-  var e=G.econ,c=econCalc();e.parts=c;
-  e.rawSupply=clamp(e.rawSupply+(c.supplyTarget-e.rawSupply)*0.006,0,100); // lagged stock
-  e.raw=clamp(e.raw+(c.rawTarget-e.raw)*0.01,45,180);
-  e.wage=clamp(e.wage+(c.wageTarget-e.wage)*0.01,0,9);
-  e.growth=clamp(e.growth+(c.growthTarget-e.growth)*0.01,-5,7);
-  e.unemp=clamp(e.unemp+(c.unempTarget-e.unemp)*0.008,2.4,12);
-  // 🎯 expectations: de-anchor fast above 4, re-anchor slowly near 2
-  var expTarget=e.infl>4?e.infl:e.infl<3?2.2:e.expect+(e.infl-e.expect)*0.3;
-  e.expect=clamp(e.expect+(expTarget-e.expect)*(e.infl>4?0.006:0.0025),0.5,10);
-  e.infl=clamp(e.infl+(c.inflTarget-e.infl)*0.012,-1.5,14);
-  // 🏦 Fed meeting ~every 45d — independent, player has no button
-  if(--e.nextFed<=0){
-    var move=fedNextMove();e.fed=Math.round(clamp(e.fed+move,0,10)*100)/100;e.nextFed=45;
-    e.lastFed=(move>0?"🦅 +":move<0?"🕊️ −":"⏸ ±")+Math.abs(move).toFixed(2)+" → "+e.fed.toFixed(2)+"%";
-    news("🏦 Fed "+e.lastFed+" · 🔥 "+e.infl.toFixed(1)+"% · 📈 "+e.growth.toFixed(1)+"% (🔒 independent).");
-  }
-}
 function relFace(){return G.relation>=50?"😍":G.relation>=25?"😊":G.relation>=0?"😐":G.relation>=-30?"😟":G.relation>=-60?"😠":"🚫";}
 function scoreParts(){
   var imm=clamp(100-(G.immigration-40)*0.9,0,100);
@@ -609,57 +303,7 @@ function likelyDemand(){
 }
 var DEMAND_LABEL={cap:"🇺🇸 cap 30%/state",tax:"🧾 dividend tax",
   south:"🌴 invest south",border:"🚧 loosen border"};
-/* ===== 🛟 daily sector reserve / 🚨 crisis / 🇲🇽 incursion ===== */
-function tickSectors(){
-  var D=1/30;
-  if(G.incursionCd>0)G.incursionCd--;
-  BUDGET_CATS.forEach(function(c){
-    var pct=G.budget[c.id],res=sectorReserve(c.id);
-    if(pct>=c.min)res=clamp(res+sectorBuildPerMo(c.id)*D,0,100);
-    else res=clamp(res-sectorDrainPerMo(c.id)*D,0,100);
-    G.sectorReserve[c.id]=res;
-    if(res>42)G.sectorWarned[c.id]=0;
-    var warned=G.sectorWarned[c.id]||0;
-    if(pct<c.min&&res<=25&&warned<1&&!G.sectorCrisis[c.id]){
-      G.sectorWarned[c.id]=1;
-      news("⚠️ "+c.icon+" "+c.name+" "+pct+"% < min "+c.min+"% · 🛟 "+Math.round(res)+
-        " ▼ (~"+Math.max(1,Math.round(res/Math.max(1,sectorDrainPerMo(c.id))))+
-        "mo) — restore ≥"+c.min+"% or 🚨.");
-    }else if(pct<c.min&&res<=10&&warned<2&&!G.sectorCrisis[c.id]){
-      G.sectorWarned[c.id]=2;
-      news("🚨⚠️ "+c.icon+" "+c.name+" 🛟 "+Math.round(res)+" — crisis imminent at 0% + 🛟0!");
-    }
-    // latch crisis at 0% + empty reserve; clear only at/above min
-    if(pct===0&&res<=0.01&&!G.sectorCrisis[c.id]){
-      G.sectorCrisis[c.id]=true;G.sectorCrisisDays[c.id]=0;
-      G.sectorDamage[c.id]=Math.max(G.sectorDamage[c.id]||0,35);
-      news("🚨 "+c.icon+" "+c.name+" CRISIS — 0% + 🛟0. "+c.crisisFx+
-        " · restore ≥"+c.min+"%.");
-      hint("🚨 "+c.icon+" crisis: 🏛️ Budget → "+c.name+" ≥"+c.min+"%.");
-    }
-    if(G.sectorCrisis[c.id]){
-      G.sectorCrisisDays[c.id]=(G.sectorCrisisDays[c.id]||0)+1;
-      G.sectorDamage[c.id]=clamp((G.sectorDamage[c.id]||35)+18*D,0,100);
-      if(pct>=c.min){
-        G.sectorCrisis[c.id]=false;
-        news("🛟 "+c.icon+" "+c.name+" ≥min — crisis over, damage "+
-          Math.round(G.sectorDamage[c.id])+" decays as 🛟 rebuilds.");
-      }
-    }else if(pct>=c.min&&(G.sectorDamage[c.id]||0)>0){
-      G.sectorDamage[c.id]=Math.max(0,G.sectorDamage[c.id]
-        -(5+(pct-c.min)*0.35)*D); // recovery lag
-      if(G.sectorDamage[c.id]===0)news("✅ "+c.icon+" "+c.name+" fully recovered.");
-    }
-  });
-  // ongoing crisis costs (monthly rates prorated)
-  var crD=crisisScale("debt"),crS=crisisScale("security");
-  if(crD>0.05)G.treasury-=2.2*crD*D;          // default-scare premium
-  if(crS>0.05){G.treasury-=1.0*crS*D;          // smuggling / lost control
-    G.grievance=clamp(G.grievance+0.7*crS*D,0,100);}
-  if(crisisScale("infra")>0.05)US.forEach(function(st){
-    st.dev=clamp(st.dev-0.16*crisisScale("infra")*D,5,97);}); // decay
-  tickIncursion();
-}
+
 function incursionState(){return G.incursion?
   US.filter(function(x){return x.a===G.incursion.a;})[0]:null;}
 function pickIncursionState(){
@@ -1107,134 +751,7 @@ function acceptDemand(kind){
     G.treasury+=cut.priv*priceParts(s).per1*0.7*0.25;}});
     news("✅ 🚧 share → 15%. 🤝▲▲");}
 }
-/* ⚡ toggle green-industry development inside the Energy sector */
-function setGreenDev(on){
-  if(!G||G.greenDev===on)return;
-  G.greenDev=on;G.energyMomentum=0; // flipping wastes momentum; stock must rebuild/decay
-  var eff=sectorEff(catById("energy")).mult;
-  if(on){news("🌱 Green ON — transition cost first; jobs/innovation/🔌 build with stock "+Math.round(G.greenStock)+"/100. ⚡ ×"+eff.toFixed(2)+".");
-    hint("🌱 Fund ⚡ + stay ON → stock compounds.");}
-  else{news("⛏️ Conventional — cheap ⚡/jobs now; pollution/🔥▲, 🌱 stock "+Math.round(G.greenStock)+"/100 decays. ⚡ ×"+eff.toFixed(2)+".");
-    hint("⛏️ Short-term 📈, long-term pollution. Watch ⚖️ ×.");}
-  G.immigration=immigrationCalc().flow;renderAll();
-  if(sheetKind==="budget")openBudget();
-}
-/* ================= ACTIONS ================= */
-/* Preview one investment: channel 🏢priv/🏛️gov × (gov) funding source
-   budget/reserve/debt. Returns costs, gain, effects, ok/reason per source. */
-function investPreview(s,channel,amt,source){
-  var isMX=s.country==="MX",pp=isMX?priceParts(s):null;
-  var eff=channel==="priv"?privEff():(isMX?1:0.95);
-  var gain,divMo=0;
-  if(isMX){gain=Math.min(amt*eff/pp.per1,Math.max(0,80-s.share));divMo=gain/100*s.out*0.10*s.ret;}
-  else gain=amt*eff; // $bn of investment stock at home
-  var sources=null;
-  if(channel==="gov"){
-    var fee=amt*debtFeePct()/100;
-    sources={
-      budget:{ok:amt<=budgetRoom()+0.001,
-        reason:amt<=budgetRoom()+0.001?"":"🧾 room "+fmt(budgetRoom(),1)+" only (strain "+fmt(G.budgetStrain,1)+")",
-        line:"🧾 Budget — "+fmt(amt,1)+". Strain +"+fmt(amt,1)+
-          " → sectors ×"+(1-Math.min(0.15,(G.budgetStrain+amt)*0.006)).toFixed(2)+
-          " ~3mo, 👍 pressure. No debt."},
-      reserve:{ok:amt<=G.reserveFund+0.001,
-        reason:amt<=G.reserveFund+0.001?"":"🏦 "+fmt(G.reserveFund,1)+" only — idle %▲ in 🏛️ / other source",
-        line:"🏦 Reserve — "+fmt(amt,1)+" ("+fmt(G.reserveFund,1)+
-          " saved, +"+fmt(reserveInflow(),1)+"/mo). No strain; → "+fmt(Math.max(0,G.reserveFund-amt),1)+"."},
-      debt:{ok:true,reason:"",
-        line:"💳 Raise debt — "+fmt(amt,1)+" (fee "+debtFeePct().toFixed(1)+"% = "+fmt(fee,2)+
-          " from treasury). Debt "+fmt(G.debt)+" → "+fmt(G.debt+amt)+", interest +"+fmt(amt*0.0022*budgetEffects().interestMul,2)+
-          "/mo until 💳 sector repays. Fees ▲ if inv. debt piles up."}};
-    if(!source)source=sources.reserve.ok?"reserve":sources.budget.ok?"budget":"debt";
-  }
-  var ok=true,reason="";
-  if(isMX&&s.occ){ok=false;reason="⚔ Occupied — manage, don't buy";}
-  else if(isMX&&pp.banned){ok=false;reason="🚫 Banned — 🤝 "+Math.round(G.relation)+" ≤ −60";}
-  else if(isMX&&gain<=0.05){ok=false;reason="Cap 80%";}
-  else if(channel==="priv"&&amt>G.privCap+0.001){ok=false;
-    reason="🏢 cap "+fmt(G.privCap,1)+" (max "+fmt(privCapMax(),0)+", +~"+
-      fmt(2.2+G.privConf/22,1)+"/mo, 😊"+Math.round(G.privConf)+")";}
-  else if(channel==="priv"&&G.influence<privCostInf(amt)){ok=false;
-    reason="Need ◆"+privCostInf(amt)+" (have "+Math.floor(G.influence)+")";}
-  else if(channel==="gov"&&!sources[source].ok){ok=false;reason=sources[source].reason;}
-  return{s:s,channel:channel,amt:amt,source:source,eff:eff,gain:gain,divMo:divMo,
-    costInf:channel==="priv"?privCostInf(amt):0,sources:sources,ok:ok,reason:reason,pp:pp};
-}
-function payGovSource(amt,source){
-  if(source==="reserve"){G.reserveFund=Math.max(0,G.reserveFund-amt);return "🏦 "+fmt(G.reserveFund,1)+" left";}
-  if(source==="budget"){G.budgetStrain+=amt;
-    return "🧾 strain "+fmt(G.budgetStrain,1)+" (×"+strainMul().toFixed(2)+")";}
-  var fee=amt*debtFeePct()/100;G.treasury-=fee;G.debt+=amt;G.invDebt+=amt;
-  return "💳 raised, fee "+fmt(fee,2)+", inv. debt "+fmt(G.invDebt,1);
-}
-function invest(s,amt,channel,source){
-  channel=channel||"gov";
-  if(s.country==="US")return investLocal(s,amt,channel,source);
-  var pv=investPreview(s,channel,amt,source);
-  if(!pv.ok){toast(pv.reason);return false;}
-  var gain=pv.gain,paid="";
-  if(channel==="priv"){
-    G.influence-=pv.costInf;G.privCap=Math.max(0,G.privCap-amt);s.sharePriv+=gain;
-    s.sent=clamp(s.sent-(gain>18?4:1),-90,90);
-    G.approval=clamp(G.approval+clamp(amt*0.03,0,0.8),2,96);G.cumPrivInv+=amt;
-    paid="◆"+pv.costInf+" · 🏢 cap "+fmt(G.privCap,1)+" left";
-  }else{
-    paid=payGovSource(amt,pv.source);s.shareGov+=gain;
-    s.sent=clamp(s.sent-(gain>18?8:3),-90,90);
-    G.grievance=clamp(G.grievance+gain*0.18,0,100);
-    G.relation=clamp(G.relation-clamp(gain*0.06,0.2,1.6),-100,100);
-    G.approval=clamp(G.approval+(usVal("econ")===1?0.4:-0.4)*Math.min(1,amt/10),2,96);
-    G.cumGovInv+=amt;
-  }
-  syncShare(s);pendingInvest=null;
-  news((channel==="priv"?"🏢":"🏛️")+" "+fmt(amt,1)+" → "+s.n+": +"+gain.toFixed(1)+
-    "pts (🏢"+s.sharePriv.toFixed(1)+"%/🏛️"+s.shareGov.toFixed(1)+"%, total "+s.share.toFixed(1)+"%) · "+paid+
-    (s.border?" · 🚧 jobs▲ 🚧▼":""));
-  hint(channel==="priv"?"🏢 Returns → economy + 25% tax; pull ×0.55 < 🏛️.":
-    "🏛️ Pull ×1.15 + 💰 revenue, 😠▲ abroad. Watch 💸 equity.");
-  G.immigration=immigrationCalc().flow;renderAll();openState(s);return true;
-}
-function investLocal(s,amt,channel,source){
-  channel=channel||"gov";
-  var pv=investPreview(s,channel,amt,source);
-  if(!pv.ok){toast(pv.reason);return false;}
-  var stock=pv.gain,paid="";
-  if(channel==="priv"){
-    G.influence-=pv.costInf;G.privCap=Math.max(0,G.privCap-amt);s.invPriv+=stock;
-    G.approval=clamp(G.approval+clamp(amt*0.04,0,1),2,96);G.cumPrivInv+=amt;
-    paid="◆"+pv.costInf+" · 🏢 cap "+fmt(G.privCap,1)+" left";
-  }else{
-    paid=payGovSource(amt,pv.source);s.invGov+=stock;
-    G.approval=clamp(G.approval+(usVal("econ")===1?0.5:-0.3)*Math.min(1,amt/10),2,96);
-    G.cumGovInv+=amt;
-  }
-  s.dev=clamp(s.dev+stock*0.05,5,97);s.unemp=clamp(s.unemp-stock*0.008,1.8,9);
-  s.out=clamp(s.out+stock*0.015,2,220);
-  var pull=(channel==="gov"?0.9:0.35)*Math.min(1,amt/15);
-  s.ideo=clamp(s.ideo+Math.sign(G.usIdeo-s.ideo)*Math.min(pull,Math.abs(G.usIdeo-s.ideo)),-95,95);
-  pendingInvest=null;
-  news((channel==="priv"?"🏢":"🏛️")+" "+fmt(amt,1)+" → 🇺🇸 "+s.n+": stock 🏢"+
-    fmt(s.invPriv,1)+"/🏛️"+fmt(s.invGov,1)+" · jobs/dev▲ · "+paid);
-  hint("🇺🇸 "+s.n+": jobs/dev/margin ▲ · stock −0.4%/mo, top up.");
-  renderAll();openState(s);return true;
-}
-function divestPreview(s,pts){
-  pts=Math.min(pts||5,s.share);var per1=priceParts(s).per1;
-  var govCut=Math.min(pts,s.shareGov),privCut=pts-govCut;
-  return{pts:pts,govCut:govCut,privCut:privCut,
-    toReserve:govCut*per1*0.7,toTreasury:privCut*per1*0.7*0.25};}
-function divest(s,pts){
-  var pv=divestPreview(s,pts);if(pv.pts<=0)return;
-  s.shareGov-=pv.govCut;s.sharePriv-=pv.privCut;syncShare(s);
-  G.reserveFund=clamp(G.reserveFund+pv.toReserve,0,150);G.treasury+=pv.toTreasury;
-  G.privCap=clamp(G.privCap+pv.privCut*priceParts(s).per1*0.56,0,privCapMax());
-  G.grievance=clamp(G.grievance-pv.pts*0.5,0,100);
-  G.relation=clamp(G.relation+pv.pts*0.15,-100,100);
-  news("↩️ Sold "+pv.pts.toFixed(0)+"pts "+s.n+" (🏛️"+pv.govCut.toFixed(1)+" first): "+
-    fmt(pv.toReserve,1)+" → 🏦"+(pv.privCut>0.05?", "+fmt(pv.toTreasury,1)+" 🏢 exit tax":"")+
-    ". 💸▲ 🤝▲");
-  G.immigration=immigrationCalc().flow;renderAll();openState(s);
-}
+
 var DIPLOMACY=[
 {id:"trade",icon:"📦",name:"Trade",cost:"◆4 · $5bn",cd:420,fx:"🤝+6 · 💵+10% 12mo · ⏳14mo",
  can:function(){return G.influence>=4&&G.treasury>=5&&G.relation>-50;},
