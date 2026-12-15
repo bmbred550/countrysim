@@ -64,7 +64,7 @@ function econCalc(){
     -0.8*crisisScale("energy")-0.4*crisisScale("social")-0.3*crisisScale("debt")
     +(G.tradeDeal>0?0.25:0)-(G.tariff>0?0.35:0)
     +clamp(G.relation,-60,60)*0.004+clamp((G.immigration-95)*0.006,-0.35,0.4)
-    -occupied().length*0.15-(G.disruption>0?0.3:0)-(G.treasury<0?0.25:0)+pf.growth+lf.growth,-4.2,6.2);
+    -occupied().length*0.15-(G.disruption>0?0.3:0)-(G.treasury<0?0.25:0)+pf.growth+lf.growth+eduPolicyFx().growth,-4.2,6.2);
   var unempTarget=clamp(4.4-(e.growth-2)*0.55,2.6,11);
   // 🇲🇽 proxy strip only (no second sim)
   var mxGrowth=clamp(1.7+weightedShare()*0.05+G.relation*0.008-G.grievance*0.012

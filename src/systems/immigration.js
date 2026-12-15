@@ -26,7 +26,8 @@ function immigrationCalc(){
   if(G.tariff>0){flow+=9;parts.push(["🧾 tariffs",9]);}
   occupied().forEach(function(s){var u=s.occ.unrest*0.09;flow+=u;
     parts.push(["⚔ 🔥 "+s.n+" ("+Math.round(s.occ.unrest)+")",u]);});
-  var lf=lawFx().flow;if(lf){flow+=lf;parts.push(["🏛️ laws",lf]);} // 🏛️ laws in force (0 when none)
+  var lf=lawFx().flow;if(lf){flow+=lf;parts.push(["🏛️ laws",lf]);}
+  var ef=eduPolicyFx().flow;if(ef){flow+=ef;parts.push(["🔬 STEM visas",ef]);} // 🎓 education policies (0 when none) // 🏛️ laws in force (0 when none)
   return{flow:clamp(flow,12,195),parts:parts};
 }
 
