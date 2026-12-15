@@ -74,77 +74,18 @@ var STANCES=[
 {id:"interv",icon:"🏛️",name:"Interventionist",ideo:-34,desc:"🏛️ state-led · 🎁 aid · 🚧 softer",fx:"🧭 close 🇲🇽 → 🤝 easier · 💸 spend → 👍▲",appr:52,rel:22,immSens:.6,invDisc:1.05}
 ];
 
-/* ===== SOCIAL VALUES (Victoria 3-style binary pairs) =====
-   side 0 = left label, side 1 = right label. sal = salience to Mexico (1-3, hidden until intel).
-   usStart per stance, mxStart = game setup. fx[side] = US mechanical effect text. */
-var VALUES=[
-{id:"trade",icon:"📦",a:"Free Trade",b:"Protectionism",sal:3,
- us:{market:0,balanced:0,interv:1},mx:0,
- fx:["💼 price−5% · 💵+5%","🧾 +$1.2bn/mo · 💼 price+5%"]},
-{id:"econ",icon:"🏭",a:"Market Economy",b:"State-led Economy",sal:2,
- us:{market:0,balanced:0,interv:1},mx:1,
- fx:["💰 +$0.8bn/mo","👍 target+2 · 💰−$0.4bn/mo"]},
-{id:"imm",icon:"🚧",a:"Open Immigration",b:"Restrictive Immigration",sal:3,
- us:{market:1,balanced:0,interv:0},mx:0,
- fx:["🚧 flow+8 · 💰+$0.6bn/mo","🚧 flow−8"]},
-{id:"fed",icon:"🏛️",a:"Federalism",b:"Centralism",sal:1,
- us:{market:0,balanced:0,interv:1},mx:1,
- fx:["🧭 drift+25%","😠 demands+15% · 👍+1"]},
-{id:"secular",icon:"🕊️",a:"Secular State",b:"Religious Authority",sal:1,
- us:{market:1,balanced:0,interv:0},mx:0,
- fx:["🇲🇽 😊 drift▲","👍 target+1.5"]},
-{id:"media",icon:"📰",a:"Media Pluralism",b:"State-directed Media",sal:2,
- us:{market:0,balanced:0,interv:0},mx:1,
- fx:["🕵 exposure+2 · 👍+1","🧭 pull+20% · 👍−1"]},
-{id:"civil",icon:"⚖️",a:"Civil Liberties",b:"Security-first Order",sal:2,
- us:{market:1,balanced:0,interv:0},mx:1,
- fx:["🔥 growth−20% · 🕵 exposure+2","🔥 growth−25% · 🇲🇽 😊▼"]},
-{id:"green",icon:"🌱",a:"Green Transition",b:"Resource-led Growth",sal:2,
- us:{market:1,balanced:0,interv:0},mx:1,
- fx:["⛏️ 💵−8% · 🇲🇽 😊▲","⛏️ 💵+8% · 😠 drift▲"]}
-];
-function valById(id){return VALUES.filter(function(v){return v.id===id;})[0];}
 /* pole medallion icons [left,right], starting lean strength [US,MX] 0..1,
    scenic banner hues (CSS gradients only — no copied artwork) */
 var VAL_POLE_ICON={trade:["📦","🧾"],econ:["🏪","🏛️"],imm:["🚪","🧱"],fed:["🏘️","🏛️"],
   secular:["🔬","⛪"],media:["📰","📺"],civil:["🕊️","🛡️"],green:["🌱","⛏️"]};
-var VAL_STR0={trade:[.55,.58],econ:[.48,.46],imm:[.62,.40],fed:[.38,.50],
-  secular:[.30,.34],media:[.44,.42],civil:[.52,.48],green:[.36,.52]};
+
 var VAL_SCENE={trade:[188,32],econ:[222,262],imm:[24,210],fed:[150,262],
   secular:[262,42],media:[210,330],civil:[160,8],green:[130,36]};
 /* ================= POLITICS: parties, elections, impeachment =================
    10-year game (120 months of 30 days). Five must-win presidential elections
    at the end of Years 2/4/6/8/10; winning the 5th wins the game. */
 var TOTAL_DAYS=3600, ELECTION_EVERY=720;
-var PARTIES={
- D:{id:"D",icon:"🔵",name:"Democrat",short:"Dem",color:"#4a90d9",
-    platform:{trade:0,econ:1,imm:0,fed:1,secular:0,media:0,civil:0,green:0}},
- R:{id:"R",icon:"🔴",name:"Republican",short:"Rep",color:"#e0554d",
-    platform:{trade:1,econ:0,imm:1,fed:0,secular:1,media:1,civil:1,green:1}}};
-function otherParty(p){return p==="D"?"R":"D";}
-var CAND_NAMES=["Alex Morgan","Jordan Reyes","Sam Whitaker","Casey Nolan","Robin Alvarez","Jamie Thornton",
- "Taylor Brooks","Morgan Ellis","Riley Chen","Avery Dawson","Quinn Harper","Dana Whitfield",
- "Chris Delgado","Pat Sandoval","Lee Harrington","Noel Fitzgerald","Skyler Boone","Frankie Delgado",
- "Marion Cole","Victor Hale","Elena Vasquez","Marcus Webb","Priya Nair","Tom Beckett"];
-var CAND_TRAITS=["charismatic","policy wonk","populist streak","steady manager","media-savvy","base favourite",
- "moderate bridge-builder","fiery debater","quietly competent","outsider energy"];
-function makeCandidate(party,avoid){
-  var pool=CAND_NAMES.filter(function(n){return avoid.indexOf(n)<0;});
-  var name=pool[Math.floor(rnd()*pool.length)];
-  var platform={},base=PARTIES[party].platform;
-  VALUES.forEach(function(v){platform[v.id]=base[v.id];});
-  // each candidate deviates from the party line on 1-2 values
-  var flips=1+Math.floor(rnd()*2);
-  for(var i=0;i<flips;i++){var v=VALUES[Math.floor(rnd()*VALUES.length)];
-    platform[v.id]=1-platform[v.id];}
-  return{name:name,party:party,popularity:Math.round(43+rnd()*15),
-    quality:Math.round(40+rnd()*35),trait:CAND_TRAITS[Math.floor(rnd()*CAND_TRAITS.length)],
-    homeRegion:["West","Midwest","South","Northeast","Mountain","Pacific"][Math.floor(rnd()*6)],
-    platform:platform};
-}
-function platformLabel(cand){
-  return VALUES.map(function(v){return v.icon+" "+(cand.platform[v.id]===0?v.a:v.b);}).join(" · ");
-}
+
 /* ================= SEEDED RNG ================= */
 // All game randomness goes through rnd(), backed by src/engine/rng.js. Same seed + same actions = same game.
 // Add ?seed=123 to the URL to replay a game; otherwise each new game gets a fresh seed.
@@ -210,9 +151,6 @@ function durStr(days){if(days<=0)return"—";if(days<30)return days+"d";var mo=M
 function toast(t){var e=document.getElementById("toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(function(){e.style.display="none";},2800);}
 function news(t){G.log.unshift({d:G.day,t:t});if(G.log.length>160)G.log.pop();document.getElementById("ticker").textContent="📰 "+t;}
 function hint(t){document.getElementById("hint").textContent="💡 "+t;}
-/* ================= DERIVED ================= */
-function mexIdeo(){var p=0,s=0;MX.forEach(function(x){p+=x.pop;s+=x.pop*x.ideo;});return s/p;}
-function gap(){return Math.abs(G.usIdeo-mexIdeo());}
 
  // $bn/mo from idle %
  // current-budget room $bn
@@ -227,14 +165,7 @@ function splitBarHTML(priv,gov,totalLabel){
 function occupied(){return MX.filter(function(s){return s.occ&&!s.occ.integrated;});}
 function controlled(){return MX.filter(function(s){return s.occ;});}
 function intelOn(){return G.surveillance>0||G.spyLvl>=2;}
-function relGain(x){return x*(1+0.15*G.spyLvl);} // spy network makes diplomacy land better
-/* values alignment */
-function valuesNet(){var net=0,matches=0,clashes=0;
-  VALUES.forEach(function(v){if(G.valuesUS[v.id]===G.valuesMX[v.id]){net+=0.20*v.sal;matches++;}
-    else{net-=0.24*v.sal;clashes++;}});
-  return{net:net,matches:matches,clashes:clashes};}
-function relationCap(){var vn=valuesNet();return clamp(52+vn.net*9,8,95);}
-function usVal(id){return G.valuesUS[id];}
+ // spy network makes diplomacy land better
 
 function immigrationCalc(){
   var parts=[],flow=92;
@@ -790,29 +721,7 @@ function doDiplomacy(id){
   if(G.cooldowns[id]>0||!d.can()){toast("⏳ Not now");return;}
   d.fn();G.cooldowns[id]=d.cd;G.immigration=immigrationCalc().flow;renderAll();openDiplomacy();
 }
-/* ---- values reform ---- */
-function reformPreview(v){
-  var cur=G.valuesUS[v.id],next=1-cur;
-  var matchNow=cur===G.valuesMX[v.id],matchNext=next===G.valuesMX[v.id];
-  var driftDelta=((matchNext?0.20:-0.24)-(matchNow?0.20:-0.24))*v.sal;
-  var preferred=v.us[G.stance.id];
-  var appr=next===preferred?2:(G.stance.id==="balanced"?-2:-4);
-  var so={},to={};so[v.id]=next;to[v.id]=0.18; // new lean starts weak
-  var budDelta=BUDGET_CATS.filter(function(c){
-      return catTies(c).some(function(t){return t.v===v.id;});})
-    .map(function(c){return{cat:c,from:sectorEff(c).mult,to:sectorEff(c,so,to).mult};});
-  return{v:v,cur:cur,next:next,driftDelta:driftDelta,capDelta:driftDelta*9,appr:appr,cost:5,budDelta:budDelta};
-}
-function doReform(id){
-  var v=valById(id),p=reformPreview(v);
-  if(G.influence<p.cost||G.reformCd>0){toast("Need ◆"+p.cost+" · ⏳ reform");return;}
-  G.influence-=p.cost;G.reformCd=180;G.valuesUS[id]=p.next;G.vStrUS[id]=0.18;
-  G.approval=clamp(G.approval+p.appr,2,96);pendingReform=null;
-  news("⚖️ 🇺🇸 → "+(p.next===0?v.a:v.b)+". 🤝 drift "+sgn(p.driftDelta,2)+"/mo, 👍 "+sgn(p.appr)+".");
-  hint("⚖️ "+valuesNet().matches+"✓/"+valuesNet().clashes+"✗ — 🤝 cap "+Math.round(relationCap())+".");
-  renderAll();
-  if(sheetKind==="dossier")openDossier();else if(sheetKind==="diplo")openDiplomacy();
-}
+
 /* ---- intelligence ---- */
 function doSurveillance(){
   if(G.surveillance>0||G.survCd>0||G.treasury<4||G.influence<2){toast("🛰 ⏳ Not now");return;}
@@ -961,245 +870,7 @@ function doCeasefire(){
     (occupied().length?" 🇲🇽 wants withdrawal.":""));
   renderAll();openDiplomacy();
 }
-/* ================= ELECTIONS / DEFECTION / IMPEACHMENT =================
-   Five must-win presidential elections: end of Years 2, 4, 6, 8 and 10.
-   Winning the 5th (Year 10) wins the game; losing any election — or being
-   impeached — loses it. The final term is no lame-duck free ride: polling,
-   campaign, impeachment and term fatigue all apply in full. */
-function ensureCandidates(){
-  if(G.candidates)return G.candidates;
-  var avoid=[G.presidentName];
-  var d=makeCandidate("D",avoid);avoid.push(d.name);
-  var r=makeCandidate("R",avoid);
-  G.candidates={D:d,R:r};
-  return G.candidates;
-}
-function electionNumber(){return Math.min(5,Math.round(G.nextElectionDay/ELECTION_EVERY));}
-function daysToElection(){return Math.max(0,G.nextElectionDay-G.day);}
-function pathInfo(path){
-  ensureCandidates();
-  var own=G.party,opp=otherParty(own);
-  if(path==="selfOwn")return{path:path,label:"🏃 Run · "+PARTIES[own].icon+" "+PARTIES[own].short,
-    candidateName:G.presidentName,party:own,self:true,defect:0};
-  if(path==="succOwn")return{path:path,label:"👑 Successor · "+PARTIES[own].icon+" "+G.candidates[own].name,
-    candidateName:G.candidates[own].name,party:own,self:false,defect:0,cand:G.candidates[own]};
-  if(path==="selfOpp")return{path:path,label:"🔀 Defect+run · "+PARTIES[opp].icon+" "+PARTIES[opp].short,
-    candidateName:G.presidentName,party:opp,self:true,defect:12};
-  return{path:path,label:"🤝 Endorse · "+PARTIES[opp].icon+" "+G.candidates[opp].name,
-    candidateName:G.candidates[opp].name,party:opp,self:false,defect:5,cand:G.candidates[opp]};
-}
-var PATHS=["selfOwn","succOwn","selfOpp","succOpp"];
-function valueAlignmentWith(platform){
-  var score=0,matches=0;
-  VALUES.forEach(function(v){
-    if(G.valuesUS[v.id]===platform[v.id]){score+=G.vStrUS[v.id];matches++;}
-    else score-=G.vStrUS[v.id];});
-  return{score:score,matches:matches};
-}
-function partyBaseLean(party){ // population-weighted 2024 tile winners
-  var d=0,r=0;US.forEach(function(s){if(s.winner==="D")d+=s.pop;else r+=s.pop;});
-  var lean=(d-r)/(d+r)*6;return party==="D"?lean:-lean;
-}
-/* Transparent polling forecast for a path: estimated vote share + factors. */
-function pollFor(path){
-  var info=pathInfo(path),parts=[],share=50;
-  function add(label,pts){parts.push([label,pts]);share+=pts;}
-  add("👍 "+Math.round(G.approval)+"%",(G.approval-50)*0.32);
-  add("💰 econ. ("+sgn(G.lastNet,1)+"/mo, 💳 "+fmt(G.debt)+")",
-    clamp(G.lastNet,-6,6)*0.35+(G.treasury<0?-2:G.treasury>60?0.8:0)-(G.debt>1050?1.6:G.debt>950?0.7:0));
-  add("🚧 border ("+Math.round(G.immigration)+")",-Math.max(0,G.immigration-95)*0.035+Math.max(0,80-G.immigration)*0.02);
-  add("🤝 🇲🇽 "+Math.round(G.relation),clamp(G.relation,-80,80)*0.018);
-  var occ=occupied(),maxUnrest=occ.length?Math.max.apply(null,occ.map(function(s){return s.occ.unrest;})):0;
-  add("🔥 unrest"+(occ.length?" (⚔×"+occ.length+", max "+Math.round(maxUnrest)+")":""),
-    -occ.length*0.9-maxUnrest*0.035-Math.max(0,G.grievance-55)*0.03);
-  var align=valueAlignmentWith(PARTIES[info.party].platform);
-  add("⚖️ vs "+PARTIES[info.party].short+" base ("+align.matches+"/8 ✓)",align.score*0.85);
-  add(PARTIES[info.party].icon+" base",partyBaseLean(info.party));
-  if(info.self){
-    add("🏛️ incumbency",2.5);
-    add("😩 fatigue ("+G.presidentTerms+" term"+(G.presidentTerms>1?"s":"")+")",
-      -(G.presidentTerms-1)*2.4-Math.max(0,G.day/360-6)*0.5);
-    add("🎤 record",(G.approval-50)*0.06);
-  }else{
-    var c=info.cand;
-    add("🎤 "+c.name+" ("+c.trait+", 😊"+c.popularity+")",
-      (c.popularity-50)*0.28+(c.quality-55)*0.05);
-    add("✨ fresh / inexp.",1.0-1.3);
-    if(path==="succOwn")add("👑 endorsement",1.2+(G.approval-50)*0.12);
-    else add("🤝 cross-party endorse",0.3+(G.approval-50)*0.05);
-  }
-  if(info.defect>0)add("🔀 debuff −"+info.defect+" (base ▼▼)",-info.defect*0.55);
-  if(G.defectorDebuff>0.5&&info.defect===0)
-    add("🔀 lingering −"+G.defectorDebuff.toFixed(0),-G.defectorDebuff*0.35);
-  if(G.chosenPath===path&&G.campaignBoost>0)add("📣 campaign",G.campaignBoost);
-  share=clamp(share,4,96);
-  var ev=evProjection(path);
-  return{share:share,ev:ev,
-    winChance:Math.round(clamp(50+(share-50)*3.6+(ev.candEV+ev.tossEV/2-270)*0.32,2,98)),
-    parts:parts,info:info};
-}
-/* ===== DYNAMIC STATE LEAN / SWING MODEL =====
-   Margin (Dem points, + blue / − red) = structural lean (slow realignment)
-   + national swing + state policy effects + value alignment + campaign
-   targeting + defection/candidate effects. Policies move states differently
-   via their sensitivities; sustained policies drift the structural lean, so
-   over 10 years safe states can become swing states and vice versa. */
-function classifyMargin(m){
-  var a=Math.abs(m);
-  return a<2?"Toss-up":a<=5?"Lean":a<=10?"Likely":"Safe";
-}
-function isSwingMargin(m){return Math.abs(m)<=5;}
-function policyEffectRaw(st){ // + helps the governing/candidate side in this state
-  var be=budgetEffects(),r=be.roots,s=st.sens,eff=0;
-  // ⚡ Energy: green ON rewards green states, punishes fossil states; conventional reverses
-  if(G.greenDev)eff+=(s.green*0.85-s.fossil*0.95)*(0.45+G.greenStock/70)*r.energy.root;
-  else eff+=(s.fossil*0.9-s.green*0.75)*r.energy.root;
-  eff+=(r.infra.root-1)*(s.manufacturing*0.9+s.trade*0.4);       // 🛣️ rust-belt/transport
-  eff+=(r.education.root-1)*s.education*1.1;                     // 🎓 tech/university
-  eff+=(r.social.root-1)*s.welfare*1.15;                         // 🧑‍🤝‍🧑 poorer/retiree
-  eff+=(r.security.root-1)*(s.security*1.0+s.immigration*0.55);  // 🛡️ military/border
-  eff+=(r.debt.root-1)*s.fiscal*0.9-(G.debt>1050?s.fiscal*0.5:0);// 💳 fiscally conservative
-  eff+=s.trade*(G.relation/55+(G.tradeDeal>0?0.45:0)+(G.tariff>0?-0.5:0)); // 📦 Mexico trade
-  eff+=s.manufacturing*(weightedShare()/22);                      // 💼 Mexico investment jobs
-  eff+=Math.min(2.4,(st.invPriv||0)*0.055+(st.invGov||0)*0.04)*
-    (0.65+0.18*s.manufacturing+0.12*s.education);                  // 🇺🇸 local investment jobs
-  var hawk=clamp(-st.lean0/16,-1,1);                              // 🚧 border outcomes
-  eff+=s.immigration*hawk*(88-G.immigration)/55;
-  eff+=s.agriculture*(G.tariff>0?-0.4:0.12);                      // 🌾 farm trade
-  return eff;
-}
-function valueAlignState(st){ // + state's preferred poles match current US values
-  var pref=st.lean0>=0?PARTIES.D.platform:PARTIES.R.platform,score=0;
-  VALUES.forEach(function(v){
-    score+=(G.valuesUS[v.id]===pref[v.id]?1:-1)*G.vStrUS[v.id];});
-  return score/VALUES.length;
-}
-function demMargin(st,path){
-  path=path||G.chosenPath||"selfOwn";
-  var info=pathInfo(path),parts=[];
-  function add(label,pts){if(Math.abs(pts)>0.005)parts.push([label,pts]);return pts;}
-  var m=st.structLean;
-  add("🧭 structural",st.structLean);
-  var candSign=info.party==="D"?1:-1;
-  var transfer=path==="selfOpp"?0.55:path==="succOpp"?0.3:1;
-  // national swing: record (approval/economy/border/Mexico) transfers partly to a defector/successor
-  var record=(G.approval-50)*0.21+clamp(G.lastNet,-6,6)*0.22+clamp(G.relation,-80,80)*0.006
-    -Math.max(0,G.immigration-110)*0.02;
-  m+=add("🌎 national swing",candSign*record*transfer);
-  m+=add("🏛️ incumbency",candSign*1.1*transfer);
-  if(info.self){
-    m+=add("😩 term fatigue",-candSign*(G.presidentTerms-1)*0.6);
-    if(info.defect>0)m+=add("🔀 debuff",-candSign*info.defect*0.16);
-  }else{
-    var c=info.cand;
-    m+=add("🎤 candidate "+c.name,candSign*((c.popularity-50)*0.07+(c.quality-55)*0.02));
-    if(c.homeRegion===st.region)m+=add("🏠 home ("+st.region+")",candSign*1.1);
-    if(c.platform.green===0)m+=add("🌱 platform",candSign*st.sens.green*0.28);
-    else m+=add("⛏️ platform",candSign*st.sens.fossil*0.28);
-    m+=add(path==="succOwn"?"👑 endorsement":"🤝 cross-party",
-      candSign*(path==="succOwn"?0.7:0.25));
-  }
-  if(G.defectorDebuff>0.5&&info.defect===0)
-    m+=add("🔀 lingering distrust",-candSign*G.defectorDebuff*0.08);
-  // state-specific policy effects (record follows the player, partly to a successor)
-  var pol=policyEffectRaw(st);
-  m+=add((G.greenDev?"🌱":"⛏️")+" policy fit",candSign*pol*(path==="succOpp"?0.35:0.75));
-  m+=add("⚖️ state alignment",candSign*valueAlignState(st)*1.5*transfer);
-  // war / scandal, weighted by security sensitivity
-  var occ=occupied(),maxUnrest=occ.length?Math.max.apply(null,occ.map(function(x){return x.occ.unrest;})):0;
-  m+=add("📰 scandal/war",-candSign*(G.scandalHeat*0.03+occ.length*0.35+maxUnrest*0.008)*(0.5+st.sens.security*0.35));
-  // defection is state-specific: old base punishes, moderates may reward
-  if(info.defect>0){
-    var oldBase=clamp((info.party==="D"?-st.lean0:st.lean0)/18,0,1); // strength for candidate's new party
-    var oldPartyBase=clamp((G.party==="D"?st.lean0:-st.lean0)/18,0,1);
-    if(oldPartyBase>0.25)m+=add("🔀 old base punishes",-candSign*oldPartyBase*2.6);
-    if(Math.abs(st.lean0)<=6)m+=add("🔀 moderates reward",candSign*0.8);
-  }
-  if(G.incursion&&G.incursion.stage==="contested"&&G.incursion.a===st.a)
-    m+=add("🇲🇽⚔ contested",-candSign*4.5);
-  var camp=G.stateCampaign[st.a];
-  if(camp&&camp.boost)m+=add("📣 campaign",candSign*camp.boost);
-  return{margin:m,parts:parts};
-}
-var _evCache={key:"",byPath:{}};
-function evProjection(path){
-  path=path||G.chosenPath||"selfOwn";
-  var key=[G.day,G.approval.toFixed(1),G.lastNet.toFixed(2),Math.round(G.relation),Math.round(G.immigration),
-    Math.round(G.grievance),G.greenDev,Math.round(G.greenStock),
-    BUDGET_CATS.map(function(c){return G.budget[c.id];}).join(","),
-    VALUES.map(function(v){return G.valuesUS[v.id]+G.vStrUS[v.id].toFixed(2);}).join(","),
-    Math.round(G.scandalHeat),G.defectorDebuff.toFixed(1),G.party,G.presidentTerms,G.chosenPath,
-    G.campaignBoost.toFixed(2),JSON.stringify(G.stateCampaign),Math.round(G.treasury),Math.round(G.debt),
-    G.tradeDeal>0,G.tariff>0,occupied().length,weightedShare().toFixed(1),
-    Math.round(usInvTotals().total),G.budget.reserve,Math.round(G.budgetStrain)].join("|");
-  if(_evCache.key!==key)_evCache={key:key,byPath:{}};
-  if(_evCache.byPath[path])return _evCache.byPath[path];
-  var info=pathInfo(path),candEV=0,oppEV=0,tossEV=0,rows=[];
-  US.forEach(function(st){
-    var dm=demMargin(st,path).margin;
-    var cm=info.party==="D"?dm:-dm;
-    var cls=classifyMargin(cm);
-    if(cls==="Toss-up")tossEV+=st.ev;
-    else if(cm>0)candEV+=st.ev;else oppEV+=st.ev;
-    rows.push({st:st,demMargin:dm,candMargin:cm,cls:cls,swing:isSwingMargin(cm)});
-  });
-  // tipping-point state: closest candidate-won state that takes them to 270
-  var won=rows.filter(function(r){return r.candMargin>=2;})
-    .sort(function(a,b){return a.candMargin-b.candMargin;});
-  var cum=0,tip=null;
-  for(var i=0;i<won.length;i++){cum+=won[i].st.ev;if(cum>=270){tip=won[i];break;}}
-  var out={candEV:candEV,oppEV:oppEV,tossEV:tossEV,rows:rows,tipping:tip,info:info};
-  _evCache.byPath[path]=out;return out;
-}
-function swingStates(path){
-  return evProjection(path).rows.filter(function(r){return Math.abs(r.candMargin)<=7;});
-}
-function initElectionMapTracking(){
-  var proj=evProjection("selfOwn");
-  G.swingSet={};G.projWinners={};G.marginYearAgo={};G.lastElectionWinners={};
-  proj.rows.forEach(function(r){
-    G.swingSet[r.st.a]=r.swing;
-    G.projWinners[r.st.a]=r.demMargin>=0?"D":"R";
-    G.marginYearAgo[r.st.a]=r.demMargin;
-    G.lastElectionWinners[r.st.a]=r.st.winner;
-  });
-}
-/* monthly: structural realignment + swing/flip notifications for big states */
-function electionMapMonthEnd(){
-  var govSign=G.party==="D"?1:-1;
-  US.forEach(function(st){
-    var target=st.lean0+govSign*policyEffectRaw(st)*1.15+govSign*valueAlignState(st)*0.9;
-    st.structLean=clamp(st.structLean+(target-st.structLean)*0.010,-55,60);
-  });
-  if(G.month>0&&G.month%12===0){
-    US.forEach(function(st){G.marginYearAgo[st.a]=demMargin(st).margin;});
-  }
-  var proj=evProjection();
-  proj.rows.forEach(function(r){
-    var wasSwing=G.swingSet[r.st.a],winner=r.demMargin>=0?"D":"R",wasWinner=G.projWinners[r.st.a];
-    if(r.st.ev>=10&&wasSwing!=null&&wasSwing!==r.swing){
-      news("🗳️ "+r.st.n+" ("+r.st.ev+" EV) "+(r.swing?"enters":"leaves")+
-        " swing — "+PARTIES[winner].icon+" by "+Math.abs(r.demMargin).toFixed(1)+" ("+r.cls+").");
-    }else if(r.st.ev>=16&&wasWinner&&wasWinner!==winner){
-      news("🗳️ "+r.st.n+" ("+r.st.ev+" EV) flips → "+PARTIES[winner].icon+" "+PARTIES[winner].short+".");
-    }
-    G.swingSet[r.st.a]=r.swing;G.projWinners[r.st.a]=winner;
-  });
-}
-function campaignInState(st){
-  if(daysToElection()>180){toast("📣 Season: −180d");return;}
-  if(!G.chosenPath){toast("🗳️ Pick path first (Politics)");return;}
-  if(G.influence<2){toast("Need ◆2");return;}
-  var cur=G.stateCampaign[st.a]||{boost:0,count:0};
-  var margin=Math.abs(demMargin(st).margin);
-  var eff=clamp(1.2-margin/16,0.22,1.1)*(1-Math.min(0.5,G.defectorDebuff*0.02));
-  var gain=1.5/(1+cur.count*0.6)*eff;
-  G.influence-=2;cur.boost+=gain;cur.count++;
-  G.stateCampaign[st.a]=cur;
-  news("📣 "+st.n+" ("+st.ev+" EV): margin +"+gain.toFixed(1)+
-    (margin>12?" — safe, ◆ wasted":"")+". "+classifyMargin(demMargin(st).margin)+".");
-  renderAll();openState(st);
-}
+
 function electionMapHTML(path){
   var proj=evProjection(path),byAbbr={};
   proj.rows.forEach(function(r){byAbbr[r.st.a]=r;});
@@ -1231,153 +902,7 @@ function wireElectionMap(){
     b.onclick=function(){var st=US.filter(function(x){return x.a===b.getAttribute("data-estate");})[0];
       openState(st);};});
 }
-/* Will the opposite party accept you? The defector debuff counts against you:
-   a bigger debuff makes you a worse bet. Fully shown before you commit. */
-function acceptanceFor(path){
-  var info=pathInfo(path),parts=[],score=path==="succOpp"?72:40;
-  function add(label,pts){parts.push([label,pts]);score+=pts;}
-  if(path==="selfOpp"){
-    add("👍 popularity "+Math.round(G.approval)+"%",(G.approval-50)*0.55);
-    var mp=pollFor("selfOpp"),tp=pollFor("succOpp");
-    add("🗳️ electability ("+mp.share.toFixed(0)+"%/"+mp.ev.candEV+" EV vs "+
-      tp.share.toFixed(0)+"% / "+tp.ev.candEV+" EV)",(mp.share-tp.share)*0.8+(mp.ev.candEV-tp.ev.candEV)*0.08);
-    var align=valueAlignmentWith(PARTIES[info.party].platform);
-    add("⚖️ distance ("+align.matches+"/8 ✓)",align.score*2.2);
-    add("🕰️ years other party ("+((G.day-G.partySinceDay)/360).toFixed(1)+"y)",
-      -((G.day-G.partySinceDay)/360)*1.6);
-    add("🔀 debuff −"+info.defect,-info.defect*1.15);
-    add("◆ backing",Math.min(6,G.influence*0.35));
-  }else if(path==="succOpp"){
-    add("🤝 their candidate — easy",10);
-    add("👍 endorsement "+Math.round(G.approval)+"%",(G.approval-50)*0.25);
-    add("🔀 trust −"+info.defect,-info.defect*0.8);
-  }
-  return{score:Math.round(clamp(score,2,96)),parts:parts};
-}
-function applyDefectorDebuff(magnitude){
-  G.defectorDebuff=Math.max(G.defectorDebuff,magnitude);G.defections++;
-}
-function choosePath(path,fromModal){
-  if(G.over)return false;
-  if(path==="selfOpp"&&G.defectRejectedFor===G.nextElectionDay){
-    toast("🚪 Rejected this cycle");return false;}
-  var info=pathInfo(path);
-  if(info.defect>0){
-    var acc=acceptanceFor(path);
-    if(rnd()*100>=acc.score){
-      // rejected — fall back to remaining paths, small embarrassment cost, no soft-lock
-      if(path==="selfOpp")G.defectRejectedFor=G.nextElectionDay;
-      G.approval=clamp(G.approval-3,2,96);G.scandalHeat=clamp(G.scandalHeat+3,0,60);
-      G.chosenPath=null;
-      setSpeed(0);
-      pendingEvent={title:"🚪 "+PARTIES[info.party].short+"s reject you",
-        body:"Acceptance <b>"+acc.score+"%</b> — 🔀 debuff (−"+info.defect+
-          "), record/⚖️ distance = too risky. Leak: 👍−3.<br><br>"+
-          "Pick another: 🏃 run · 👑 successor · 🤝 endorse theirs.",
-        choices:[{label:"🗳️ Other path",fn:function(){setTimeout(openPolitics,0);}}]};
-      showEvent();renderAll();return false;
-    }
-    applyDefectorDebuff(info.defect);
-    news("🔀 "+PARTIES[info.party].short+"s ACCEPT ("+acc.score+"%). Debuff −"+info.defect+
-      ": base▼ campaign▼ ◆ gain▼ 👍 cap▼ — decays ~3/yr.");
-  }
-  G.chosenPath=path;G.decisionFor=G.nextElectionDay;
-  var poll=pollFor(path);
-  news("🗳️ "+electionNumber()+"/5: "+info.label+". Poll ≈ "+poll.share.toFixed(0)+
-    "% ("+poll.winChance+"% win). 📣 Politics.");
-  hint("📣 Rally/ads/debate in Politics · 🗳️ "+daysToElection()+"d.");
-  renderAll();
-  if(!fromModal&&sheetKind==="politics")openPolitics();
-  return true;
-}
-var CAMPAIGN_ACTIONS=[
- {id:"rally",icon:"📣",name:"Rally",cost:"◆3",can:function(){return G.influence>=3;},
-  pay:function(){G.influence-=3;}},
- {id:"ads",icon:"📺",name:"Ads",cost:"$8bn",can:function(){return G.treasury>=8;},
-  pay:function(){G.treasury-=8;}},
- {id:"debate",icon:"🎤",name:"Debate",cost:"◆2",can:function(){return G.influence>=2;},
-  pay:function(){G.influence-=2;}}];
-function campaignAction(id){
-  var a=CAMPAIGN_ACTIONS.filter(function(x){return x.id===id;})[0];
-  if(!G.chosenPath){toast("🗳️ Pick path first");return;}
-  if(daysToElection()>180){toast("📣 Season: −180d");return;}
-  if(G.campaignCds[id]>0){toast("⏳ "+a.name+" "+durStr(G.campaignCds[id]));return;}
-  if(!a.can()){toast("Need "+a.cost);return;}
-  a.pay();G.campaignCds[id]=30;
-  var n=G.campaignCounts[id]++; // diminishing returns
-  var eff=1-Math.min(0.5,G.defectorDebuff*0.02); // defector debuff: campaign effectiveness ▼
-  var gain=1.1/(1+n*0.55)*eff;
-  G.campaignBoost+=gain;
-  news(a.icon+" "+a.name+": poll +"+gain.toFixed(1)+(eff<0.98?" (🔀 blunted)":"")+
-    ". Now ≈ "+pollFor(G.chosenPath).share.toFixed(0)+"%.");
-  renderAll();if(sheetKind==="politics")openPolitics();
-}
-function impeachmentRisk(){
-  var parts=[],risk=4;
-  function add(label,pts){parts.push([label,pts]);risk+=pts;}
-  add("👍 "+Math.round(G.approval)+"%",Math.max(0,40-G.approval)*1.5-Math.max(0,G.approval-55)*0.25);
-  add("📰 scandal "+Math.round(G.scandalHeat),G.scandalHeat*0.75);
-  var occ=occupied(),maxUnrest=occ.length?Math.max.apply(null,occ.map(function(s){return s.occ.unrest;})):0;
-  add("⚔/🔥"+(occ.length?" (×"+occ.length+", max "+Math.round(maxUnrest)+")":""),
-    occ.length*4+maxUnrest*0.22);
-  add("💳 fiscal ("+fmt(G.debt)+", 💰 "+fmt(G.treasury)+")",
-    (G.debt>1050?14:G.debt>950?7:0)+(G.treasury<0?10:0));
-  add("🚧 "+Math.round(G.immigration),Math.max(0,G.immigration-130)*0.18);
-  add("🧑‍🤝‍🧑🚨 welfare crisis",14*crisisScale("social"));
-  add("💳🚨 default scare",6*crisisScale("debt"));
-  add("🇲🇽⚔ contested state",G.incursion&&G.incursion.stage==="contested"?8:0);
-  add("🔀 distrust −"+G.defectorDebuff.toFixed(0),G.defectorDebuff*0.35);
-  add("🛡️ whip shield",-G.whipShield);
-  if(G.impeachImmunity>0)add("🕊️ immunity ("+durStr(G.impeachImmunity)+")",-40);
-  return{risk:clamp(risk,0,100),parts:parts};
-}
-function whipVotes(){
-  if(G.whipCd>0){toast("⏳ Whip "+durStr(G.whipCd));return;}
-  if(G.influence<4){toast("Need ◆4");return;}
-  G.influence-=4;G.whipCd=60;G.whipUses++;
-  var gain=13/(1+(G.whipUses-1)*0.35); // diminishing returns
-  G.whipShield=clamp(G.whipShield+gain,0,34);
-  G.approval=clamp(G.approval-0.5,2,96);
-  news("🏛️ Whipped: risk "+Math.round(impeachmentRisk().risk)+
-    "/100 (🛡️+"+gain.toFixed(0)+", fades).");
-  renderAll();if(sheetKind==="politics")openPolitics();
-}
-function resolveImpeachment(){
-  G.impeachDue=false;setSpeed(0);
-  var imp=impeachmentRisk();
-  var survival=Math.round(clamp(30+G.approval*0.75+G.influence*1.1+(G.defectorDebuff>2?-8:6)-imp.risk*0.42,3,96));
-  pendingEvent={title:"🏛️ Impeachment vote!",
-    body:"Risk <b>"+Math.round(imp.risk)+"/100</b> — removal vote.<br>"+
-      imp.parts.map(function(p){return p[0]+" <b class='"+(p[1]<=0?"up":"down")+"'>"+sgn(p[1],0)+"</b>";}).join("<br>")+
-      "<br><br>Survive ≈ <b>"+survival+"%</b> (👍·◆·loyalty vs risk).",
-    choices:[
-      {label:"◆6 whip (+12% survive)",fn:function(){
-        if(G.influence<6){toast("Need ◆6");return false;}
-        G.influence-=6;finishImpeachment(Math.min(97,survival+12));}},
-      {label:"🏛️ Vote ("+survival+"%)",fn:function(){finishImpeachment(survival);}}]};
-  showEvent();
-}
-function finishImpeachment(survival){
-  if(rnd()*100<survival){
-    G.scandalHeat*=0.4;G.approval=clamp(G.approval-4,2,96);
-    G.impeachImmunity=360;G.impeachWarned=false;G.whipShield=0;
-    news("🏛️ Impeachment FAILS ("+survival+"%). 👍−4, 📰 cools, 12mo immunity.");
-    hint("🏛️ Survived. 👍▲ 📰/🔥▼ before immunity ends.");
-  }else{
-    gameOver("impeached","Removed ("+survival+"% survive odds). Administration ends mid-term.");
-  }
-}
-function driftValuesToward(platform,strength){
-  var changed=[];
-  VALUES.forEach(function(v){
-    if(G.valuesUS[v.id]!==platform[v.id]){
-      G.vStrUS[v.id]-=strength;
-      if(G.vStrUS[v.id]<0.12){G.valuesUS[v.id]=platform[v.id];G.vStrUS[v.id]=0.18;
-        changed.push(v.icon+" "+(platform[v.id]===0?v.a:v.b));}
-    }else G.vStrUS[v.id]=clamp(G.vStrUS[v.id]+0.05,0.05,0.92);
-  });
-  return changed;
-}
+
 function resultsMapHTML(results){
   var tiles=US.map(function(st){
     var r=results[st.a],m=r.demMargin,a=Math.min(Math.abs(m),30);
@@ -1390,88 +915,7 @@ function resultsMapHTML(results){
   return '<div class="tilegrid" aria-label="Election results map by state">'+tiles+'</div>'+
     '<div class="legend">🔵/🔴 winner · pale=close · EV</div>';
 }
-function resolveElection(){
-  var path=G.chosenPath||"selfOwn";
-  var poll=pollFor(path),info=poll.info,num=electionNumber();
-  // state-by-state resolution to 270 EV: common national swing + state noise
-  var natSwing=(rnd()+rnd()-1)*2.6;
-  var results={},candEV=0,oppEV=0,demEV=0,repEV=0,flips=[],closest=[];
-  US.forEach(function(st){
-    var dm=demMargin(st,path).margin+natSwing+(rnd()+rnd()+rnd()-1.5)*3.2;
-    var winner=dm>=0?"D":"R";
-    results[st.a]={demMargin:dm,winner:winner,ev:st.ev};
-    if(winner==="D")demEV+=st.ev;else repEV+=st.ev;
-    if(winner===info.party)candEV+=st.ev;else oppEV+=st.ev;
-    if(G.lastElectionWinners[st.a]&&G.lastElectionWinners[st.a]!==winner)
-      flips.push(st.n+" ("+st.ev+" EV) → "+PARTIES[winner].icon);
-    closest.push({st:st,margin:dm});
-    // slow structural realignment from the actual result
-    st.structLean=clamp(st.structLean+clamp(dm-st.structLean,-3,3)*0.07,-55,60);
-  });
-  closest.sort(function(a,b){return Math.abs(a.margin)-Math.abs(b.margin);});
-  G.lastResults={results:results,candEV:candEV,oppEV:oppEV,demEV:demEV,repEV:repEV,num:num};
-  G.electionsHeld++;
-  var breakdown=poll.parts.map(function(p){
-    return p[0]+" <b class='"+(p[1]>=0?"up":"down")+"'>"+sgn(p[1],1)+"</b>";}).join("<br>")+
-    "<br>🎲 night swing <b class='"+(natSwing>=0?"up":"down")+"'>"+sgn(natSwing,1)+"</b> (Dem)";
-  var resultHTML=resultsMapHTML(results)+
-    "<p><b>"+PARTIES[info.party].icon+" "+info.candidateName+": "+candEV+" EV</b> · opponent: <b>"+oppEV+
-    " EV</b> (270 wins) · 🔵 "+demEV+" · 🔴 "+repEV+"<br>"+
-    "📍 Closest: "+closest.slice(0,6).map(function(c){
-      return c.st.n+" ("+c.st.ev+" EV, "+(c.margin>=0?"D+":"R+")+Math.abs(c.margin).toFixed(1)+")";}).join(" · ")+
-    "<br>🔀 Flips: "+(flips.length?flips.join(" · "):"—")+"</p>";
-  US.forEach(function(st){G.lastElectionWinners[st.a]=results[st.a].winner;});
-  setSpeed(0);
-  if(candEV<270){
-    gameOver("election","🗳️ "+num+"/5 lost: "+info.label+" <b>"+candEV+
-      " EV</b> (270 needed; proj. "+poll.ev.candEV+"+"+poll.ev.tossEV+" toss-up, "+
-      poll.winChance+"% win).<br><br>"+resultHTML+"<br>"+breakdown);
-    return;
-  }
-  G.electionsWon++;
-  if(num>=5){ // winning the 5th election at Year 10 wins the game
-    gameOver("win","🏆 <b>5/5 WON</b> — "+info.label+" <b>"+candEV+
-      " EV</b> Y10. Decade survived.<br><br>"+resultHTML+"<br>"+breakdown);
-    return;
-  }
-  // inauguration: update president / party / platform drift
-  var oldParty=G.party,changed=[];
-  if(info.self){
-    G.presidentTerms++;
-    if(info.party!==oldParty){G.party=info.party;G.partySinceDay=G.day;
-      changed=driftValuesToward(PARTIES[info.party].platform,0.14);}
-    G.approval=clamp(G.approval+2,2,96-G.defectorDebuff*0.5);
-  }else{
-    var c=info.cand;
-    G.presidentName=c.name;G.presidentIsPlayer=false;G.presidentTerms=1;
-    if(info.party!==oldParty)G.partySinceDay=G.day;
-    G.party=info.party;
-    changed=driftValuesToward(c.platform,path==="succOpp"?0.26:0.18);
-    G.approval=clamp(G.approval*0.6+c.popularity*0.4+(path==="succOwn"?2:-1),2,96);
-    G.history.push({name:c.name,party:c.party,fromDay:G.day,how:path==="succOpp"?"endorsed":"anointed"});
-  }
-  if(info.self&&info.party!==oldParty)
-    G.history.push({name:"You",party:info.party,fromDay:G.day,how:"defected"});
-  G.nextElectionDay+=ELECTION_EVERY;G.chosenPath=null;G.decisionFor=0;
-  G.campaignBoost=0;G.campaignCounts={rally:0,ads:0,debate:0};G.stateCampaign={};
-  G.candidates=null;ensureCandidates();G.whipUses=0;
-  initElectionMapTracking();
-  US.forEach(function(st){G.lastElectionWinners[st.a]=results[st.a].winner;});
-  var relNote=changed.length?" ⚖️ "+changed.join(" · ")+
-    " — 🇲🇽 drift "+sgn(valuesNet().net,2)+"/mo, cap "+Math.round(relationCap())+".":"";
-  news("🗳️🏆 "+num+"/5 WON ("+candEV+" EV): "+PARTIES[G.party].icon+" "+
-    G.presidentName+" Y"+(num*2+1)+"–"+(num*2+2)+"."+relNote);
-  pendingEvent={title:"🏆 Election "+num+"/5 won — "+candEV+" EV",
-    body:"<b>"+info.label+"</b> <b>"+candEV+"–"+oppEV+" EV</b> (proj. "+poll.ev.candEV+"+"+
-      poll.ev.tossEV+").<br><br>"+resultHTML+"<br>"+breakdown+
-      "<br><br>🏛️ <b>"+G.presidentName+"</b> ("+PARTIES[G.party].icon+" "+
-      PARTIES[G.party].short+") 2y."+(changed.length?"<br>⚖️ drift: "+changed.join(" · "):"")+
-      (G.defectorDebuff>0.5?"<br>🔀 debuff −"+G.defectorDebuff.toFixed(0)+" (~3/yr decay).":"")+
-      "<br>Next 🗳️ "+(num+1)+"/5 in 2y"+(num===4?" — FINAL Y10, no lame duck!":"")+".",
-    choices:[{label:"▶ Govern on",fn:function(){
-      hint("🏛️ New term. 🗳️ "+(num+1)+"/5 in 2y — swing map in Politics.");}}]};
-  showEvent();renderAll();
-}
+
 function showElectionDecision(){
   setSpeed(0);
   var num=electionNumber();
@@ -1498,20 +942,7 @@ function showElectionDecision(){
           fn:function(){return choosePath(path,true);}};})};
   showEvent();
 }
-function checkPoliticalMilestones(){
-  if(!G||G.over||pendingEvent)return;
-  ensureCandidates();
-  if(G.impeachDue){resolveImpeachment();return;}
-  if(G.day>=G.nextElectionDay){resolveElection();return;}
-  var dte=daysToElection();
-  if(dte<=180&&G.seasonWarnedFor!==G.nextElectionDay){
-    G.seasonWarnedFor=G.nextElectionDay;
-    news("🗳️ Season: "+electionNumber()+"/5 in "+dte+
-      "d. Pick path + 📣 in Politics.");
-    hint("🗳️ "+electionNumber()+"/5 in "+dte+"d — Politics: path + 📣.");
-  }
-  if(dte<=150&&!G.chosenPath){showElectionDecision();return;}
-}
+
 function legacyHTML(){
   var parts=scoreParts(),total=totalScore();
   var grade=total>=75?"🏆 Statesman":total>=60?"🥈 Solid":total>=45?"😐 Mixed":"📉 Rough";
