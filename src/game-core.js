@@ -70,7 +70,7 @@ US.forEach(function(st){
   st.sens=sens;
   st.dev0=st.dev;st.unemp0=st.unemp;st.out0=st.out;st.ideo0=st.ideo;
 });
-var swingSort="ev";
+var swingSort="ev",politicsTab="election"; // 🗳️ Politics tab: election · congress · impeach
 var STANCES=[
 {id:"market",icon:"📈",name:"Market",ideo:58,desc:"💸 low tax · 💼 invest · 🚧 tough",fx:"◆ deals cheaper · 🚧 hurts 👍▲ · 🤝 starts low",appr:50,rel:-6,immSens:1.5,invDisc:.9},
 {id:"balanced",icon:"⚖️",name:"Balanced",ideo:12,desc:"⚖️ centre · 🤝 deals+aid · 🚧 steady",fx:"— no big ± · 🤝 easiest",appr:54,rel:10,immSens:1.0,invDisc:1.0},

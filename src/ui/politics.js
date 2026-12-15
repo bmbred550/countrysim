@@ -159,7 +159,7 @@ function openPolitics(){
         (!G.chosenPath?'<br>🗳️ pick path':dte>180?'<br>Season −180d':"")+'</div>'+
         '<button data-campaign="'+a.id+'" '+(ok?"":"disabled")+' style="width:100%;margin-top:8px">'+
         a.icon+' ▶</button></div>';}).join("")+'</div>';
-  h+=congressHTML(); // 🏛️ Congress: seats, laws in force, propose a bill
+  var hElec=h;h=""; // ⚠️ Impeach tab collects below
   h+='<div class="sect">🏛️⚠️ Impeach</div>'+
     meterHTML("🏛️ Risk",imp.risk,0,100,imp.risk>=65?"var(--down)":imp.risk>=40?"var(--gold)":"var(--up)",
       "<b>"+Math.round(imp.risk)+"</b>/100 · warn 65 · vote 85",65)+
@@ -169,6 +169,7 @@ function openPolitics(){
       'Whip = fading 🛡️ (√).</span></div>'+
       '<div class="btnrow"><button id="whipBtn" '+(G.whipCd>0||G.influence<4?"disabled":"")+'>🏛️ Whip ◆4 · ⏳2mo'+
       (G.whipCd>0?' · ⏳ '+durStr(G.whipCd):"")+'</button></div></div>';
+  var hImp=h;h=hElec; // back to the 🗳️ Election tab
   h+='<div class="sect">🎤 Candidates</div><div class="cards">'+["D","R"].map(function(pid){
       var c=G.candidates[pid];
       return '<div class="card"><h3>'+PARTIES[pid].icon+' '+c.name+' <span class="sm mut">'+PARTIES[pid].short+
@@ -178,7 +179,17 @@ function openPolitics(){
       return PARTIES[x.party].icon+" "+x.name+" ("+x.how+")";}).join(" → ")+
       '<br>🗳️ <b>5/10y</b> (Y2·4·6·8·10) = 🏆 · lose 1/impeach = 💀. '+
       'Successor platform → 🇺🇸 ⚖️ drift (🏛️×/🤝 follow); endorsement = part 👍.</p>';
-  openSheet("🗳️ Politics",h,"politics");
+  // Tabs: 🗳️ Election · 🏛️ Congress · ⚠️ Impeach, with the ◆ balance on every tab.
+  var bill=G.congress&&G.congress.bill;
+  var tabs=[["election","🗳️ Election"],["congress","🏛️ Congress"+(bill?" •":"")],["impeach","⚠️ Impeach"+(imp.risk>=50?" !":"")]];
+  var top='<div class="tabs ptabs" role="tablist">'+tabs.map(function(t){
+      return '<button role="tab" data-ptab="'+t[0]+'" aria-selected="'+(politicsTab===t[0])+'" class="'+(politicsTab===t[0]?"sel":"")+'">'+t[1]+'</button>';}).join("")+'</div>'+
+    '<div class="infpill" title="Influence: balance and monthly gain">◆ <b>'+Math.floor(G.influence)+'</b> <span class="sm mut">/ 24 · +'+influenceRate().toFixed(1)+'/mo</span></div>';
+  var body=politicsTab==="congress"?congressHTML():politicsTab==="impeach"?hImp:h;
+  openSheet("🗳️ Politics",top+body,"politics");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-ptab]"),function(b){
+    b.onclick=function(){politicsTab=b.getAttribute("data-ptab");document.getElementById("sheetBody").scrollTop=0;openPolitics();
+      document.getElementById("sheetBody").scrollTop=0;};});
   Array.prototype.forEach.call(document.querySelectorAll("[data-path]"),function(b){
     b.onclick=function(){choosePath(b.getAttribute("data-path"));};});
   Array.prototype.forEach.call(document.querySelectorAll("[data-campaign]"),function(b){
