@@ -19,8 +19,7 @@ function openMenu(){
     ["diplo","🤝","Diplo","🤝 "+Math.round(G.relation)+" · 🚧 "+Math.round(G.immigration)+
       " · 🧭 gap "+Math.round(gap())+" · 😠 "+Math.round(G.grievance),
       (G.grievance>=55||occupied().length>0||G.incursion)?"!":""],
-    ["education","🎓","Education","🎓 "+Math.round(G.humanCap)+" · 🏫"+Math.round(ensureEdu().school)+" 🛠️"+Math.round(G.edu.trades)+" 🎓"+Math.round(G.edu.uni),""],
-    ["map","🗺️","Map","🇺🇸+🇲🇽 tiles",""]];
+    ["education","🎓","Education","🎓 "+Math.round(G.humanCap)+" · 🏫"+Math.round(ensureEdu().school)+" 🛠️"+Math.round(G.edu.trades)+" 🎓"+Math.round(G.edu.uni),""]];
   if(G.war&&(G.war.active||G.war.weariness>0)||G.incursion)items.unshift(["war","⚔","War",G.war&&G.war.active?"⚔ "+sgn(Math.round(G.war.score))+
     " · 😩 "+Math.round(G.war.weariness):G.war?"😩 "+Math.round(G.war.weariness)+" fading":"🇲🇽⚔ "+G.incursion.a,
     G.war&&G.war.active||G.incursion?"!":""]);
@@ -28,10 +27,9 @@ function openMenu(){
     return '<button class="menubtn" data-menu="'+m[0]+'" aria-label="'+m[2]+'">'+
       (m[4]?'<span class="badge">'+m[4]+'</span>':"")+
       '<span class="ic">'+m[1]+'</span><span class="lbl">'+m[2]+'</span>'+
-      '<span class="sub">'+m[3]+'</span></button>';}).join("")+'</div>'+
-    '<p class="sm mut" style="line-height:1.65">Dock = daily drivers · ☰ = docs/news/help + shortcuts. '+
-    '⚠️ badges stay on 🏛️/🗳️/🤝/📈 + here.</p>';
+      '<span class="sub">'+m[3]+'</span></button>';}).join("")+'</div>'+saveRestartHTML();
   openSheet("☰ Menu",h,"menu");
+  wireSaveRestart();
   Array.prototype.forEach.call(document.querySelectorAll("[data-menu]"),function(b){
     b.onclick=function(){openScreen(b.getAttribute("data-menu"));};});
 }
@@ -118,13 +116,19 @@ function openHelp(){
    '🔀 defector debuff · 🌱 green stock · 📜 demand · 🚫 banned · ▲▼ up/down · √ diminishing<br>'+
    '📈 growth · 🔥 inflation (⚔ sheet: unrest) · 🏦 Fed rate 🔒 · 👷 jobless · 💵 wages · ⛏️ raw · 🦅 hike · 🕊️ cut<br>'+
    '🛟 sector reserve · 🚨 sector crisis · 🇲🇽⚔ incursion</div>'+
-   '<div class="diagram"><b>💾 Save</b> autosave each month (this browser only) · one slot</div>'+
-   '<button id="saveBtn" style="width:100%;margin-bottom:8px">💾 Save now</button>'+
-   '<button id="restartBtn" style="width:100%">🔄 Restart</button>';
+   '<div class="diagram"><b>💾 Save</b> autosave each month (this browser only) · one slot</div>'+saveRestartHTML();
   openSheet("❓ Help",h,"help");
+  wireSaveRestart();
+}
+
+// 💾 Save now / 🔄 Restart: in the Menu (easy to find) and at the end of Help.
+function saveRestartHTML(){
+  return '<div class="btnrow"><button id="saveBtn">💾 Save now</button><button id="restartBtn">🔄 Restart</button></div>';
+}
+function wireSaveRestart(){
   document.getElementById("saveBtn").onclick=function(){saveGame(false);};
   document.getElementById("restartBtn").onclick=function(){
     closeSheet();setSpeed(0);refreshLoadBtn();document.getElementById("start").style.display="flex";document.querySelector("#start .wrap").scrollTop=0;};
 }
 
-Object.assign(window, { openMenu, openNews, openHelp });
+Object.assign(window, { openMenu, openNews, openHelp, saveRestartHTML, wireSaveRestart });

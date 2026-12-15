@@ -82,16 +82,16 @@ function renderHUD(){
      G.presidentName+' · '+PARTIES[G.party].short+'</span>'+
    '<span class="stat" title="Five must-win elections: end of Years 2, 4, 6, 8, 10"><small>🗳️ '+
      Math.min(5,G.electionsWon+1)+'/5</small>'+(G.over?"—":daysToElection()+"d")+'</span>'+
-   (impeachmentRisk().risk>=50?'<span class="stat" title="Impeachment risk — open Politics"><small>🏛️⚠️ IMPEACH</small><span class="down">'+
-     Math.round(impeachmentRisk().risk)+'/100</span></span>':"")+
-   (crisisSectors().length?'<span class="stat" title="Sector crisis — open Budget, restore at/above minimum"><small>🚨 CRISIS</small><span class="down">'+
-     crisisSectors().map(function(c){return c.icon;}).join(" ")+'</span></span>':"")+
+   (impeachmentRisk().risk>=50?'<button class="stat" id="hudImp" title="Impeachment risk — open Politics"><small>🏛️⚠️ IMPEACH</small><span class="down">'+
+     Math.round(impeachmentRisk().risk)+'/100</span></button>':"")+
+   (crisisSectors().length?'<button class="stat" id="hudCrisis" title="Sector crisis — open Budget, restore at/above minimum"><small>🚨 CRISIS</small><span class="down">'+
+     crisisSectors().map(function(c){return c.icon;}).join(" ")+'</span></button>':"")+
    (atWar()?'<button class="stat" id="hudWar" title="War with Mexico — open the war panel"><small>⚔ WAR</small><span class="'+
      (G.war.score>=0?"up":"down")+'">'+sgn(Math.round(G.war.score))+'</span> 😩'+Math.round(G.war.weariness)+'</button>':"")+
    (G.congress&&G.congress.bill&&G.congress.bill.lean?'<button class="stat" id="hudBill" title="Congress debate — open it to lobby"><small>🏛️ VOTE</small><span>'+
      Math.max(0,G.congress.bill.voteDay-G.day)+'d · '+debateTally(G.congress.bill).yes+'–'+debateTally(G.congress.bill).no+'</span></button>':"")+
-   (G.incursion?'<span class="stat" title="Mexico incursion — open Diplomacy"><small>🇲🇽⚔</small><span class="down">'+
-     G.incursion.a+(G.incursion.stage==="contested"?" "+Math.round(G.incursion.severity):" ⚠️")+'</span></span>':"")+
+   (G.incursion?'<button class="stat" id="hudInc" title="Mexico incursion — open the war panel"><small>🇲🇽⚔</small><span class="down">'+
+     G.incursion.a+(G.incursion.stage==="contested"?" "+Math.round(G.incursion.severity):" ⚠️")+'</span></button>':"")+
    '<span class="stat goldstat" title="Treasury"><small>💰</small><span class="v '+(G.treasury<0?"down":"")+'">'+fmt(G.treasury)+
      '</span> <span class="sm '+(G.lastNet>=0?"up":"down")+'">'+sgn(G.lastNet,1)+'/mo</span></span>'+
    '<span class="stat" title="◆ influence — 👍25%→+0.2/mo · 50%→+1.0 · 75%→+1.5 · max ~1.6 ⚖️ (cap ◆24)'+(G.defectorDebuff>0.5?' · 🔀 debuff cuts gain':"")+'"><small>◆</small>'+Math.floor(G.influence)+' <span class="sm mut">+'+influenceRate().toFixed(1)+'/mo</span></span>'+
@@ -103,7 +103,7 @@ function renderHUD(){
      (G.relation<=-60?' <span class="down">🚫</span>':"")+'</span>'+
    '<span class="stat" title="Illegal immigration flow index (100 = start)"><small>🚧</small><span class="'+
      (imm>110?"down":imm<75?"up":"")+'">'+Math.round(imm)+'</span></span>'+
-   '<span class="stat" title="Dividends"><small>💵</small>'+fmt(G.lastDiv,1)+'/mo</span>'+
+   (G.lastDiv>=0.05?'<span class="stat" title="Dividends"><small>💵</small>'+fmt(G.lastDiv,1)+'/mo</span>':"")+
    '<span class="stat" title="Investment Reserve: idle budget % saved up for 🏛️ government investment"><small>🏦</small>'+
      fmt(G.reserveFund)+' <span class="sm mut">+'+fmt(reserveInflow(),1)+'/mo</span></span>'+
    '<span class="stat" title="Private capital you can steer with ◆ influence; regenerates with confidence"><small>🏢 CAP</small>'+
@@ -115,6 +115,9 @@ function renderHUD(){
    '<button data-speed="3" class="'+(speed===3?"sel":"")+'" title="Fastest">⏩</button></span>';
   var hw=document.getElementById("hudWar");if(hw)hw.onclick=function(){openWar();};
   var hb=document.getElementById("hudBill");if(hb)hb.onclick=function(){openDebate();};
+  var hi=document.getElementById("hudImp");if(hi)hi.onclick=function(){politicsTab="impeach";openPolitics();};
+  var hc=document.getElementById("hudCrisis");if(hc)hc.onclick=function(){openBudget();};
+  var hn=document.getElementById("hudInc");if(hn)hn.onclick=function(){openWar();};
   document.getElementById("btnDay").onclick=function(){setSpeed(0);if(reshowEvent())return;tickDay();};
   document.getElementById("btnPause").onclick=function(){setSpeed(0);};
   Array.prototype.forEach.call(document.querySelectorAll("[data-speed]"),function(b){
