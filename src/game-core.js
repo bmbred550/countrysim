@@ -490,7 +490,7 @@ function setSpeed(s){
 
 document.getElementById("startBtn").onclick=function(){
   var stance=STANCES.filter(function(s){return s.id===pendingStance;})[0];
-  G=freshGame(stance,pendingParty);G.seed=RNG.seed;ensureCandidates();initElectionMapTracking();pendingEvent=null;pendingReform=null;selected=null;mapMode="political";
+  G=freshGame(stance,pendingParty);G.seed=RNG.seed;G.world=Engine.initWorld();ensureCandidates();initElectionMapTracking();pendingEvent=null;pendingReform=null;selected=null;mapMode="political";
   G.immigration=immigrationCalc().flow;
   document.getElementById("start").style.display="none";
   news("🏛️ "+PARTIES[G.party].icon+" "+PARTIES[G.party].short+" · "+stance.icon+" "+stance.name+
