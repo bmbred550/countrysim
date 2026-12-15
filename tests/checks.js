@@ -714,7 +714,13 @@
       d.getElementById("btnDay").click();
       assert(!g.pending && G.day === day + 1, "The game did not move on after the card");
       assert(d.getElementById("hudBill"), "No 🏛️ vote chip in the top bar during the debate");
-      return "✕ blocked · card back on +Day · day moves on · HUD vote chip";
+      // game over: the end card can be closed to see the map; +Day brings it back instead of doing nothing
+      w.gameOver("election", "test");
+      d.getElementById("sheetClose").click();
+      assert(!d.getElementById("overlay").classList.contains("open"), "✕ should close the end card");
+      d.getElementById("btnDay").click();
+      assert(d.getElementById("againBtn") && d.getElementById("overlay").classList.contains("open"), "+Day after game over did not bring the end card back");
+      return "✕ blocked · card back on +Day · day moves on · HUD vote chip · end card back on +Day";
     } },
     { name: "Education policies and Mexico school aid", run: function (w) {
       var g = start(w, "D", "balanced"), G = g.G;

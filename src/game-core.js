@@ -440,13 +440,18 @@ function gameOver(kind,detail){
     impeached:"🏛️ Removed"};
   var h='<p style="line-height:1.7">'+detail+'</p>'+legacyHTML()+
     '<button id="againBtn" style="width:100%">🔄 New game</button>';
-  openSheet(titles[kind]||"🏁 Game over",h,"end");
+  // The end card can be closed to look at the map; +Day / ▶ bring it back (reshowEvent) instead of doing nothing.
+  showEndCard=function(){
+    openSheet(titles[kind]||"🏁 Game over",h,"end");
+    document.getElementById("againBtn").onclick=function(){
+      closeSheet();document.getElementById("start").style.display="flex";
+      document.querySelector("#start .wrap").scrollTop=0;};
+  };
+  showEndCard();
   news(titles[kind]+" — "+totalScore()+"/100 · 🗳️ "+G.electionsWon+"/5.");
-  document.getElementById("againBtn").onclick=function(){
-    closeSheet();document.getElementById("start").style.display="flex";
-    document.querySelector("#start .wrap").scrollTop=0;};
   renderAll();
 }
+var showEndCard=null;
 
 // A card that waits for an answer (vote, election, demand…) cannot be closed with ✕: closing it used to hide
 // the card while the clock stayed stopped, so the game froze. Other screens opened over it bring it back on
@@ -455,6 +460,7 @@ document.getElementById("sheetClose").onclick=function(){
   if(pendingEvent&&sheetKind==="event"){toast("👆 Answer the card first");return;}
   closeSheet();};
 function reshowEvent(){
+  if(G&&G.over&&showEndCard){if(sheetKind!=="end")showEndCard();return true;}
   if(!pendingEvent)return false;
   if(sheetKind!=="event")(pendingEvent.reopen||showEvent)();
   return true;}

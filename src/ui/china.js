@@ -266,8 +266,12 @@ function openChinaEnd(title, detail) {
   var h = '<p style="line-height:1.7">' + detail + '</p><div class="kv" style="margin-bottom:9px"><div><small>🏟️ CONGRESSES</small>' + G.congressesWon + '/' + cnGov().electionsToWin + '</div>' +
     '<div><small>😊 HAPPINESS</small>' + Math.round(G.happy) + '</div><div><small>📈 GROWTH</small>' + G.econ.growth.toFixed(1) + '%</div><div><small>💳 DEBT</small>' + fmt(G.debt) + '</div></div>' +
     '<button id="againBtn" style="width:100%">🔄 New game</button>';
-  openSheet(title, h, "end");
-  document.getElementById("againBtn").onclick = function () { closeSheet(); document.getElementById("start").style.display = "flex"; document.querySelector("#start .wrap").scrollTop = 0; };
+  // Like the US end card: it can be closed to look at the map, and +Day / ▶ bring it back (reshowEvent).
+  window.showEndCard = function () {
+    openSheet(title, h, "end");
+    document.getElementById("againBtn").onclick = function () { closeSheet(); document.getElementById("start").style.display = "flex"; document.querySelector("#start .wrap").scrollTop = 0; };
+  };
+  window.showEndCard();
   renderAll();
 }
 
