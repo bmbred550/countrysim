@@ -45,7 +45,7 @@ Balance checks verified by simulation: full 10-year 5-election win; election los
 - Symbol-first, low-wordiness labels (icons + numbers + arrows); full wording in `title`/`aria-label`. Help contains the symbol legend. Prominent gold +Day button.
 - Green up/good, red down/bad; party colours red/blue paired with labels/rings so colour is never the only signal.
 - Phone portrait + landscape and desktop from one layout: `visualViewport`/`dvh`/`svh`/`vh` sizing, safe-area insets, fluid down to 320px, touch targets ≥44px, no horizontal overflow, no clipped sheets.
-- Pause / +Day / speeds (top speed must make 10 years playable). Restart from Help. State is in-memory only (no persistence yet).
+- Pause / +Day / speeds (top speed must make 10 years playable). Restart from Help. 💾 One save slot in localStorage (`countrysim.save`): autosave at each month end when no event is pending, manual save in Help, "Continue" on the start screen, cleared on game over. Saves carry `saveVersion`; when the saved shape changes, bump `SAVE_VERSION` and add an upgrade to `SAVE_UPGRADES` so older saves still load. Randomness goes through the seeded `rnd()` (never `Math.random()`); `?seed=N` replays a game.
 
 ## Editing guidance
 
