@@ -33,7 +33,7 @@
 
   function snapshot(w) {
     var g = w.__game;
-    return JSON.stringify({ G: g.G, US: g.US, MX: g.MX, rng: g.RNG.s });
+    return JSON.stringify({ G: g.G, US: g.US, MX: g.MX, PR: g.PR, rng: g.RNG.s });
   }
 
   function badNumbers(obj, path, out, depth) {
@@ -362,19 +362,56 @@
       assert(tabs.length === 3, "Expected 3 country tabs, got " + tabs.length);
       d.querySelector('[data-diplotab="cn"]').click();
       assert(d.getElementById("sheetTitle").textContent.indexOf("🇨🇳") >= 0, "China tab did not open");
-      assert(d.querySelectorAll("[data-pregion]").length === 33, "China map should have 33 tiles");
-      assert(!d.querySelector('[data-pregion="TW"]') && !/Taiwan/.test(d.getElementById("sheetBody").textContent), "China panel mentions Taiwan");
-      d.querySelector('[data-pregion="HK"]').click();
-      assert(/Hong Kong/.test(d.getElementById("sheetBody").textContent) && /SAR/.test(d.getElementById("sheetBody").textContent), "Hong Kong card missing");
+      assert(!/Taiwan/.test(d.getElementById("sheetBody").textContent), "China panel mentions Taiwan");
       d.querySelector('[data-partner="supply"]').click();
       assert(g.G.partners.cn.deals.supply === 360, "Supply-chain button did nothing");
       d.querySelector('[data-diplotab="de"]').click();
-      assert(d.querySelectorAll("[data-pregion]").length === 16, "Germany map should have 16 tiles");
       assert(!d.querySelector('[data-partner="supply"]') && d.querySelector('[data-partner="climate"]'), "Wrong actions on the Germany panel");
+      d.getElementById("partnerMapBtn").click();
+      assert(w.mapView === "de" && d.querySelectorAll('[data-tile^="DE:"]').length === 16, "Germany map button did not open its map");
+      w.mapView = "NA"; w.renderMap();
+      w.diploCountry = "MX"; g.openScreen("diplo");
       d.querySelector('[data-diplotab="MX"]').click();
       assert(d.querySelector("[data-diplo]"), "Mexico panel did not come back");
       w.closeSheet();
-      return "🇲🇽 · 🇨🇳 33 tiles, HK card, supply deal · 🇩🇪 16 tiles · back to 🇲🇽";
+      return "🇲🇽 · 🇨🇳 supply deal · 🇩🇪 map button · back to 🇲🇽";
+    } },
+    { name: "Map tab shows China and Germany, with region stances and sentiment", run: function (w) {
+      var g = start(w, "D", "market"), d = w.document;
+      w.renderMap();
+      assert(d.querySelectorAll("[data-mapview]").length === 3, "Map should offer 3 views");
+      d.querySelector('[data-mapview="cn"]').click();
+      var cnTiles = d.querySelectorAll('[data-tile^="CN:"]');
+      assert(cnTiles.length === 33 && !d.querySelector('[data-tile^="US:"]'), "China view should show 33 Chinese tiles only, got " + cnTiles.length);
+      assert(!d.querySelector('[data-tile="CN:TW"]'), "Taiwan tile present");
+      ["ideo", "share", "econ", "sent", "political"].forEach(function (m) { d.querySelector('[data-mode="' + m + '"]').click(); });
+      d.querySelector('[data-tile="CN:HK"]').click();
+      var body = d.getElementById("sheetBody").textContent;
+      assert(/Hong Kong/.test(d.getElementById("sheetTitle").textContent) && /SAR/.test(body) && /HKD/.test(body), "Hong Kong sheet missing");
+      w.closeSheet();
+      d.querySelector('[data-mapview="de"]').click();
+      assert(d.querySelectorAll('[data-tile^="DE:"]').length === 16, "Germany view should show 16 tiles");
+      d.querySelector('[data-tile="DE:BY"]').click();
+      assert(/Bavaria/.test(d.getElementById("sheetTitle").textContent), "Bavaria sheet missing");
+      w.closeSheet();
+      d.querySelector('[data-mapview="NA"]').click();
+      assert(d.querySelectorAll('[data-tile^="US:"]').length === 51 && d.querySelectorAll('[data-tile^="MX:"]').length === 32, "US+Mexico view broken");
+      // politics: sentiment follows the relation, a moved stance drifts home
+      w.ensurePartners();
+      var hk = g.PR.cn.filter(function (s) { return s.a === "HK"; })[0];
+      assert(hk.sent === Math.round(g.G.partners.cn.rel * 0.5), "Sentiment should start at half the relation");
+      var sent0 = hk.sent; hk.ideo = hk.ideo0 - 40; g.G.partners.cn.rel = 60;
+      play(w, 360);
+      assert(hk.ideo > hk.ideo0 - 40 && hk.sent > sent0 + 3, "Stance did not drift home or sentiment did not follow the relation (" + Math.round(hk.ideo) + ", " + Math.round(hk.sent) + ")");
+      assert(g.G.partners.cn.parts.some(function (p) { return /gap/.test(p[0]); }), "Relation drift has no ideology-gap term");
+      // a version 3 save (before partner regions) loads with regions at their data values
+      var ls = w.localStorage, key = "countrysim.save", backup = ls.getItem(key);
+      try {
+        ls.setItem(key, JSON.stringify({ saveVersion: 3, savedAt: 0, rng: { seed: g.RNG.seed, s: g.RNG.s }, G: g.G, US: g.US, MX: g.MX }));
+        assert(g.loadGame(), "Version 3 save did not load");
+        assert(hk.ideo === hk.ideo0 && hk.sent === 0, "Regions not reset when loading a version 3 save");
+      } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
+      return "🇨🇳 33 · 🇩🇪 16 · 🇺🇸🇲🇽 51+32 tiles · 5 colour modes · HK and Bavaria sheets · drift ok · v3 save upgraded";
     } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);

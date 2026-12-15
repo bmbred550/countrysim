@@ -39,12 +39,12 @@ function tileBg(s){
   if(mapMode==="ideo"){var a=Math.abs(s.ideo),hue=s.ideo<0?272:30,dk=s.ideo<0?0:6;
     return "background:linear-gradient(180deg,hsl("+hue+","+Math.round(42+a*0.45)+"%,"+
       Math.round(56-a*0.24-dk)+"%),hsl("+hue+","+Math.round(52+a*0.45)+"%,"+Math.round(42-a*0.2-dk)+"%))";}
-  if(mapMode==="share"){var v=s.country===FOREIGN?(s.occ?100:s.share):Math.min(100,((s.invPriv||0)+(s.invGov||0))*2);
+  if(mapMode==="share"){var v=s.country!==HOME?(s.occ?100:s.share):Math.min(100,((s.invPriv||0)+(s.invGov||0))*2);
     return "background:linear-gradient(180deg,hsl(45,85%,"+Math.round(62-clamp(v,0,100)*0.3)+
       "%),hsl(38,80%,"+Math.round(46-clamp(v,0,100)*0.24)+"%));color:"+(v>55?"#2c1e04":"#fff");}
   if(mapMode==="econ")return "background:linear-gradient(180deg,hsl(140,50%,"+Math.round(58-s.dev*0.26)+
     "%),hsl(150,55%,"+Math.round(42-s.dev*0.2)+"%))";
-  var st=s.country===FOREIGN?(s.occ?-s.occ.unrest:s.sent):G.approval-50;
+  var st=s.country!==HOME?(s.occ?-s.occ.unrest:s.sent):G.approval-50;
   return "background:linear-gradient(180deg,hsl("+Math.round(clamp((st+60)/1.6,0,130))+",55%,52%),hsl("+
     Math.round(clamp((st+60)/1.6,0,130))+",60%,38%))";
 }
@@ -52,10 +52,10 @@ function tileBg(s){
 function tileVal(s){
   if(mapMode==="political")return s.country===HOME?s.ev+" EV":"";
   if(mapMode==="ideo")return Math.round(s.ideo);
-  if(mapMode==="share")return s.country===FOREIGN?(s.occ?(s.occ.integrated?"🇺🇸✓":"⚔100%"):s.share.toFixed(0)+"%"):
+  if(mapMode==="share")return s.country!==HOME?(s.occ?(s.occ.integrated?"🇺🇸✓":"⚔100%"):s.share.toFixed(0)+"%"):
     (((s.invPriv||0)+(s.invGov||0))>0.5?fmt((s.invPriv||0)+(s.invGov||0)):"");
   if(mapMode==="econ")return Math.round(s.dev);
-  return s.country===FOREIGN?(s.occ?"🔥"+Math.round(s.occ.unrest):Math.round(s.sent)):Math.round(G.approval)+"%";
+  return s.country!==HOME?(s.occ?"🔥"+Math.round(s.occ.unrest):Math.round(s.sent)):Math.round(G.approval)+"%";
 }
 
 function tileHTML(s){
@@ -64,10 +64,11 @@ function tileHTML(s){
     (s.country===FOREIGN&&s.border?" bordertile":"")+
     (s.occ?(s.occ.integrated?" integrated":" occupied"):"")+
     (selected===s?" selected":"");
-  var flag=s.occ?(s.occ.unrest>=65&&!s.occ.integrated?"🔥":"⚔")
+  var flag=s.sar?"SAR":s.occ?(s.occ.unrest>=65&&!s.occ.integrated?"🔥":"⚔")
     :(G.incursion&&G.incursion.a===s.a?(G.incursion.stage==="contested"?"🇲🇽⚔":"🇲🇽⚠️"):"");
-  return '<button class="'+cls+'" data-tile="'+s.country+":"+s.a+'" style="grid-column:'+(s.x+1)+
-    ';grid-row:'+(s.y+1)+';'+tileBg(s)+'" aria-label="'+s.n+'" title="'+s.n+'">'+
+  var dx=s.pid?partnerMapOffset(s.pid):0; // 🇨🇳🇩🇪 maps are centred in their grid
+  return '<button class="'+cls+'" data-tile="'+s.country+":"+s.a+'" style="grid-column:'+(s.x+1+dx)+
+    ';grid-row:'+(s.y+1)+';'+tileBg(s)+'" aria-label="'+s.n+(s.kind?" ("+s.kind+")":"")+'" title="'+s.n+'">'+
     (flag?'<span class="flag">'+flag+'</span>':"")+'<b>'+s.a+'</b><span>'+tileVal(s)+'</span></button>';
 }
 
@@ -117,13 +118,21 @@ function renderHUD(){
 function renderMap(){
   var modes=[["political","🗳️","Political / election map"],["ideo","🧭","Ideology"],
     ["share","🇺🇸 %","Share / control"],["econ","🏭","Development"],["sent","😊","Sentiment / unrest"]];
+  var pv=mapView!=="NA"?mapView:null,pd=pv?partnerData(pv):null;
   var h='<div class="mapwrap"><div class="panel">'+
-   '<div class="maphead"><h2>🇺🇸 America <span class="amp">&amp;</span> 🇲🇽 Mexico</h2>'+
+   '<div class="tabs" role="tablist" aria-label="Map country">'+[["NA","🇺🇸🇲🇽","United States and Mexico"]].concat(
+     partnerIds().map(function(id){var d=partnerData(id);return[id,d.flag,d.name];})).map(function(t){
+       return '<button role="tab" aria-selected="'+(mapView===t[0])+'" data-mapview="'+t[0]+'" class="'+(mapView===t[0]?"sel":"")+
+         '" aria-label="'+t[2]+'" title="'+t[2]+'">'+t[1]+'</button>';}).join("")+'</div>'+
+   '<div class="maphead"><h2>'+(pd?pd.flag+" "+pd.name:'🇺🇸 America <span class="amp">&amp;</span> 🇲🇽 Mexico')+'</h2>'+
    '<span class="modes">'+modes.map(function(m){
      return '<button data-mode="'+m[0]+'" class="'+(mapMode===m[0]?"sel":"")+'" title="'+m[2]+'" aria-label="'+m[2]+'">'+m[1]+'</button>';}).join("")+'</span></div>'+
-   '<div class="tilegrid" aria-label="United States tile map">'+US.map(tileHTML).join("")+'</div>'+
+   (pd?'<div class="tilegrid" style="grid-template-columns:repeat('+partnerMapCols(pv)+',1fr)" aria-label="'+pd.name+' tile map">'+
+       partnerRegions(pv).map(tileHTML).join("")+'</div>'+
+       '<div class="sm mut" style="text-align:center;margin-top:6px">'+(pv==="cn"?"22 provinces · 5 autonomous regions · 4 municipalities · 2 SARs":"16 Länder · 3 city-states")+'</div>'
+     :'<div class="tilegrid" aria-label="United States tile map">'+US.map(tileHTML).join("")+'</div>'+
    '<div class="borderline">🚧 US–MEXICO BORDER 🚧</div>'+
-   '<div class="tilegrid" aria-label="Mexico tile map">'+MX.map(tileHTML).join("")+'</div>'+
+   '<div class="tilegrid" aria-label="Mexico tile map">'+MX.map(tileHTML).join("")+'</div>')+
    '</div></div>';
   var _main=document.getElementById("main"),_st=_main.scrollTop;
   _main.innerHTML=h;_main.scrollTop=_st;
@@ -131,8 +140,13 @@ function renderMap(){
     b.onclick=function(){mapMode=b.getAttribute("data-mode");renderMap();};});
   Array.prototype.forEach.call(document.querySelectorAll("[data-tile]"),function(b){
     b.onclick=function(){var p=b.getAttribute("data-tile").split(":");
+      var pid=p[0].toLowerCase();
+      if(partnerIds().indexOf(pid)>=0){var r=partnerRegions(pid).filter(function(x){return x.a===p[1];})[0];
+        selected=r;renderMap();openPartnerRegion(r);return;}
       var s=(p[0]===FOREIGN?MX:US).filter(function(x){return x.a===p[1];})[0];
       selected=s;renderMap();openState(s);};});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-mapview]"),function(b){
+    b.onclick=function(){mapView=b.getAttribute("data-mapview");selected=null;renderMap();};});
 }
 
 window.DOCK=[["map","🗺️","Map"],["budget","🏛️","Budget"],["economy","📈","Economy"],["politics","🗳️","Politics"],

@@ -45,6 +45,40 @@ function partnerValueMatches(pid) {
   return m;
 }
 
+// ---- Regions: one live object per province/Land, like MX for Mexico (saved as PR in the save file) ----
+// Static fields come from the data file; ideo, sent, dev, unemp, out and the US shares change in play.
+window.PR = {};
+
+function makePartnerRegion(pid, r) {
+  var o = {};
+  for (var k in r) o[k] = r[k];
+  o.pid = pid; o.country = pid.toUpperCase();
+  o.ideo0 = r.ideo; o.dev0 = r.dev; o.unemp0 = r.unemp; o.out0 = r.out;
+  return o;
+}
+
+function resetPartnerRegion(s) {
+  s.ideo = s.ideo0; s.dev = s.dev0; s.unemp = s.unemp0; s.out = s.out0;
+  s.sent = 0; s.sharePriv = 0; s.shareGov = 0; s.share = 0;
+}
+
+function partnerRegions(pid) {
+  if (!PR[pid]) PR[pid] = partnerData(pid).regions.map(function (r) { var o = makePartnerRegion(pid, r); resetPartnerRegion(o); return o; });
+  return PR[pid];
+}
+
+// New game (and before loading a save): every region back to its data values.
+function resetPartnerRegions() { partnerIds().forEach(function (pid) { partnerRegions(pid).forEach(resetPartnerRegion); }); }
+
+function isPartnerRegion(s) { return !!(s && s.pid); }
+
+// Population-weighted stance of the whole country (−100 state-led/left … +100 market/right).
+function partnerIdeo(pid) {
+  var p = 0, t = 0; partnerRegions(pid).forEach(function (s) { p += s.pop; t += s.pop * s.ideo; }); return p ? t / p : 0;
+}
+
+function partnerGap(pid) { return Math.abs(G.usIdeo - partnerIdeo(pid)); }
+
 function newPartnerState(pid) {
   return { rel: 0, goodwill: 0, deals: {}, cd: {}, retaliation: 0, parts: [], init: false };
 }
@@ -56,7 +90,10 @@ function ensurePartners() {
   partnerIds().forEach(function (pid) {
     var p = G.partners[pid];
     if (!p) p = G.partners[pid] = newPartnerState(pid);
-    if (!p.init) { p.rel = partnerBaseline(pid); p.init = true; }
+    if (!p.init) {
+      p.rel = partnerBaseline(pid); p.init = true;
+      partnerRegions(pid).forEach(function (s) { s.sent = Math.round(p.rel * 0.5); });
+    }
   });
   return G.partners;
 }
@@ -133,6 +170,8 @@ function tickPartners(G) {
     if (p.retaliation > 0) p.retaliation--;
     var bp = (base - p.rel) * 0.04; rd += bp;
     parts.push(["⚖️ values " + partnerValueMatches(pid) + "✓ → baseline " + Math.round(base), bp]);
+    var gp = clamp((40 - partnerGap(pid)) / 40, -1, 0.5); rd += gp;
+    parts.push(["🧭 gap " + Math.round(partnerGap(pid)), gp]);
     ["trade", "research", "climate", "defence", "supply"].forEach(function (id) {
       if (p.deals[id] > 0) { rd += 0.5; parts.push([partnerAction(id).icon + " " + partnerAction(id).name, 0.5]); }
     });
@@ -141,6 +180,11 @@ function tickPartners(G) {
     if (p.retaliation > 0) { rd -= 0.5; parts.push(["↩️ their tariffs", -0.5]); }
     p.rel = clamp(p.rel + rd * D, -100, 100);
     p.parts = parts;
+    // regional politics: stance drifts home, sentiment follows the relation (US shares join in step 5)
+    partnerRegions(pid).forEach(function (s) {
+      s.ideo = clamp(s.ideo + (s.ideo0 - s.ideo) * 0.01 * D, -95, 95);
+      s.sent = clamp(s.sent + (p.rel * 0.5 - s.sent) * 0.04 * D, -90, 90);
+    });
   });
 }
 
@@ -162,5 +206,6 @@ function registerPartners(clock) {
   clock.onMonth("partners", monthlyPartners);
 }
 
-Object.assign(window, { partnerAction, partnerIds, partnerData, partnerValueMatches, ensurePartners, partnerBaseline,
+Object.assign(window, { makePartnerRegion, resetPartnerRegion, partnerRegions, resetPartnerRegions, isPartnerRegion,
+  partnerIdeo, partnerGap, partnerAction, partnerIds, partnerData, partnerValueMatches, ensurePartners, partnerBaseline,
   partnerActive, partnerFx, partnerLeanEffect, canPartnerAction, doPartnerAction, tickPartners, monthlyPartners, registerPartners });

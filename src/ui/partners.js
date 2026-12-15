@@ -1,9 +1,9 @@
-// Partner screens: China and Germany inside the Diplo sheet (country row at the top: 🇲🇽 · 🇨🇳 · 🇩🇪).
+// Partner screens: China and Germany panels in the Diplo sheet (country row 🇲🇽 · 🇨🇳 · 🇩🇪) and the region sheet
+// opened from their maps on the Map tab (switcher 🇺🇸🇲🇽 · 🇨🇳 · 🇩🇪 in src/ui/hud.js).
 // Mexico keeps its own panel (src/ui/diplomacy.js). Classic-script style like the other screens: builds
 // HTML from the game globals and publishes its functions on window. Rules live in src/systems/partners.js.
 
 window.diploCountry = "MX";     // which country the Diplo sheet shows: "MX" or a partner id ("cn", "de")
-window.partnerRegionSel = null; // selected region abbreviation on the partner tile map
 
 function diploTabsHTML() {
   var tabs = [["MX", MX_DATA.flag + " " + MX_DATA.name]].concat(partnerIds().map(function (pid) {
@@ -18,7 +18,7 @@ function diploTabsHTML() {
 function wireDiploTabs() {
   Array.prototype.forEach.call(document.querySelectorAll("[data-diplotab]"), function (b) {
     b.onclick = function () {
-      diploCountry = b.getAttribute("data-diplotab"); partnerRegionSel = null;
+      diploCountry = b.getAttribute("data-diplotab");
       document.getElementById("sheetBody").scrollTop = 0; openDiplomacy();
     };
   });
@@ -28,30 +28,38 @@ function partnerFace(r) { return r >= 50 ? "😍" : r >= 25 ? "😊" : r >= 0 ? 
 
 var GOV_LABEL = { presidential: "🏛️ presidential", parliamentary: "🏛️ parliamentary", "one-party": "🏛️ one-party" };
 
-// Tile colour: development, light (low) to teal (high). Ideology stays violet/orange elsewhere.
-function partnerTileBg(r) {
-  var t = clamp((r.dev - 45) / 52, 0, 1);
-  return "background:linear-gradient(180deg,hsl(" + (205 - t * 35) + "," + (35 + t * 30) + "%," + (34 + t * 8) + "%),hsl(" +
-    (205 - t * 35) + "," + (35 + t * 30) + "%," + (26 + t * 6) + "%))";
+// Map tab: partner tile maps sit in a grid a little wider than the country, centred.
+function partnerMapSize(pid) {
+  var cols = 1; partnerRegions(pid).forEach(function (r) { cols = Math.max(cols, r.x + 1); });
+  return cols;
+}
+function partnerMapCols(pid) { return Math.max(8, partnerMapSize(pid) + 2); }
+function partnerMapOffset(pid) { return Math.floor((partnerMapCols(pid) - partnerMapSize(pid)) / 2); }
+
+function stanceLabel(s) {
+  if (s.pid === "de") return s.ideo > 20 ? "🟠 right-leaning" : s.ideo < -15 ? "🟣 left-leaning" : "⚪ centre";
+  return s.ideo > 20 ? "🟠 market-led" : s.ideo < -20 ? "🟣 state-led" : "⚪ mixed";
 }
 
-function partnerMapHTML(pid) {
-  var d = partnerData(pid), cols = 1, rows = 1;
-  d.regions.forEach(function (r) { cols = Math.max(cols, r.x + 1); rows = Math.max(rows, r.y + 1); });
-  var h = '<div class="tilegrid" style="grid-template-columns:repeat(' + cols + ',1fr);max-width:' + Math.min(100, cols * 13) +
-    '%;margin:0 auto" aria-label="' + d.name + ' tile map">' + d.regions.map(function (r) {
-      var cls = "tile" + (r.a.length >= 3 ? " long" : "") + (partnerRegionSel === r.a ? " selected" : "");
-      return '<button class="' + cls + '" data-pregion="' + r.a + '" style="grid-column:' + (r.x + 1) + ';grid-row:' + (r.y + 1) + ';' +
-        partnerTileBg(r) + '" aria-label="' + r.n + ' (' + r.kind + ')" title="' + r.n + ' (' + r.kind + ')">' +
-        (r.sar ? '<span class="flag">SAR</span>' : "") + '<b>' + r.a + '</b><span>' + (r.pop >= 10 ? Math.round(r.pop) : r.pop.toFixed(1)) + 'm</span></button>';
-    }).join("") + '</div>';
-  var r = d.regions.filter(function (x) { return x.a === partnerRegionSel; })[0];
-  if (r) {
-    h += '<div class="card" style="margin-top:10px"><h3>' + r.n + ' <span class="sm mut">' + r.kind +
-      (r.currency ? " · " + r.currency : "") + '</span></h3><div class="why">🏛️ ' + r.cap + ' · 👥 ' + r.pop + 'm · 💵 ~$' + r.out +
-      'bn/mo · 🏗️ dev ' + r.dev + ' · 👷 ' + r.unemp + '%<br>🏭 ' + r.ind + '<br>⛏️ ' + r.res + '<br>🗺️ ' + r.geo + '</div></div>';
-  } else h += '<p class="sm mut" style="text-align:center">Tap a ' + d.regionLabel + ' · colour = development · number = 👥 millions</p>';
-  return h;
+// Region sheet for a Chinese or German region (Mexico's is openState in src/ui/state.js).
+function openPartnerRegion(s) {
+  selected = s;
+  var d = partnerData(s.pid), p = ensurePartners()[s.pid];
+  var h = '<div class="kv">' +
+    '<div><small>🏛️</small>' + s.kind + (s.currency ? " · " + s.currency : "") + '</div>' +
+    '<div><small>🏙️</small>' + s.cap + '</div><div><small>👥 ≈</small>' + s.pop.toFixed(1) + 'M</div>' +
+    '<div><small>🧭</small>' + stanceLabel(s) + ' (' + sgn(Math.round(s.ideo)) + ')</div>' +
+    '<div><small>🏭</small>' + fmt(s.out) + '/mo · dev ' + Math.round(s.dev) + '</div>' +
+    '<div><small>🛠️</small>' + s.ind + '</div><div><small>⛏️</small>' + s.res + '</div>' +
+    '<div><small>🗺️</small>' + s.geo + '</div>' +
+    '<div><small>💼</small>jobless ' + s.unemp.toFixed(1) + '%</div>' +
+    '<div><small>🇺🇸 OWN</small><b class="gold">' + s.share.toFixed(1) + '%</b> · 🏢 ' + s.sharePriv.toFixed(1) + '% · 🏛️ ' +
+      s.shareGov.toFixed(1) + '% · ' + (s.sent >= 0 ? "😊 " : "😟 ") + Math.round(s.sent) + '</div></div>';
+  h += '<h3 style="margin:14px 0 2px">🧭</h3>' + spectrumHTML([["📍", s.ideo], ["🇺🇸", G.usIdeo], [d.flag, partnerIdeo(s.pid)]]) +
+    '<div class="sm mut">📍 here · 🇺🇸 ' + sgn(G.usIdeo) + ' · ' + d.flag + ' avg ' + Math.round(partnerIdeo(s.pid)) +
+    (s.pid === "cn" ? ' · 🟣 state-led … 🟠 market-led' : ' · 🟣 left … 🟠 right') + '</div>' +
+    '<p class="sm mut">😊 follows 🤝 ' + Math.round(p.rel) + ' with ' + d.flag + '. Game approximations.</p>';
+  openSheet(d.flag + " " + s.n, h, "pregion");
 }
 
 function openPartner(pid) {
@@ -91,17 +99,17 @@ function openPartner(pid) {
   for (var k in p.deals) if (p.deals[k] > 0) active.push(partnerAction(k).icon + " " + partnerAction(k).name + " " + durStr(p.deals[k]));
   if (p.retaliation > 0) active.push("↩️ their tariffs " + durStr(p.retaliation));
   if (active.length) h += '<p class="sm mut">⏳ ' + active.join(" · ") + '</p>';
-  // regions
-  h += '<div class="sect">🗺️ ' + d.regions.length + ' ' + (pid === "de" ? "Länder" : "regions") + '</div>' + partnerMapHTML(pid);
-  if (pid === "cn") h += '<p class="sm mut">22 provinces · 5 autonomous regions · 4 municipalities · 2 SARs (Hong Kong, Macau).</p>';
+  // regions live on the Map tab
+  h += '<div class="btnrow" style="margin-top:12px"><button id="partnerMapBtn" class="primary">🗺️ ' + d.regions.length + ' ' +
+    (pid === "de" ? "Länder" : "regions") + ' on the map</button></div>';
   openSheet("🤝 Diplomacy " + d.flag, h, "diplo");
   wireDiploTabs();
   Array.prototype.forEach.call(document.querySelectorAll("[data-partner]"), function (b) {
     b.onclick = function () { if (doPartnerAction(pid, b.getAttribute("data-partner"))) { renderAll(); openDiplomacy(); } };
   });
-  Array.prototype.forEach.call(document.querySelectorAll("[data-pregion]"), function (b) {
-    b.onclick = function () { var a = b.getAttribute("data-pregion"); partnerRegionSel = partnerRegionSel === a ? null : a; openDiplomacy(); };
-  });
+  var mb = document.getElementById("partnerMapBtn");
+  if (mb) mb.onclick = function () { mapView = pid; selected = null; closeSheet(); renderMap(); };
 }
 
-Object.assign(window, { diploTabsHTML, wireDiploTabs, partnerFace, partnerTileBg, partnerMapHTML, openPartner });
+Object.assign(window, { diploTabsHTML, wireDiploTabs, partnerFace, partnerMapSize, partnerMapCols, partnerMapOffset, stanceLabel,
+  openPartnerRegion, openPartner });
