@@ -4,23 +4,32 @@ Notes for AI tools (or humans) editing this game.
 
 ## Structure
 
-- `index.html` — page shell: markup only, plus one stylesheet and one module script tag.
-- `styles/game.css` — all game styles.
-- `src/main.js` — boot module: builds `window.Engine`, loads and checks country data into `window.GameData`, imports `src/systems/` and `src/ui/`, then loads `src/game-core.js`.
-- `src/engine/` — ES modules with no DOM access: `rng.js` (seeded mulberry32 + `?seed=`), `save.js` (save format, `SAVE_VERSION`, `UPGRADES`), `events.js` (bus; `day` and `month` events), `clock.js` (daily/monthly system pipeline, called at the end of `tickDay()` via `Engine.clock.endOfDay(G)`).
-- `data/countries/us.js`, `data/countries/mx.js` — country data (government, legislature, money, and every state: tile position, population, ideology, industries, EV, lean, sensitivities…) as plain objects; edit numbers here, not in the script. `data/schema.js` (`validateCountry`) checks them at start-up (a broken file shows a red error page instead of the game) and in the tests. New countries follow the same shape.
-- `src/gov/` — government types (restructure step 10). `createGovernment(country)` turns a country's `government` data into rules: election cycle, number of must-win elections, game length, votes needed (`Engine.gov`; the core exposes them as `TOTAL_DAYS`, `ELECTION_EVERY`, `WIN_EV`, `TOTAL_EV`). Only `presidential` is playable; `parliamentary` and `one-party` throw "not implemented yet" until the Germany/China prototypes. The player's country is `HOME` ("US") and the neighbour `FOREIGN` ("MX"); rules compare `s.country` against these, never against a literal country code. Screen tab keys (`dossierCountry`, `investTab`, `valuesCountry`) still use "US"/"MX".
-- `data/world/world.js` + `src/sim/tiers.js` — simulation tiers (restructure step 11). Playable countries (`data/countries/`) get full regional detail every day; `majors` (10 countries) keep one national total updated monthly; `blocs` (6 regions) update every 3 months. Runs as the `world` monthly system on `Engine.clock`, stores its state in `G.world` (saved; `SAVE_VERSION` 2 upgrades version 1 saves), and uses no random numbers so it never changes the seeded game. Not shown on screen yet.
-- `src/systems/` — game rules moved out of the legacy script (restructure step 8), one file per system. They are imported by `src/main.js` before the game core loads, keep classic-script style (they read and write `G`, `US`, `MX` and other globals by name) and publish their functions and tables on `window`, so callers did not change. `tickDay()` still calls them in the original order.
-- `src/ui/` — screens (restructure step 9): `hud.js` (HUD, tile map, dock, shared widgets), `sheet.js` (call-out sheets, event pop-ups), one file per screen (`budget`, `economy`, `politics`, `invest`, `diplomacy`, `dossier`, `values`, `state`, `menu`, `start`). Same classic-script style as `src/systems/`: they read state and build HTML; game rules belong in `src/systems/`.
-- `src/game-core.js` — what is left of the original script: shared state (`G`, `US`, `MX`, UI mode vars), the US/Mexico data adapter, `freshGame()`, the daily turn (`tickDay()`, `monthEnd()`, `maybeEvent()`), save/load wiring, speed and start-up, and `window.__game` for tests. A classic (non-module) script whose `var` globals are shared with every system and screen; it reaches the engine through `window.Engine`.
-- No build step: GitHub Pages serves these files as they are. No external assets, fonts, CDNs, or network calls; everything stays inside this repository. Every `?v=N` in `index.html` and `src/` (including inside `import` paths) is the same number; bump all of them in any PR that changes a CSS or JS file, so phones do not mix cached old and new files. A check in `tests/run.mjs` enforces that they match.
-- **This replaces the old "one self-contained file" rule** (restructure steps 5–6). The game runs from GitHub Pages; because it uses ES modules, a downloaded copy needs a local web server (opening `index.html` from disk does not work). `legacy/index.html` is the last single-file version and still opens from disk.
-- `README.md` — player-facing description and how to play. Keep it about the game only.
-- `GRAPHICS.md` — visual style notes.
-- `.nojekyll` — empty marker file; leave it in place.
-- `tests/` — automatic game checks. `checks.js` holds the checks; `run.mjs` runs them in headless Chromium on every pull request (`.github/workflows/test.yml`); `index.html` runs the same checks in any browser (open `/tests/` on the Pages site); `golden/seed1.json` is the recorded "golden run" (seed 1, Democrat/balanced, scripted choices, key numbers every 180 days) and `golden/actions1.json` a recorded run that uses most player actions (invest, divest, diplomacy, reform, spies, invasion, campaigning…). Further checks cover every election path and an impeachment vote. Restructure steps must keep it identical. A change that is meant to alter balance re-records it with `UPDATE_GOLDEN=1 node tests/run.mjs` and says so in the PR.
-- `legacy/index.html` — frozen copy of the single-file game from before the modular restructure, kept playable as a fallback. Never edit it; changes go to the main game.
+The game is a no-build set of files served as-is by GitHub Pages. See `ARCHITECTURE.md` for the boot order, the file map and how to add a system, screen or country.
+
+**Rules for every change**
+
+- No build step, no external assets, fonts, CDNs or network calls; everything stays inside this repository.
+- Every `?v=N` in `index.html` and `src/` (including inside `import` paths) is the same number. Bump all of them in any PR that changes a CSS or JS file, so phones do not mix cached old and new files. `tests/run.mjs` enforces that they match.
+- **This replaces the old "one self-contained file" rule** (restructure steps 5–6). Because the game uses ES modules, a downloaded copy needs a local web server; opening `index.html` from disk does not work. `legacy/index.html` is the last single-file version and still opens from disk.
+- Game rules go in `src/systems/`, screens in `src/ui/`, numbers about countries in `data/`. Do not put rules in screens or numbers in scripts.
+- Randomness goes through the seeded `rnd()`, never `Math.random()`.
+- Rules compare `s.country` against `HOME` ("US") and `FOREIGN` ("MX"), never against a literal country code. Screen tab keys (`dossierCountry`, `investTab`, `valuesCountry`) still use "US"/"MX".
+
+**Files**
+
+- `index.html` — page shell: markup, one stylesheet, one module script.
+- `styles/game.css` — all styles.
+- `src/main.js` — boot module (builds `window.Engine` and `window.GameData`, imports systems and screens, then loads `src/game-core.js`).
+- `src/engine/` — DOM-free modules: `rng.js` (seeded mulberry32, `?seed=`), `save.js` (`SAVE_VERSION`, `UPGRADES`), `events.js` (bus), `clock.js` (daily/monthly pipeline, run via `Engine.clock.endOfDay(G)` at the end of `tickDay()`).
+- `data/countries/us.js`, `mx.js` — playable countries (government, legislature, money, every region). `data/schema.js` (`validateCountry`) checks them at start-up (a broken file shows a red error page) and in the tests.
+- `src/gov/` — government types. `createGovernment(country)` turns `government` data into rules (`Engine.gov`; the core exposes `TOTAL_DAYS`, `ELECTION_EVERY`, `WIN_EV`, `TOTAL_EV`). Only `presidential` is playable; `parliamentary` and `one-party` throw "not implemented yet".
+- `data/world/world.js` + `src/sim/tiers.js` — simulation tiers: playable countries daily, 10 `majors` monthly, 6 `blocs` every 3 months. State in `G.world`; no random numbers; not shown on screen yet.
+- `src/systems/` — game rules, one file per system, classic-script style (read/write `G`, `US`, `MX` by name; publish functions on `window`). `tickDay()` calls them in the original order.
+- `src/ui/` — HUD/map (`hud.js`), call-out sheets (`sheet.js`) and one file per screen. Same classic-script style; they read state and build HTML.
+- `src/game-core.js` — shared state (`G`, `US`, `MX`, UI vars), the data adapter, `freshGame()`, the daily turn (`tickDay()`, `monthEnd()`, `maybeEvent()`), save/load wiring, speed, start-up, `window.__game` for tests.
+- `tests/` — `checks.js` (the checks), `run.mjs` (headless Chromium, run on every PR by `.github/workflows/test.yml`), `index.html` (same checks in any browser at `/tests/`), `golden/*.json` (recorded runs: `seed1` passive Democrat game, `actions1` a run using most player actions). Moves and refactors must keep the golden runs identical; a deliberate balance change re-records them with `UPDATE_GOLDEN=1 node tests/run.mjs` and says so in the PR.
+- `legacy/index.html` — frozen pre-restructure single file. Never edit it.
+- `README.md` (player-facing only), `GRAPHICS.md` (visual style), `.nojekyll` (leave in place).
 
 ## Game model (do not break these interactions)
 
@@ -57,7 +66,7 @@ Balance checks verified by simulation: full 10-year 5-election win; election los
 - Symbol-first, low-wordiness labels (icons + numbers + arrows); full wording in `title`/`aria-label`. Help contains the symbol legend. Prominent gold +Day button.
 - Green up/good, red down/bad; party colours red/blue paired with labels/rings so colour is never the only signal.
 - Phone portrait + landscape and desktop from one layout: `visualViewport`/`dvh`/`svh`/`vh` sizing, safe-area insets, fluid down to 320px, touch targets ≥44px, no horizontal overflow, no clipped sheets.
-- Pause / +Day / speeds (top speed must make 10 years playable). Restart from Help. 💾 One save slot in localStorage (`countrysim.save`): autosave at each month end when no event is pending, manual save in Help, "Continue" on the start screen, cleared on game over. Saves carry `saveVersion`; when the saved shape changes, bump `SAVE_VERSION` and add an upgrade to `SAVE_UPGRADES` so older saves still load. Randomness goes through the seeded `rnd()` (never `Math.random()`); `?seed=N` replays a game.
+- Pause / +Day / speeds (top speed must make 10 years playable). Restart from Help. 💾 One save slot in localStorage (`countrysim.save`): autosave at each month end when no event is pending, manual save in Help, "Continue" on the start screen, cleared on game over. Saves carry `saveVersion`; when the saved shape changes, bump `SAVE_VERSION` and add an upgrade to `UPGRADES` in `src/engine/save.js` so older saves still load. Randomness goes through the seeded `rnd()` (never `Math.random()`); `?seed=N` replays a game.
 
 ## Editing guidance
 
