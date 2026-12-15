@@ -112,10 +112,10 @@ function renderHUD(){
    '<button data-speed="2" class="'+(speed===2?"sel":"")+'" title="Faster">▶▶</button>'+
    '<button data-speed="3" class="'+(speed===3?"sel":"")+'" title="Fastest">⏩</button></span>';
   var hw=document.getElementById("hudWar");if(hw)hw.onclick=function(){openWar();};
-  document.getElementById("btnDay").onclick=function(){setSpeed(0);tickDay();};
+  document.getElementById("btnDay").onclick=function(){setSpeed(0);if(reshowEvent())return;tickDay();};
   document.getElementById("btnPause").onclick=function(){setSpeed(0);};
   Array.prototype.forEach.call(document.querySelectorAll("[data-speed]"),function(b){
-    b.onclick=function(){setSpeed(+b.getAttribute("data-speed"));};});
+    b.onclick=function(){setSpeed(+b.getAttribute("data-speed"));reshowEvent();};});
 }
 
 function renderMap(){
