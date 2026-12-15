@@ -15,16 +15,16 @@ function electionMapHTML(path){
   }).join("");
   var total=proj.candEV+proj.oppEV+proj.tossEV;
   var bar='<div class="meter" style="height:20px" aria-label="Projected electoral votes">'+
-    '<i style="width:'+(proj.candEV/538*100)+'%;background:'+PARTIES[proj.info.party].color+'"></i>'+
-    '<span class="zone" style="left:'+((proj.candEV+proj.tossEV)/538*100)+'%;right:0;background:'+
+    '<i style="width:'+(proj.candEV/TOTAL_EV*100)+'%;background:'+PARTIES[proj.info.party].color+'"></i>'+
+    '<span class="zone" style="left:'+((proj.candEV+proj.tossEV)/TOTAL_EV*100)+'%;right:0;background:'+
     PARTIES[otherParty(proj.info.party)].color+'55;border-left:1px dashed #fff"></span></div>';
   return '<div class="tilegrid" aria-label="US election map, electoral votes by state">'+tiles+'</div>'+
-    '<div class="legend">🔵/🔴 proj. · pale=close, deep=safe · 🟨 swing ≤5 · EV (538, 270 wins)<br>'+
+    '<div class="legend">🔵/🔴 proj. · pale=close, deep=safe · 🟨 swing ≤5 · EV ('+TOTAL_EV+', '+WIN_EV+' wins)<br>'+
     'Safe &gt;10 · Likely 5–10 · Lean 2–5 · Toss-up &lt;2</div>'+bar+
     '<p class="sm" style="line-height:1.7">'+PARTIES[proj.info.party].icon+' <b>'+proj.info.candidateName+'</b> <b>'+
     proj.candEV+' EV</b> · '+PARTIES[otherParty(proj.info.party)].icon+' opp. <b>'+proj.oppEV+
-    ' EV</b> · toss-up <b>'+proj.tossEV+' EV</b> · 270: '+(proj.candEV>=270?'<b class="up">✓ lean+ states</b>':
-      'need <b>'+(270-proj.candEV)+'</b>/'+proj.tossEV+' toss-up')+
+    ' EV</b> · toss-up <b>'+proj.tossEV+' EV</b> · '+WIN_EV+': '+(proj.candEV>=WIN_EV?'<b class="up">✓ lean+ states</b>':
+      'need <b>'+(WIN_EV-proj.candEV)+'</b>/'+proj.tossEV+' toss-up')+
     (proj.tipping?'<br>🎯 Tipping: <b>'+proj.tipping.st.n+'</b> ('+proj.tipping.st.ev+' EV, '+
       proj.tipping.cls+' '+proj.tipping.candMargin.toFixed(1)+')':"")+'</p>';
 }
@@ -114,7 +114,7 @@ function openPolitics(){
       return p[0]+' <b class="'+(p[1]>=0?"up":"down")+'">'+sgn(p[1],1)+'</b>';}).join("<br>")+'</div></div>';
   h+='<div class="sect">🗺️ Map 50+DC</div>'+electionMapHTML(chosen)+
     '<div class="legend">🗺️ Main map: 🔵 Dem / 🔴 Rep · pale=close, deep=safe · '+
-    'EV (538, 270 wins) · 🟨 swing ≤5 · 🇲🇽 dashed = 🚧 border · ⚔ occupied · '+
+    'EV ('+TOTAL_EV+', '+WIN_EV+' wins) · 🟨 swing ≤5 · 🇲🇽 dashed = 🚧 border · ⚔ occupied · '+
     '🇲🇽 🟣/🟠 ideology</div>';
   var swing=swingStates(chosen).slice();
   if(swingSort==="ev")swing.sort(function(a,b){return b.st.ev-a.st.ev;});

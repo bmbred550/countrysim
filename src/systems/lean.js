@@ -51,7 +51,7 @@ function pollFor(path){
   share=clamp(share,4,96);
   var ev=evProjection(path);
   return{share:share,ev:ev,
-    winChance:Math.round(clamp(50+(share-50)*3.6+(ev.candEV+ev.tossEV/2-270)*0.32,2,98)),
+    winChance:Math.round(clamp(50+(share-50)*3.6+(ev.candEV+ev.tossEV/2-WIN_EV)*0.32,2,98)),
     parts:parts,info:info};
 }
 
@@ -170,7 +170,7 @@ function evProjection(path){
   var won=rows.filter(function(r){return r.candMargin>=2;})
     .sort(function(a,b){return a.candMargin-b.candMargin;});
   var cum=0,tip=null;
-  for(var i=0;i<won.length;i++){cum+=won[i].st.ev;if(cum>=270){tip=won[i];break;}}
+  for(var i=0;i<won.length;i++){cum+=won[i].st.ev;if(cum>=WIN_EV){tip=won[i];break;}}
   var out={candEV:candEV,oppEV:oppEV,tossEV:tossEV,rows:rows,tipping:tip,info:info};
   _evCache.byPath[path]=out;return out;
 }

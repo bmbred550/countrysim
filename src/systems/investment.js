@@ -113,7 +113,7 @@ function priceParts(s){
 /* Preview one investment: channel 🏢priv/🏛️gov × (gov) funding source
    budget/reserve/debt. Returns costs, gain, effects, ok/reason per source. */
 function investPreview(s,channel,amt,source){
-  var isMX=s.country==="MX",pp=isMX?priceParts(s):null;
+  var isMX=s.country===FOREIGN,pp=isMX?priceParts(s):null;
   var eff=channel==="priv"?privEff():(isMX?1:0.95);
   var gain,divMo=0;
   if(isMX){gain=Math.min(amt*eff/pp.per1,Math.max(0,80-s.share));divMo=gain/100*s.out*0.10*s.ret;}
@@ -161,7 +161,7 @@ function payGovSource(amt,source){
 
 function invest(s,amt,channel,source){
   channel=channel||"gov";
-  if(s.country==="US")return investLocal(s,amt,channel,source);
+  if(s.country===HOME)return investLocal(s,amt,channel,source);
   var pv=investPreview(s,channel,amt,source);
   if(!pv.ok){toast(pv.reason);return false;}
   var gain=pv.gain,paid="";

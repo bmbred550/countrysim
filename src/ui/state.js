@@ -5,7 +5,7 @@
 
 /* ===== investment channel UI (🏢 private vs 🏛️ government, preview first) ===== */
 function channelCardsHTML(s){
-  var isMX=s.country==="MX",tiers=isMX?[1,5,10,25]:[5,10,25];
+  var isMX=s.country===FOREIGN,tiers=isMX?[1,5,10,25]:[5,10,25];
   function btns(channel){
     return '<div class="amt">'+tiers.map(function(a){
       var pv=investPreview(s,channel,a);
@@ -36,7 +36,7 @@ function channelCardsHTML(s){
 function investPreviewHTML(s){
   if(!pendingInvest||pendingInvest.a!==s.a||pendingInvest.country!==s.country)return"";
   var pv=investPreview(s,pendingInvest.channel,pendingInvest.amt,pendingInvest.source);
-  var isMX=s.country==="MX",priv=pv.channel==="priv";
+  var isMX=s.country===FOREIGN,priv=pv.channel==="priv";
   var h='<div class="card goldcard" style="margin-top:10px"><h3>'+(priv?"🏢":"🏛️")+
     ' '+fmt(pv.amt,1)+' → '+(isMX?"🇲🇽 ":"🇺🇸 ")+s.n+'</h3><div class="why">';
   if(priv)h+='Cost: <b>◆'+pv.costInf+' + '+fmt(pv.amt,1)+' 🏢 cap</b> ('+
@@ -82,7 +82,7 @@ function investPreviewHTML(s){
 function openState(s){
   selected=s;
   if(pendingInvest&&(pendingInvest.a!==s.a||pendingInvest.country!==s.country))pendingInvest=null;
-  var isMX=s.country==="MX",pp=isMX?priceParts(s):null;
+  var isMX=s.country===FOREIGN,pp=isMX?priceParts(s):null;
   var lean=isMX?(s.ideo>25?"🟠 market":s.ideo<-25?"🟣 statist":"⚪ centre")
     :(s.winner==="R"?"🔴 Rep 2024":"🔵 Dem 2024")+(s.swing?" · 🟨 swing":"");
   var h='<div class="kv">'+

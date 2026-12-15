@@ -23,7 +23,7 @@ function projRow(s){
 
 function tileStyle(s){
   if(mapMode==="political"){
-    if(s.country==="US"){var r=projRow(s);return r&&r.demMargin<0?"red":"blue";}
+    if(s.country===HOME){var r=projRow(s);return r&&r.demMargin<0?"red":"blue";}
     return s.ideo>=0?"ideoR":"ideoL";
   }
   return"";
@@ -31,7 +31,7 @@ function tileStyle(s){
 
 function tileBg(s){
   if(mapMode==="political"){
-    if(s.country!=="US")return"";
+    if(s.country!==HOME)return"";
     var r=projRow(s),m=r?r.demMargin:s.lean0,a=Math.min(Math.abs(m),30);
     var hue=m>=0?212:4,light=72-a*1.15,sat=45+a*1.1;
     return "background:linear-gradient(180deg,hsl("+hue+","+sat+"%,"+(light+7)+"%),hsl("+hue+","+sat+"%,"+light+"%));color:"+(a<7?"#16233c":"#fff");
@@ -39,29 +39,29 @@ function tileBg(s){
   if(mapMode==="ideo"){var a=Math.abs(s.ideo),hue=s.ideo<0?272:30,dk=s.ideo<0?0:6;
     return "background:linear-gradient(180deg,hsl("+hue+","+Math.round(42+a*0.45)+"%,"+
       Math.round(56-a*0.24-dk)+"%),hsl("+hue+","+Math.round(52+a*0.45)+"%,"+Math.round(42-a*0.2-dk)+"%))";}
-  if(mapMode==="share"){var v=s.country==="MX"?(s.occ?100:s.share):Math.min(100,((s.invPriv||0)+(s.invGov||0))*2);
+  if(mapMode==="share"){var v=s.country===FOREIGN?(s.occ?100:s.share):Math.min(100,((s.invPriv||0)+(s.invGov||0))*2);
     return "background:linear-gradient(180deg,hsl(45,85%,"+Math.round(62-clamp(v,0,100)*0.3)+
       "%),hsl(38,80%,"+Math.round(46-clamp(v,0,100)*0.24)+"%));color:"+(v>55?"#2c1e04":"#fff");}
   if(mapMode==="econ")return "background:linear-gradient(180deg,hsl(140,50%,"+Math.round(58-s.dev*0.26)+
     "%),hsl(150,55%,"+Math.round(42-s.dev*0.2)+"%))";
-  var st=s.country==="MX"?(s.occ?-s.occ.unrest:s.sent):G.approval-50;
+  var st=s.country===FOREIGN?(s.occ?-s.occ.unrest:s.sent):G.approval-50;
   return "background:linear-gradient(180deg,hsl("+Math.round(clamp((st+60)/1.6,0,130))+",55%,52%),hsl("+
     Math.round(clamp((st+60)/1.6,0,130))+",60%,38%))";
 }
 
 function tileVal(s){
-  if(mapMode==="political")return s.country==="US"?s.ev+" EV":"";
+  if(mapMode==="political")return s.country===HOME?s.ev+" EV":"";
   if(mapMode==="ideo")return Math.round(s.ideo);
-  if(mapMode==="share")return s.country==="MX"?(s.occ?(s.occ.integrated?"🇺🇸✓":"⚔100%"):s.share.toFixed(0)+"%"):
+  if(mapMode==="share")return s.country===FOREIGN?(s.occ?(s.occ.integrated?"🇺🇸✓":"⚔100%"):s.share.toFixed(0)+"%"):
     (((s.invPriv||0)+(s.invGov||0))>0.5?fmt((s.invPriv||0)+(s.invGov||0)):"");
   if(mapMode==="econ")return Math.round(s.dev);
-  return s.country==="MX"?(s.occ?"🔥"+Math.round(s.occ.unrest):Math.round(s.sent)):Math.round(G.approval)+"%";
+  return s.country===FOREIGN?(s.occ?"🔥"+Math.round(s.occ.unrest):Math.round(s.sent)):Math.round(G.approval)+"%";
 }
 
 function tileHTML(s){
   var cls="tile "+tileStyle(s)+(s.a.length>=4?" long":"")+
-    (s.country==="US"&&mapMode==="political"&&projRow(s)&&projRow(s).swing?" swing":"")+
-    (s.country==="MX"&&s.border?" bordertile":"")+
+    (s.country===HOME&&mapMode==="political"&&projRow(s)&&projRow(s).swing?" swing":"")+
+    (s.country===FOREIGN&&s.border?" bordertile":"")+
     (s.occ?(s.occ.integrated?" integrated":" occupied"):"")+
     (selected===s?" selected":"");
   var flag=s.occ?(s.occ.unrest>=65&&!s.occ.integrated?"🔥":"⚔")
@@ -131,7 +131,7 @@ function renderMap(){
     b.onclick=function(){mapMode=b.getAttribute("data-mode");renderMap();};});
   Array.prototype.forEach.call(document.querySelectorAll("[data-tile]"),function(b){
     b.onclick=function(){var p=b.getAttribute("data-tile").split(":");
-      var s=(p[0]==="MX"?MX:US).filter(function(x){return x.a===p[1];})[0];
+      var s=(p[0]===FOREIGN?MX:US).filter(function(x){return x.a===p[1];})[0];
       selected=s;renderMap();openState(s);};});
 }
 

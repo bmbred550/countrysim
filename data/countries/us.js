@@ -9,7 +9,7 @@ export default {
   name: "United States",
   flag: "🇺🇸",
   playable: true,
-  government: { type: "presidential", structure: "federal", leader: { selection: "electoral-college", electionEveryYears: 2, winTarget: 270 } },
+  government: { type: "presidential", structure: "federal", leader: { selection: "electoral-college", electionEveryYears: 2, electionsToWin: 5, winTarget: 270 } },
   legislature: { chambers: ["House", "Senate"] },
   monetary: { currency: "USD", sovereign: true, centralBank: "Fed", independent: true },
   regionLabel: "state",
