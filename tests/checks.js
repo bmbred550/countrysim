@@ -93,6 +93,18 @@
       assert(days === 60 && months === 2, "Expected 60 day and 2 month events, got " + days + " and " + months);
       return "save v" + E.save.SAVE_VERSION + " · systems " + JSON.stringify(E.clock.systems());
     } },
+    { name: "Country data passes the schema, and the schema catches mistakes", run: function (w) {
+      var D = w.GameData;
+      assert(D && D.countries && D.validateCountry, "window.GameData is missing");
+      assert(D.problems.length === 0, D.problems.slice(0, 5).join(" | "));
+      var bad = JSON.parse(JSON.stringify(D.countries.us));
+      bad.regions[1].x = bad.regions[0].x; bad.regions[1].y = bad.regions[0].y;
+      bad.regions[2].ev = 0; bad.regions[3].sens = { nonsense: 2 }; bad.government.type = "monarchy";
+      var found = D.validateCountry(bad);
+      assert(found.length >= 4, "Schema missed planted mistakes: " + found.join(" | "));
+      var ids = Object.keys(D.countries).map(function (k) { return D.countries[k].id + ":" + D.countries[k].regions.length; });
+      return ids.join(" · ") + " · planted mistakes caught: " + found.length;
+    } },
     { name: "Same seed gives the same game", run: function (w) {
       start(w, "R", "market"); play(w, 400); var a = snapshot(w);
       start(w, "R", "market"); play(w, 400); var b = snapshot(w);
