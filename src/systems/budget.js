@@ -100,7 +100,7 @@ function warnSectors(){return BUDGET_CATS.filter(function(c){var st=sectorStatus
 
 function effShare(id){var c=catById(id),m=sectorEff(c).mult,pct=G.budget[id];
   var fill=Math.max(0,c.min-pct)*m*(sectorReserve(id)/100)*0.85; // 🛟 fills shortfall
-  return (pct*m+fill)*(1+lawFx().eff[id]);} // 🏛️ laws in force (×1 when none)
+  return (pct*m+fill)*(1+lawFx().eff[id]+(id==="education"?eduPolicyFx().eff:0));} // 🏛️ laws in force (×1 when none)
 
 function rootEff(id){var c=catById(id);
   var root=Math.sqrt(Math.max(0,effShare(id))/c.base)*strainMul();

@@ -652,6 +652,42 @@
       assert(!g.pending && G.day === day + 1, "The game did not move on after the vote");
       return "✕ blocked · card back on +Day · day moves after the vote";
     } },
+    { name: "Education policies and Mexico school aid", run: function (w) {
+      var g = start(w, "D", "balanced"), G = g.G;
+      play(w, 1);
+      var fx0 = w.eduPolicyFx();
+      assert(fx0.revenue === 0 && fx0.appr === 0 && fx0.flow === 0 && fx0.eff === 0 && fx0.mul.school === 1, "Policies change the game with none in force");
+      var pols = w.eduPolicies();
+      assert(pols.length === 6, "There should be 6 policies");
+      assert(pols.filter(function (p) { return p.lean === "D"; }).length === 2 && pols.filter(function (p) { return p.lean === "R"; }).length === 2, "Policies should be 2 D, 2 R, 2 neutral");
+      G.influence = 24;
+      var f0 = w.eduFunded("school");
+      assert(w.toggleEduPolicy("teachers") && G.influence === 20 && w.eduPolicyOn("teachers"), "Enacting Teacher pay did not apply or cost ◆4");
+      assert(w.eduFunded("school") > f0, "Teacher pay did not raise school funding effect");
+      assert(w.eduPolicyFx().revenue < 0, "Teacher pay has no cost");
+      var u0 = w.eduTarget("uni");
+      assert(w.toggleEduPolicy("stemvisas") && w.eduTarget("uni") > u0 + 3, "STEM visas did not boost universities at once");
+      assert(w.immigrationCalc().parts.some(function (p) { return /STEM/.test(p[0]); }), "STEM visas missing from the immigration breakdown");
+      assert(w.toggleEduPolicy("teachers") && !w.eduPolicyOn("teachers"), "Repeal failed");
+      assert(!w.canEduPolicy("teachers").ok, "Re-enacting right after repeal should wait 180 days");
+      G.influence = 0;
+      assert(!w.canEduPolicy("apprentice").ok, "Enacting without ◆ should be refused");
+      play(w, 200);
+      G.influence = 24;
+      assert(w.canEduPolicy("teachers").ok, "Cooldown did not end");
+      // school aid: cost, gradual migration cut, cooldown, bigger in the poor south
+      var chis = g.MX.filter(function (s) { return s.n === "Chiapas"; })[0], son = g.MX.filter(function (s) { return s.a === "SON"; })[0];
+      G.treasury = 100;
+      var mig0 = chis.mig, t0 = G.treasury, so0 = son.mig;
+      assert(w.schoolAid(chis) && G.treasury === t0 - 5, "School aid did not cost $5bn");
+      assert(!w.schoolAid(chis), "School aid ignored its cooldown");
+      assert(w.schoolAid(son), "School aid to Sonora refused");
+      assert(w.schoolAidTarget(chis) > w.schoolAidTarget(son), "The south should get a bigger effect");
+      assert(chis.mig === mig0, "School aid should not act at once");
+      play(w, 600);
+      assert(chis.mig < mig0 - 3 && son.mig < so0, "School aid did not lower migration pressure within a year (" + mig0 + " → " + chis.mig.toFixed(1) + ")");
+      return "6 policies · ◆ cost, repeal cooldown, effects · aid: Chiapas 🚧 " + mig0.toFixed(0) + "→" + chis.mig.toFixed(1);
+    } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);
       if (!golden) return { rows: rows, info: "no recorded golden run to compare" };

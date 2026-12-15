@@ -103,7 +103,7 @@ function freshGame(stance,party){ party=party||"D";rngSeed(nextSeed());
   resetPartnerRegions(); // 🇨🇳🇩🇪 regions back to their data values
   US.forEach(function(s){s.structLean=s.lean0;s.invPriv=0;s.invGov=0;
     s.dev=s.dev0;s.unemp=s.unemp0;s.out=s.out0;s.ideo=s.ideo0;});
-  MX.forEach(function(s){s.share=0;s.sharePriv=0;s.shareGov=0;s.sent=8;s.occ=null;s.extractCd=0;
+  MX.forEach(function(s){s.share=0;s.sharePriv=0;s.shareGov=0;s.sent=8;s.occ=null;s.extractCd=0;s.schoolAid=0;s.eduMig=0;s.aidCd=0;
     if(s.ideo0==null){s.ideo0=s.ideo;s.dev0=s.dev;s.unemp0=s.unemp;s.out0=s.out;s.mig0=s.mig;}
     s.ideo=s.ideo0;s.dev=s.dev0;s.unemp=s.unemp0;s.out=s.out0;s.mig=s.mig0;});
   var vUS={},vMX={},sUS={},sMX={};
@@ -254,7 +254,7 @@ function tickDay(){
   var be2=budgetEffects();
   var revenue=42+be2.revInfra+be2.revEnergy+be2.revEdu+usGovRet+usPrivTax
     +(usVal("trade")===1?1.2:0)+(usVal("econ")===0?0.8:-0.4)+(usVal("imm")===0?0.6:0)
-    +lawFx().revenue; // 🏛️ laws in force (0 when none)
+    +lawFx().revenue+eduPolicyFx().revenue; // 🏛️ laws, 🎓 education policies in force (0 when none)
   revenue*=1+clamp(((G.econ.growth+G.econ.infl)-4.5)*0.008,-0.05,0.07); // nominal 📈+🔥 → 💰
   var spend=40,interest=G.debt*0.0022*be2.interestMul*fedInterestMul(); // 💳 cost scales with 🏦
   var spyUpkeep=[0,0.4,0.9,1.6][G.spyLvl];
@@ -301,7 +301,7 @@ function tickDay(){
   G.relation=clamp(G.relation+rd*D,-100,100);G.lastRelParts=parts;
   tickEcon(); // 📈/🔥/🏦 daily (🚧 flow fresh above)
   // --- approval ---
-  var target=50+be2.apprSocial+be2.apprInfra+be2.apprEdu+be2.apprEnergy+be2.apprSecurity
+  var target=50+be2.apprSocial+be2.apprInfra+be2.apprEdu+be2.apprEnergy+be2.apprSecurity+eduPolicyFx().appr // 🎓 education policies (0 when none)
     -(G.immigration-85)*0.09*G.stance.immSens+(G.treasury<0?-9:0)
     -(G.debt>1050?5:0)+(div*30>1.5?2:0)+(usVal("econ")===1?2:0)+(usVal("secular")===1?1.5:0)
     +(usVal("media")===0?1:-1)+(usVal("fed")===1?1:0)

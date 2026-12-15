@@ -31,13 +31,14 @@ function eduRoot(id){return rootEff("education")*eduSplitMul(id);}
 // What today's funding will sustain, before the delay. Same formula as the old single target,
 // so the default split gives the old numbers.
 function eduFunded(id){
-  return clamp(28+effShare("education")*1.7*eduSplitMul(id),12,92);}
+  return clamp(28+effShare("education")*1.7*eduSplitMul(id)*(eduPolicyFx().mul[id]||1),12,92);}
 
 // Effects that act at once: laws, partner research, green industry, budget crisis.
 function eduBoost(id){
   var b=(G.greenDev?G.greenStock*0.09:0)-18*crisisScale("education");
   if(id==="school")b+=lawFx().hc/eduLevel("school").w;  // 🏛️ Education Investment Act
   if(id==="uni")b+=partnerFx().hc/eduLevel("uni").w;    // 🇩🇪🇨🇳 research partnership
+  b+=eduPolicyFx().boost[id]||0;                        // 🔬 policies that act at once (STEM visas)
   return b;
 }
 
@@ -81,6 +82,8 @@ function eduTick(){
   if(G.day%30===0)EDU_LEVELS.forEach(function(l){
     var p=e.pipe[l.id];p.push(eduFunded(l.id));while(p.length>l.lag)p.shift();});
   G.humanCap=eduHumanCap();
+  if(e.polCd)for(var k in e.polCd)if(e.polCd[k]>0)e.polCd[k]--;
+  if(G.day%30===0)tickSchoolAid();
 }
 
 // Move EDU_STEP points of the Education budget to (dir +1) or away from (dir −1) a level.
@@ -101,5 +104,78 @@ function eduShift(id,dir){
   s[id]-=EDU_STEP;s[to]+=EDU_STEP;return true;
 }
 
-Object.assign(window,{EDU_LEVELS,EDU_STEP,EDU_MIN,EDU_MAX,eduLevel,eduSplit,eduSplitMul,eduRoot,eduFunded,
+/* ===== 🧑‍🏫 education policies (data/education.js) ===== */
+function eduPolicies(){return (GameData.education&&GameData.education.policies)||[];}
+function eduPolicy(id){return eduPolicies().filter(function(p){return p.id===id;})[0];}
+function eduPolicyOn(id){return !!(G&&G.edu&&G.edu.pol&&G.edu.pol[id]);}
+
+// Sum of the policies in force. Every number is 0 (or ×1) when none is, so passive games replay unchanged.
+function eduPolicyFx(){
+  var fx={mul:{school:1,trades:1,uni:1},boost:{school:0,trades:0,uni:0},
+    revenue:0,growth:0,conf:0,flow:0,appr:0,eff:0};
+  if(!G||!G.edu||!G.edu.pol)return fx;
+  eduPolicies().forEach(function(p){
+    if(!G.edu.pol[p.id])return;
+    var f=p.fx||{},k;
+    if(f.mul)for(k in f.mul)fx.mul[k]*=f.mul[k];
+    if(f.boost)for(k in f.boost)fx.boost[k]+=f.boost[k];
+    ["revenue","growth","conf","flow","appr"].forEach(function(x){if(f[x])fx[x]+=f[x];});
+    if(p.value)fx.eff+=usVal(p.value.id)===p.value.side?0.03:-0.03;
+  });
+  return fx;
+}
+
+function canEduPolicy(id){
+  var p=eduPolicy(id),e=ensureEdu();
+  if(!p)return{ok:false,why:"unknown policy"};
+  if(e.pol&&e.pol[id])return{ok:true,repeal:true};
+  var cd=(e.polCd&&e.polCd[id])||0;
+  if(cd>0)return{ok:false,why:"⏳ "+cd+"d after repeal"};
+  if(G.influence<p.cost)return{ok:false,why:"needs ◆"+p.cost};
+  return{ok:true};
+}
+
+// Enact (costs ◆) or repeal (free; 180 days before it can be enacted again).
+function toggleEduPolicy(id){
+  var c=canEduPolicy(id),p=eduPolicy(id),e=ensureEdu();
+  if(!c.ok)return false;
+  e.pol=e.pol||{};e.polCd=e.polCd||{};
+  if(c.repeal){delete e.pol[id];e.polCd[id]=180;news("🎓 "+p.icon+" "+p.name+" repealed.");return true;}
+  G.influence-=p.cost;e.pol[id]=G.day;news("🎓 "+p.icon+" "+p.name+" in force.");return true;
+}
+
+/* ===== 🇲🇽 school aid for a Mexican state ===== */
+function schoolAidRules(){return (GameData.education&&GameData.education.schoolAid)||{};}
+function isSouthMX(s){return ["Chiapas","Oaxaca","Guerrero","Michoacán"].indexOf(s.n)>=0;}
+function canSchoolAid(s){
+  var r=schoolAidRules();
+  if(!s||s.occ)return{ok:false,why:"not while occupied"};
+  if((s.aidCd||0)>0)return{ok:false,why:"⏳ "+s.aidCd+"d"};
+  if(G.influence<r.influence)return{ok:false,why:"needs ◆"+r.influence};
+  if(G.treasury<r.amount)return{ok:false,why:"needs $"+r.amount+"bn"};
+  return{ok:true};
+}
+// Cut in migration pressure the aid given so far will reach (gradually, about a year).
+function schoolAidTarget(s){
+  var r=schoolAidRules();
+  return Math.min(r.migCap,(s.schoolAid||0)*r.migPerBn*(isSouthMX(s)?r.southMul:1));}
+function schoolAid(s){
+  var r=schoolAidRules(),c=canSchoolAid(s);if(!c.ok)return false;
+  G.influence-=r.influence;G.treasury-=r.amount;G.cumAid+=r.amount;G.cumMexGain+=r.amount;
+  s.schoolAid=(s.schoolAid||0)+r.amount;s.aidCd=r.cooldown;
+  s.sent=clamp(s.sent+r.sentOnce,-90,90);G.relation=clamp(G.relation+r.relOnce,-100,100);
+  news("🏫 $"+r.amount+"bn school aid → "+s.n+". 🚧 push▼ over ~1y.");return true;
+}
+function tickSchoolAid(){
+  MX.forEach(function(s){
+    if(s.aidCd>0)s.aidCd=Math.max(0,s.aidCd-30);
+    if(!s.schoolAid)return;
+    var step=(schoolAidTarget(s)-(s.eduMig||0))*0.08;
+    if(Math.abs(step)<1e-6)return;
+    s.eduMig=(s.eduMig||0)+step;s.mig=clamp(s.mig-step,10,98);
+  });
+}
+
+Object.assign(window,{eduPolicies,eduPolicy,eduPolicyOn,eduPolicyFx,canEduPolicy,toggleEduPolicy,
+  schoolAidRules,isSouthMX,canSchoolAid,schoolAidTarget,schoolAid,tickSchoolAid,EDU_LEVELS,EDU_STEP,EDU_MIN,EDU_MAX,eduLevel,eduSplit,eduSplitMul,eduRoot,eduFunded,
   eduBoost,ensureEdu,eduTarget,eduLongRunTarget,eduHeadlineTarget,eduArrivals,eduHumanCap,eduTick,eduShift});
