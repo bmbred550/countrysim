@@ -117,19 +117,81 @@ function enactLaw(law) {
   return law.value ? pushValue(law.value) : "";
 }
 
-// Resolve the bill on the floor with the player's flips. Returns the tally, or null if ◆ is short.
-function congressVote(flips) {
+// ===== Debate: every bill is debated for 30 days, then voted by itself =====
+// bill: {id, by, day, voteDay, nextDrift, lean[20], base[20], lobbied[20], lobbyN, want}
+// lean per seat: +2 firm yes · +1 leaning yes · 0 undecided · −1 leaning no · −2 firm no.
+var DEBATE_DAYS = 30, DRIFT_EVERY = 10;
+
+function startDebate(bill) {
+  var c = ensureCongress(), law = lawById(bill.id), v = defaultVotes(law);
+  bill.voteDay = G.day + DEBATE_DAYS; bill.nextDrift = G.day + DRIFT_EVERY;
+  bill.base = v.map(function (y) { return y ? 1 : -1; });
+  bill.lean = v.map(function (y, i) { return (y ? 1 : -1) * (c.seats[i].mod ? 1 : 2); });
+  bill.lobbied = v.map(function () { return 0; }); bill.lobbyN = 0;
+  if (bill.want == null) bill.want = (bill.by === "you" || bill.by === G.party || bill.by === "both") ? 1 : -1;
+  c.bill = bill;
+  var t = debateTally(bill);
+  news("🏛️ " + law.icon + " " + law.name + " introduced — now " + t.yes + "–" + t.no + (t.und ? " (" + t.und + " ?)" : "") +
+    ", vote in " + DEBATE_DAYS + "d.");
+  if (typeof window.showBillIntro === "function") window.showBillIntro();
+}
+
+function debateTally(bill) {
+  var yes = 0, no = 0, und = 0;
+  bill.lean.forEach(function (l) { if (l > 0) yes++; else if (l < 0) no++; else und++; });
+  return { yes: yes, no: no, und: und, pass: yes >= CONGRESS_PASS };
+}
+
+// The next lobby on this bill costs ◆(2n+1), so n lobbies cost ◆n² in total.
+function lobbyCost(bill) { return flipCost(bill.lobbyN + 1) - flipCost(bill.lobbyN); }
+
+// Lobby seat i toward dir (+1 yes / −1 no, default the bill's `want`): the member becomes firm on that side.
+function lobbyMember(i, dir) {
+  var c = ensureCongress(), bill = c.bill; if (!bill || !bill.lean) return false;
+  dir = dir || bill.want;
+  if (bill.lean[i] === 2 * dir) return false;
+  var cost = lobbyCost(bill);
+  if (G.influence < cost) return false;
+  G.influence -= cost; bill.lobbyN++;
+  bill.lean[i] = 2 * dir; bill.lobbied[i] = dir;
+  return true;
+}
+
+// Every 10 days: moderates drift with your approval; lobbied members working against their party line can slip.
+function driftBill(bill) {
+  var c = ensureCongress(), moved = 0;
+  var byPres = bill.by === "you" || bill.by === G.party, byOpp = bill.by !== "both" && !byPres;
+  var appeal = byPres ? (G.approval - 50) / 150 : byOpp ? (50 - G.approval) / 150 : (G.approval - 50) / 300;
+  c.seats.forEach(function (s, i) {
+    var l = bill.lean[i];
+    if (bill.lobbied[i] && bill.lobbied[i] !== bill.base[i]) {
+      if (rnd() < (s.mod ? 0.10 : 0.25)) { bill.lean[i] = l + bill.base[i]; moved++; }
+    } else if (s.mod && !bill.lobbied[i]) {
+      var up = clamp(0.2 + appeal, 0.05, 0.4), down = clamp(0.2 - appeal, 0.05, 0.4), r = rnd();
+      if (r < up && l < 1) { bill.lean[i] = l + 1; moved++; }
+      else if (r >= up && r < up + down && l > -1) { bill.lean[i] = l - 1; moved++; }
+    }
+  });
+  if (moved) {
+    var law = lawById(bill.id), t = debateTally(bill);
+    news("🏛️ " + moved + " member" + (moved > 1 ? "s" : "") + " wavered on " + law.name + " — now " + t.yes + "–" + t.no +
+      (t.und ? " (" + t.und + " ?)" : "") + ".");
+  }
+  return moved;
+}
+
+// Vote day: leaning and firm members vote their way; each undecided member is a coin flip.
+function resolveBill() {
   var c = ensureCongress(), bill = c.bill; if (!bill) return null;
-  flips = flips || [];
-  var cost = flipCost(flips.length);
-  if (G.influence < cost) return null;
-  G.influence -= cost;
-  var law = lawById(bill.id), t = billTally(law, flips), note = "";
+  var law = lawById(bill.id), yes = 0, note = "";
+  bill.lean.forEach(function (l) { if (l > 0 || (l === 0 && rnd() < 0.5)) yes++; });
+  var t = { yes: yes, no: CONGRESS_SEATS - yes, pass: yes >= CONGRESS_PASS };
   c.bill = null;
   if (t.pass) { c.passed++; note = enactLaw(law); } else c.failed++;
   if (bill.by === G.party || bill.by === "you") G.approval = clamp(G.approval + (t.pass ? 1 : -1), 2, 96);
-  news("🏛️ " + law.icon + " " + law.name + (t.pass ? " passed " : " failed ") + t.yes + "–" + t.no +
-    (flips.length ? " (◆" + cost + ")" : "") + "." + note);
+  var msg = "🏛️ " + law.icon + " " + law.name + (t.pass ? " passed " : " failed ") + t.yes + "–" + t.no;
+  news(msg + "." + note);
+  if (typeof toast === "function" && typeof document !== "undefined") toast(msg);
   return t;
 }
 
@@ -149,15 +211,8 @@ function congressPropose(id) {
   var p = proposePreview(id); if (!p.ok) return false;
   var c = ensureCongress();
   G.influence -= PROPOSE_COST; c.propCd = PROPOSE_CD;
-  c.bill = { id: id, by: "you", day: G.day };
-  congressFloor();
+  startDebate({ id: id, by: "you", day: G.day, want: 1 });
   return true;
-}
-
-// A bill reaches the floor. The vote card (screens) can replace this; without it the bill is voted as is.
-function congressFloor() {
-  if (typeof window.showBillVote === "function") { window.showBillVote(); return; }
-  congressVote([]);
 }
 
 // Sum of the laws in force. Every number is 0 (or ×1) when no law is in force, so passive runs without laws
@@ -196,18 +251,23 @@ function tickCongress() {
     c.seats = makeSeats(seatsFromEV(G.lastResults.demEV));
     news("🏛️ New Congress: 🔵 " + congressCount("D") + " · 🔴 " + congressCount("R") + ".");
   }
-  // a bill left on the floor (a save loaded mid-vote) comes back to the vote card
-  if (c.bill && !pendingEvent) { congressFloor(); return; }
-  // a new bill every 90–150 days
-  if (!c.bill && G.day >= c.nextBill && !pendingEvent) {
-    c.nextBill = G.day + 90 + Math.floor(rnd() * 61);
-    c.bill = draftBill();
-    if (c.bill) congressFloor();
+  // the bill on the floor: drift every 10 days, vote on day 30 (a bill from an older save starts its debate now)
+  if (c.bill) {
+    if (!c.bill.lean) { startDebate(c.bill); return; }
+    if (G.day >= c.bill.nextDrift) { driftBill(c.bill); c.bill.nextDrift += DRIFT_EVERY; }
+    if (G.day >= c.bill.voteDay) resolveBill();
+    return;
+  }
+  // a new bill every 90–150 days (counted from the last vote)
+  if (G.day >= c.nextBill && !pendingEvent) {
+    c.nextBill = G.day + DEBATE_DAYS + 90 + Math.floor(rnd() * 61);
+    var bill = draftBill();
+    if (bill) startDebate(bill);
   }
 }
 
 function registerCongress(clock) { clock.onDay("congress", tickCongress); }
 
-Object.assign(window, { CONGRESS_SEATS, CONGRESS_PASS, PROPOSE_COST, lawById, makeSeats, seatsFromEV, ensureCongress,
+Object.assign(window, { DEBATE_DAYS, CONGRESS_SEATS, CONGRESS_PASS, PROPOSE_COST, lawById, makeSeats, seatsFromEV, ensureCongress,
   congressCount, congressMajority, billParty, lawInForce, defaultVotes, flipCost, billTally, draftPool, draftBill,
-  pushValue, enactLaw, congressVote, proposePreview, congressPropose, congressFloor, lawFx, tickCongress, registerCongress });
+  pushValue, enactLaw, startDebate, debateTally, lobbyCost, lobbyMember, driftBill, resolveBill, proposePreview, congressPropose, lawFx, tickCongress, registerCongress });
