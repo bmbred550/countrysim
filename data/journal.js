@@ -217,4 +217,91 @@ export default [
     choices: [
       { label: "📣 Congratulate publicly", fx: { rel: { tw: 5, cn: -5 } } },
       { label: "🤐 Keep it low-key", fx: { rel: { cn: 1 } } }] },
+
+  // ================================================================ China game (G.mode === "cn"), seen from Beijing
+  // ---------------------------------------------------------------- 🇨🇳 at home
+  { id: "cnm_plan", c: "cn", mode: "cn", kind: "goal", icon: "📜", name: "Five-year plan",
+    text: "Keep growth at 4.5% or more for six months in a row.",
+    need: [{ m: "growth", min: 4.5 }], months: 6, days: 1080, cost: 1,
+    reward: { confidence: 6, inf: 2 }, fail: { confidence: -5 } },
+  { id: "cnm_happy", c: "cn", mode: "cn", kind: "goal", icon: "😊", name: "A contented country",
+    text: "Lift national happiness to 60 or more for six months in a row.",
+    need: [{ m: "happy", min: 60 }], months: 6, days: 1080, cost: 1,
+    reward: { confidence: 5, inf: 2 }, fail: { confidence: -4 } },
+  { id: "cnm_jobs", c: "cn", mode: "cn", kind: "goal", icon: "👷", name: "Jobs for the young",
+    text: "Bring unemployment to 4.8% or lower for four months in a row.",
+    need: [{ m: "unemp", max: 4.8 }], months: 4, days: 1080, cost: 1,
+    reward: { confidence: 4, inf: 2 }, fail: { confidence: -3 } },
+  { id: "cnm_skies", c: "cn", mode: "cn", kind: "goal", icon: "🌱", name: "Blue skies",
+    text: "Build the green stock to 50.",
+    need: [{ m: "green", min: 50 }], months: 1, days: 1440, cost: 1,
+    reward: { confidence: 4, inf: 2 }, fail: { confidence: -3 } },
+
+  { id: "cnm_flood", c: "cn", mode: "cn", kind: "event", icon: "🌊", name: "Floods along the Yangtze", from: 8,
+    text: "Summer rains flood towns and farmland along the Yangtze. Provincial leaders ask Beijing for help.",
+    choices: [
+      { label: "🚁 Send the army and relief funds", fx: { cash: -8, confidence: 3 } },
+      { label: "📋 Provinces handle it", fx: { confidence: -3 } }] },
+  { id: "cnm_chip", c: "cn", mode: "cn", kind: "event", icon: "💾", name: "A chip breakthrough", from: 20,
+    text: "A Chinese firm shows an advanced chip made with home-grown machines.",
+    choices: [
+      { label: "🎉 Celebrate it loudly", fx: { confidence: 4, rel: { us: -6 } } },
+      { label: "🤫 Keep it low-key", fx: { rel: { us: 2 } } }] },
+  { id: "cnm_grads", c: "cn", mode: "cn", kind: "event", icon: "🎓", name: "Graduates without jobs", from: 26,
+    need: [{ m: "unemp", min: 5.5 }],
+    text: "A record number of graduates cannot find work, and the mood online turns sour.",
+    choices: [
+      { label: "🏗️ Public job scheme", fx: { cash: -10, confidence: 2 } },
+      { label: "📣 Ask for patience", fx: { confidence: -3 } }] },
+  { id: "cnm_expo", c: "cn", mode: "cn", kind: "event", icon: "🏟️", name: "World expo in Shanghai", from: 44,
+    text: "Shanghai offers to host a world expo. It would cost money and draw visitors from everywhere.",
+    choices: [
+      { label: "🎆 Host it in style", fx: { cash: -6, confidence: 2, rel: { us: 3, de: 5, mx: 4 } } },
+      { label: "🙅 Not this time", fx: {} }] },
+
+  // ---------------------------------------------------------------- 🇹🇼 the Taiwan question, from Beijing
+  { id: "cnm_tw_vote", c: "tw", mode: "cn", kind: "event", icon: "🗳️", name: "Taiwan elects a new leader", from: 12,
+    text: "Taiwan's election brings a new leader to office. The world watches how Beijing responds.",
+    choices: [
+      { label: "🤝 Offer cross-strait talks", cost: { inf: 2 }, fx: { rel: { us: 4, de: 2 }, confidence: -1 } },
+      { label: "🚢 Hold military drills", fx: { rel: { us: -10, de: -4 }, confidence: 4 }, flag: "drills" },
+      { label: "🤐 Say little", fx: {} }] },
+  { id: "cnm_tw_arms", c: "tw", mode: "cn", kind: "event", icon: "🛩️", name: "US arms sale to Taiwan", from: 16,
+    after: "drills",
+    text: "After the drills, Washington approves a large arms sale to Taiwan.",
+    choices: [
+      { label: "🧾 Sanction US arms makers", fx: { rel: { us: -6 }, confidence: 2 } },
+      { label: "📞 Protest through diplomats", fx: { rel: { us: 2 }, confidence: -1 } }] },
+  { id: "cnm_tw_strait", c: "tw", mode: "cn", kind: "event", icon: "⚓", name: "Standoff in the Strait", from: 24,
+    need: [{ m: "rel_us", max: -40 }],
+    text: "With US relations this low, warships from both sides shadow each other near Taiwan.",
+    choices: [
+      { label: "📞 Open a military hotline", cost: { inf: 2 }, fx: { rel: { us: 8 }, confidence: -1 } },
+      { label: "🛡️ Stand firm", fx: { rel: { us: -5, de: -2 }, confidence: 3 } }] },
+  { id: "cnm_tw_trade", c: "tw", mode: "cn", kind: "event", icon: "📦", name: "Cross-strait trade", from: 36,
+    text: "Taiwanese firms on the mainland ask whether their tariff breaks will continue.",
+    choices: [
+      { label: "✍️ Keep the tariff breaks", fx: { cash: -4, confidence: 1, rel: { us: 2 } } },
+      { label: "🚫 Suspend some imports", fx: { cash: 2, confidence: 1, rel: { us: -3 } } }] },
+
+  // ---------------------------------------------------------------- 🇺🇸 and 🇩🇪, from Beijing
+  { id: "cnm_us_truce", c: "us", mode: "cn", kind: "goal", icon: "🕊️", name: "Steady ties with Washington",
+    text: "Keep the relation with the United States at 10 or more for six months in a row.",
+    need: [{ m: "rel_us", min: 10 }], months: 6, days: 1080, cost: 1,
+    reward: { confidence: 3, inf: 2 }, fail: { rel: { us: -5 } } },
+  { id: "cnm_us_tariffs", c: "us", mode: "cn", kind: "event", icon: "🧾", name: "Washington raises tariffs", from: 6,
+    need: [{ m: "rel_us", max: -30 }],
+    text: "The US announces new tariffs on Chinese goods.",
+    choices: [
+      { label: "↩️ Retaliate", fx: { rel: { us: -5 }, confidence: 3 } },
+      { label: "🤝 Negotiate", cost: { inf: 2 }, fx: { rel: { us: 6 } } }] },
+  { id: "cnm_de_partner", c: "de", mode: "cn", kind: "goal", icon: "🤝", name: "Partner in Europe",
+    text: "Keep the relation with Germany at 40 or more for six months in a row.",
+    need: [{ m: "rel_de", min: 40 }], months: 6, days: 1080, cost: 1,
+    reward: { confidence: 2, inf: 2 }, fail: { rel: { de: -4 } } },
+  { id: "cnm_de_cars", c: "de", mode: "cn", kind: "event", icon: "🚗", name: "German carmakers want to expand", from: 16,
+    text: "German carmakers plan bigger plants in China and ask about the rules for foreign partners.",
+    choices: [
+      { label: "✅ Welcome them", fx: { rel: { de: 6 } } },
+      { label: "🔒 Ask for tech sharing", fx: { rel: { de: -4 }, confidence: 2 } }] },
 ];

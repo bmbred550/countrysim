@@ -340,6 +340,7 @@ function chinaTickDay() {
     if (d.cd > 0) d.cd--;
   });
   if (G.day % 30 === 0) chinaMonthEnd();
+  if (G.day % 30 === 0 && window.tickJournal) tickJournal(G); // 📔 Journal (src/systems/journal.js): month end, no random numbers
   if (!G.over && !pendingEvent && G.day >= G.nextCongress) chinaCongress();
   if (G.day % 30 === 0 && !pendingEvent && !G.over) saveGame(true);
   renderAll();

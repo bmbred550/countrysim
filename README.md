@@ -83,6 +83,7 @@ Open **☰ Menu → 📔 Journal** for goals and special events, with a tab for 
 
 - **Goals** (🎯): pick the ones you want to chase and pay ◆1 to pursue them. Each shows live ✓/✗ progress. Meet it in time for a reward (influence, business confidence, a better relationship, or goodwill in a few states); miss it and you pay a small penalty. Goals you never pursue cost nothing.
 - **Special events** (❗) appear as the years pass, such as a Gulf Coast hurricane, a co-hosted football tournament with Mexico, Europe's energy crunch, a chip plant for Arizona, and for China the Taiwan question, which can lead to a crisis in the Taiwan Strait. Each waits about three months for your answer without pausing the game. If you never answer, it lapses with no effect. The Menu button shows ❗ while a decision is waiting.
+- **Playing China?** The Journal has Beijing's own goals (five-year plan, a contented country, jobs for the young, blue skies) that pay out in ⭐ Party confidence, and the Taiwan question from Beijing's side: how to answer Taiwan's election, a US arms sale, a standoff in the Strait and cross-strait trade.
 
 ## Intelligence
 

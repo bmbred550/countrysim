@@ -734,7 +734,7 @@
       play(w, (Math.floor(g.G.day / 30) + 1) * 30);
       assert(j.goals.mx_south.state === "failed", "Missed goal did not fail");
       // screen: tabs, cards and buttons
-      w.journalCountry = "cn"; w.openScreen("journal");
+      w.openScreen("journal"); w.journalCountry = "cn"; w.openScreen("journal");
       var body = d.getElementById("sheetBody");
       assert(body.querySelectorAll("[data-jtab]").length >= 4 && body.querySelector('[data-jevent="cn_strait"]'), "Journal screen is missing tabs or the strait card");
       w.journalCountry = "us"; w.openScreen("journal");
@@ -896,6 +896,29 @@
       g.G.confidence = 10; w.chinaMonthEnd(); g.chooseEvent(0); assert(g.pending, "◆0 must not buy time");
       g.chooseEvent(1); assert(g.G.over && g.G.endKind === "cnremoved", "Stepping down should end the game");
       return "one-party 2 × 1800d · 3 lines · 33 provinces, no TW · passive Security loses Y5 · trusted leader wins Y10 · Politburo vote ok";
+    } },
+    { name: "Journal in a China game: Beijing's goals and the Taiwan question", run: function (w) {
+      var g = startChina(w, "prosperity"), d = w.document;
+      play(w, 30 * 13, 0);
+      var j = w.ensureJournal();
+      assert(!j.events.us_jubilee && !j.events.cn_taiwan, "US-game entries opened in a China game");
+      assert(j.events.cnm_flood && j.events.cnm_flood.state === "lapsed", "Yangtze floods did not open and lapse");
+      assert(j.events.cnm_tw_vote && j.events.cnm_tw_vote.state === "open", "Taiwan election did not open in month 12");
+      var us0 = g.G.rel.us, c0 = g.G.confidence;
+      assert(w.chooseJournal("cnm_tw_vote", 1), "Could not answer the Taiwan election");
+      assert(Math.abs(g.G.rel.us - (us0 - 10)) < 1e-9 && Math.abs(g.G.confidence - Math.min(100, c0 + 4)) < 1e-9 && j.flags.drills, "Drills: 🇺🇸 −10, ⭐ +4, flag");
+      play(w, 30 * 17, 0);
+      assert(j.events.cnm_tw_arms && j.events.cnm_tw_arms.state === "open", "US arms sale did not follow the drills");
+      g.G.influence = 5;
+      assert(w.pursueGoal("cnm_plan") && j.goals.cnm_plan.state === "active", "Could not pursue the five-year plan");
+      w.openScreen("menu");
+      assert(d.querySelector('[data-menu="journal"]'), "China Menu has no Journal entry");
+      d.querySelector('[data-menu="journal"]').click();
+      var body = d.getElementById("sheetBody");
+      assert(body.querySelectorAll("[data-jtab]").length === 4 && body.querySelector('[data-jgoal="cnm_happy"]'), "China Journal screen wrong");
+      body.querySelector('[data-jtab="tw"]').click();
+      assert(body.querySelector('[data-jevent="cnm_tw_arms"]'), "Taiwan tab has no arms-sale card");
+      return w.journalEntries().filter(function (e) { return e.mode === "cn"; }).length + " China-game entries · US entries hidden · Taiwan vote → drills → arms sale · goal · Menu + screen";
     } },
     { name: "China mode: screens, province actions, policies, protests, save and load", run: function (w) {
       var ls = w.localStorage, key = "countrysim.save", backup = ls.getItem(key);
