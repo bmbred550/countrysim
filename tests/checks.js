@@ -376,9 +376,42 @@
       play(w, g.G.day + 1, 0);
       assert(g.G.war && !g.G.war.active, "War did not end when no state was held");
       play(w, g.G.day + 600, 0);
-      assert(!g.G.war, "Weariness never faded after the war");
+      assert(g.G.war.weariness === 0, "Weariness never faded after the war");
       w.closeSheet();
       return "war started, posture, weariness, joined, advance, counter-attack, ended, faded";
+    } },
+    { name: "Peace talks: price, refusal, treaty with extra territory, truce, forced peace", run: function (w) {
+      var g = start(w, "D", "balanced"), d = w.document;
+      var mx = function (a) { return g.MX.filter(function (s) { return s.a === a; })[0]; };
+      play(w, 30, 0);
+      g.G.treasury += 600; g.G.influence = 24;
+      g.invade(mx("COAH"));
+      assert(w.atWar(), "New invasion did not start a second war");
+      var t = { keep: ["COAH"], cede: ["NL"], rep: 0 };
+      assert(!w.peaceCheck(t).ok, "Talks allowed before 30 days");
+      play(w, g.G.day + 31, 0);
+      g.G.war.score = 5; g.G.relation = -60;
+      var c = w.peaceCheck(t);
+      assert(c.ok && !c.accept && c.price === 10 + 20 + Math.round(mx("NL").pop), "Price/answer wrong: " + JSON.stringify(c));
+      g.G.influence = 24;
+      assert(!w.proposePeace(t) && g.G.influence === 22 && w.atWar(), "Refusal should cost ◆2 and keep the war");
+      assert(!w.peaceCheck(t).ok, "Talks reopened at once after a refusal");
+      g.G.war.talksCd = 0; g.G.war.score = 60;
+      g.openScreen("war"); d.getElementById("peaceBtn").click();
+      assert(w.sheetKind === "peace" && d.getElementById("tSend"), "Peace talks screen did not open");
+      assert(w.proposePeace(t), "Treaty within the score was refused");
+      assert(!w.atWar() && mx("COAH").occ.recognised && mx("NL").occ && mx("NL").occ.recognised, "Treaty terms not applied");
+      play(w, g.G.day + 2, 0);
+      assert(!w.atWar(), "A kept state restarted the war");
+      g.G.influence = 24; g.invade(mx("TAM"));
+      assert(!mx("TAM").occ, "Invasion allowed during the truce");
+      // forced peace at −100
+      g.G.warTruce = 0; g.G.influence = 24; g.invade(mx("TAM"));
+      g.G.war.score = -99.99; g.G.war.posture = "defensive";
+      play(w, g.G.day + 3, 0);
+      assert(!w.atWar() && g.G.war.treaty.forced && !mx("TAM").occ, "No forced peace at −100");
+      w.closeSheet();
+      return "refused (◆2, 60d), signed: keep COAH + ceded NL, truce, forced peace at −100";
     } },
     { name: "Every screen opens without errors", run: function (w) {
       var g = start(w, "D", "balanced"), opened = [];

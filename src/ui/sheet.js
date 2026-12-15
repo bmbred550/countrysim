@@ -21,7 +21,7 @@ function openScreen(k){
   if(k==="map"){closeSheet();return;}
   if(k==="budget")openBudget(); else if(k==="economy")openEconomy();
   else if(k==="politics")openPolitics(); else if(k==="invest")openInvest();
-  else if(k==="diplo")openDiplomacy(); else if(k==="war")openWar(); else if(k==="dossier")openDossier();
+  else if(k==="diplo")openDiplomacy(); else if(k==="war")openWar(); else if(k==="peace")openPeace(); else if(k==="dossier")openDossier();
   else if(k==="news")openNews(); else if(k==="help")openHelp(); else if(k==="menu")openMenu();
 }
 

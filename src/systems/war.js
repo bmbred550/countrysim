@@ -57,6 +57,7 @@ function warMonthlyCost() {
 // Approval drain per month and impeachment pressure from weariness.
 function warApprovalDrain() { return G.war ? G.war.weariness / 40 : 0; }
 function warImpeachPts() { return G.war ? G.war.weariness * 0.15 : 0; }
+function inTruce() { return (G.warTruce || 0) > G.day; }
 
 function setWarPosture(id) {
   if (!atWar() || !WAR_POSTURES[id]) return false;
@@ -86,6 +87,7 @@ function tickWar(G) {
     if (!occupied().length) { endWar("no state held"); return; }
     var sp = warScoreParts();
     w.score = clamp(w.score + sp.total / 30, -100, 100);
+    if (w.score <= -100) { makePeace(null, true); return; }
     w.weariness = clamp(w.weariness + warWearinessRate() / 30, 0, 100);
     G.treasury -= warMonthlyCost() / 30;
     if (w.days % 30 === 0 && w.score < WAR_COUNTER_BELOW) {
@@ -94,7 +96,7 @@ function tickWar(G) {
     }
   } else {
     w.weariness = clamp(w.weariness - 8 / 30, 0, 100);
-    if (w.weariness <= 0) { G.war = null; return; }
+    // G.war stays (score/terms history, and so a kept occupation does not restart a war)
   }
   G.approval = clamp(G.approval - warApprovalDrain() / 30, 2, 96);
 }
@@ -157,8 +159,83 @@ function warCounterAttack() {
   return s;
 }
 
+// ---- peace talks ----
+// A treaty: keep = held states Mexico recognises (others are returned), cede = extra states Mexico hands over,
+// rep = reparations in $10bn units. Each term has a price in war score; Mexico accepts when the price is no
+// more than the war score plus a little goodwill. Nothing random: the panel shows the answer before sending.
+var PEACE_MIN_DAYS = 30, PEACE_REFUSED_CD = 60, PEACE_TRUCE_DAYS = 720;
+
+function peaceCedeOptions(keep) {
+  var kept = MX.filter(function (s) { return s.occ && (s.occ.integrated || keep.indexOf(s.a) >= 0); });
+  return MX.filter(function (s) { return !s.occ && kept.some(function (h) { return warNeighbours(h, s); }); });
+}
+function peaceCedePrice(s) { return 20 + Math.round(s.pop); }
+
+function treatyPrice(t) {
+  var parts = [], total = 0;
+  function add(label, pts) { parts.push([label, pts]); total += pts; }
+  occupied().forEach(function (s) {
+    if (t.keep.indexOf(s.a) >= 0) add("🗺️ keep " + s.n, 10); else add("↩️ return " + s.n, -5);
+  });
+  t.cede.forEach(function (a) { var s = MX.filter(function (x) { return x.a === a; })[0]; if (s) add("➕ cede " + s.n, peaceCedePrice(s)); });
+  if (t.rep > 0) add("💵 reparations $" + t.rep * 10 + "bn", t.rep * 5);
+  return { total: total, parts: parts };
+}
+
+function peaceLimit() {
+  return G.war ? Math.max(0, G.war.score) + Math.max(0, G.relation + 60) / 10 : 0;
+}
+
+function peaceCheck(t) {
+  if (!atWar()) return { ok: false, why: "No war" };
+  if (G.war.days < PEACE_MIN_DAYS) return { ok: false, why: "Talks open after " + PEACE_MIN_DAYS + "d of war (" + G.war.days + "d)" };
+  if ((G.war.talksCd || 0) > G.day) return { ok: false, why: "🇲🇽 refuses to talk for " + (G.war.talksCd - G.day) + "d" };
+  var price = treatyPrice(t).total, limit = peaceLimit();
+  return { ok: true, accept: price <= limit, price: price, limit: limit, why: "" };
+}
+
+function makePeace(t, forced) {
+  var w = G.war;
+  var kept = 0, returned = 0, ceded = 0;
+  occupied().forEach(function (s) {
+    if (!forced && t.keep.indexOf(s.a) >= 0) {
+      s.occ.recognised = true; s.occ.unrest = clamp(s.occ.unrest - 20, 0, 100); kept++;
+    } else { s.occ = null; s.sent = clamp(s.sent + 10, -90, 90); returned++; }
+  });
+  if (!forced) {
+    t.cede.forEach(function (a) {
+      var s = MX.filter(function (x) { return x.a === a; })[0];
+      if (!s || s.occ) return;
+      s.occ = { unrest: 20, garrison: 1, civic: 0, extractHeat: 0, days: 0, integrated: false, recognised: true };
+      s.sent = clamp(s.sent - 15, -90, 90); ceded++;
+    });
+    if (t.rep > 0) { G.treasury += t.rep * 10; G.grievance = clamp(G.grievance + t.rep * 5, 0, 100); }
+  }
+  G.relation = clamp(G.relation + (forced ? 10 : 15), -100, 100);
+  G.warTruce = G.day + PEACE_TRUCE_DAYS;
+  w.treaty = { day: G.day, forced: !!forced, kept: kept, returned: returned, ceded: ceded, rep: forced ? 0 : t.rep };
+  w.active = false; w.endDay = G.day;
+  news(forced ? "🇲🇽 Peace forced at ⚔ −100: every held state returned. 🕊️ truce 2y."
+    : "🕊️ Peace treaty: 🗺️ kept " + kept + " · ↩️ returned " + returned + " · ➕ ceded " + ceded +
+      (t.rep > 0 ? " · 💵 $" + t.rep * 10 + "bn" : "") + ". 🕊️ truce 2y.");
+  G.immigration = immigrationCalc().flow;
+}
+
+function proposePeace(t) {
+  var c = peaceCheck(t);
+  if (!c.ok) { toast(c.why); return false; }
+  if (!c.accept) {
+    if (G.influence < 2) { toast("Need ◆2"); return false; }
+    G.influence -= 2; G.war.talksCd = G.day + PEACE_REFUSED_CD;
+    news("🤝❌ 🇲🇽 rejects the terms (" + c.price + " > " + Math.floor(c.limit) + "). Talks again in 60d.");
+    renderAll(); return false;
+  }
+  makePeace(t, false); renderAll(); return true;
+}
+
 function registerWar(clock) { clock.onDay("war", tickWar); }
 
 Object.assign(window, { WAR_POSTURES, atWar, startWar, warScoreParts, warWearinessRate, warMonthlyCost,
   warApprovalDrain, warImpeachPts, setWarPosture, endWar, tickWar, registerWar,
+  inTruce, PEACE_MIN_DAYS, peaceCedeOptions, peaceCedePrice, treatyPrice, peaceLimit, peaceCheck, makePeace, proposePeace,
   WAR_ADVANCE_MIN, warNeighbours, advanceTargets, advanceCost, canAdvance, warAdvance, warCounterAttack });

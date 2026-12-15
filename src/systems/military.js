@@ -182,6 +182,7 @@ function invasionCost(s){
 
 function invade(s){
   if(s.occ){toast("⚔ Already 🇺🇸");return;}
+  if(inTruce()){toast("🕊️ Truce until "+durStr(G.warTruce-G.day));return;}
   var c=invasionCost(s);
   if(G.treasury<c.usd||G.influence<c.inf){toast("Need "+fmt(c.usd)+" · ◆"+c.inf);return;}
   G.treasury-=c.usd;G.influence-=c.inf;
@@ -231,7 +232,7 @@ function occAction(s,kind){
 
 function integrationOdds(s){
   var o=s.occ;if(!o)return 0;
-  return Math.round(clamp(72-o.unrest*0.9-Math.abs(s.ideo-G.usIdeo)*0.45+s.sent*0.25+o.civic*6,5,92));
+  return Math.round(clamp(72-o.unrest*0.9-Math.abs(s.ideo-G.usIdeo)*0.45+s.sent*0.25+o.civic*6+(o.recognised?15:0),5,92));
 }
 
 function doCeasefire(){
