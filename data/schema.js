@@ -31,6 +31,11 @@ export function validateCountry(c) {
   }
   if (!c.legislature || !Array.isArray(c.legislature.chambers)) err(".legislature.chambers", "must be a list");
   if (!c.monetary || !isStr(c.monetary.currency) || typeof c.monetary.sovereign !== "boolean") err(".monetary", "needs currency and sovereign");
+  if (c.relationBase !== undefined && (!isNum(c.relationBase) || c.relationBase < -100 || c.relationBase > 100)) err(".relationBase", "must be between −100 and 100");
+  if (c.values !== undefined) {
+    if (!c.values || typeof c.values !== "object") err(".values", "must be an object");
+    else for (const k in c.values) if (c.values[k] !== 0 && c.values[k] !== 1) err(".values." + k, "must be 0 or 1");
+  }
   if (c.national !== undefined) {
     const n = c.national;
     if (!n || !isNum(n.pop) || n.pop <= 0 || !isNum(n.gdp) || n.gdp <= 0 || !isNum(n.growth)) err(".national", "needs pop > 0, gdp > 0 and growth");

@@ -104,6 +104,7 @@ function effShare(id){var c=catById(id),m=sectorEff(c).mult,pct=G.budget[id];
 
 function rootEff(id){var c=catById(id);
   var root=Math.sqrt(Math.max(0,effShare(id))/c.base)*strainMul();
+  if(id==="security")root*=1+partnerFx().secEff; // 🇩🇪 defence cooperation (×1 when none)
   if(G.budget[id]<c.min) // nonlinear fall below the floor
     root*=0.62+0.38*Math.pow(Math.max(0,G.budget[id])/c.min,1.4);
   return root;}

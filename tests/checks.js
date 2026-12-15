@@ -179,6 +179,40 @@
       });
       return "🇨🇳 " + cn.regions.length + " (22 prov · 5 AR · 4 mun · 2 SAR) · 🇩🇪 " + de.regions.length + " Länder · world majors " + D.world.majors.length;
     } },
+    { name: "Partners: relations, deals, tariffs, retaliation, old saves", run: function (w) {
+      var g = start(w, "D", "balanced");
+      w.ensurePartners();
+      var P = g.G.partners, fx0 = JSON.stringify(w.partnerFx());
+      assert(P.de && P.cn, "G.partners missing China or Germany");
+      assert(Math.round(P.de.rel) === w.partnerBaseline("de") && Math.round(P.cn.rel) === w.partnerBaseline("cn"), "Relations should start at their baselines");
+      assert(w.partnerFx().growth === 0 && w.partnerFx().raw === 0 && w.partnerLeanEffect(g.US[0].sens) === 0, "Partners change the US with no action taken: " + fx0);
+      play(w, 30);
+      var de0 = P.de.rel, cn0 = P.cn.rel;
+      g.G.influence = 24; g.G.treasury = 200;
+      assert(!w.canPartnerAction("cn", "climate").ok && !w.canPartnerAction("de", "supply").ok, "Country-specific actions offered to the wrong partner");
+      assert(w.doPartnerAction("de", "trade") && P.de.deals.trade === 360 && P.de.rel > de0, "Germany trade deal did not apply");
+      assert(!w.doPartnerAction("de", "trade"), "Trade deal ignored its cooldown");
+      assert(w.partnerFx().growth > 0 && w.partnerFx().raw < 0, "Trade deal has no economic effect");
+      var t0 = g.G.treasury;
+      assert(w.doPartnerAction("cn", "tariff") && Math.abs(P.cn.rel - (cn0 - 12)) < 1e-9 && g.G.treasury === t0 + 4, "China tariffs did not apply");
+      P.cn.rel = -60; P.cn.goodwill = -100;
+      var next = (Math.floor(g.G.day / 30) + 1) * 30;
+      play(w, next);
+      assert(P.cn.retaliation > 0, "No retaliation at relation " + Math.round(P.cn.rel) + " with tariffs active");
+      assert(w.partnerFx().lean.agriculture < 0, "Retaliation does not hit farm states");
+      play(w, next + 400);
+      assert(P.de.deals.trade === 0 && P.cn.deals.tariff === 0 && P.cn.retaliation === 0, "Deals or retaliation never ended");
+      // a version 2 save (before partners) still loads, and gets partners the next day
+      var ls = w.localStorage, key = "countrysim.save", backup = ls.getItem(key);
+      try {
+        var d = JSON.parse(JSON.stringify({ saveVersion: 2, savedAt: 0, rng: { seed: g.RNG.seed, s: g.RNG.s }, G: g.G, US: g.US, MX: g.MX }));
+        delete d.G.partners; ls.setItem(key, JSON.stringify(d));
+        assert(g.loadGame(), "Version 2 save did not load");
+        play(w, g.G.day + 1, 0);
+        assert(g.G.partners && g.G.partners.cn && g.G.partners.de, "Partners were not created after loading a version 2 save");
+      } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
+      return "🇩🇪 start " + w.partnerBaseline("de") + " · 🇨🇳 start " + w.partnerBaseline("cn") + " · deal, tariff, retaliation, expiry ok · v2 save upgraded";
+    } },
     { name: "Government rules come from the country data", run: function (w) {
       var gov = w.Engine.gov, us = w.GameData.countries.us;
       assert(gov && gov.type === us.government.type, "Engine.gov missing or wrong type");

@@ -85,6 +85,7 @@ function policyEffectRaw(st){ // + helps the governing/candidate side in this st
   var hawk=clamp(-st.lean0/16,-1,1);                              // 🚧 border outcomes
   eff+=s.immigration*hawk*(88-G.immigration)/55;
   eff+=s.agriculture*(G.tariff>0?-0.4:0.12);                      // 🌾 farm trade
+  eff+=partnerLeanEffect(s);                                       // 🇨🇳🇩🇪 partner deals/tariffs (0 when none)
   return eff;
 }
 

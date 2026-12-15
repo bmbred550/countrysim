@@ -75,8 +75,10 @@ assumes the pair US (home) and Mexico (foreign); a third playable country needs 
 - Screen tab keys (`dossierCountry`, `investTab`, `valuesCountry`) still use the literal "US"/"MX".
 - `parliamentary` and `one-party` governments throw "not implemented yet".
 - The world tier runs and is saved but is not shown on screen.
-- China and Germany (`data/countries/cn.js`, `de.js`) are data only so far: listed in `GameData.partners`,
-  their national totals feed the world tier, and the partner rules and screens come next.
+- China and Germany (`data/countries/cn.js`, `de.js`) are partners, listed in `GameData.partners`; their
+  national totals feed the world tier. `src/systems/partners.js` keeps `G.partners` (relation, deals, tariffs,
+  retaliation) and feeds `partnerFx()` into the economy, state lean, human capital, green stock and security.
+  Every effect is zero when the player has not acted, so seeded games replay unchanged. Screens come next.
 - The module version needs GitHub Pages or a local web server; `legacy/index.html` opens from disk.
 
 ## Roadmap
