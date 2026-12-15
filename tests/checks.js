@@ -603,6 +603,38 @@
       assert(c.passed + c.failed >= 4, "Congress voted on too few bills by day 700: " + (c.passed + c.failed));
       return "20 seats 🔵" + w.congressCount("D") + " · n² flips · propose + flip passes 11–9 · " + c.passed + " passed / " + c.failed + " failed by day 700";
     } },
+    { name: "Education: three levels, budget split, delays, old saves", run: function (w) {
+      var g = start(w, "D", "balanced");
+      play(w, 1);
+      var e = w.ensureEdu(), s = e.split;
+      assert(s.school === 50 && s.trades === 30 && s.uni === 20, "Default split should be 50/30/20");
+      var hc = w.EDU_LEVELS.reduce(function (t, l) { return t + l.w * e[l.id]; }, 0);
+      assert(Math.abs(g.G.humanCap - hc) < 1e-9, "Human capital is not the weighted sum of the three levels");
+      assert(e.pipe.school.length === 48 && e.pipe.trades.length === 6 && e.pipe.uni.length === 24, "Pipeline lengths wrong");
+      // shifting: +5 takes from the largest other level, −5 gives to the smallest; 10–80% each
+      assert(w.eduShift("uni", 1) && s.uni === 25 && s.school === 45, "+5 to universities should come from schools");
+      assert(w.eduShift("uni", -1) && s.uni === 20 && s.trades === 35, "−5 from universities should go to the smallest level");
+      while (w.eduShift("trades", 1)) {}
+      assert(s.trades === 80 && s.school === 10 && s.uni === 10 && s.school + s.trades + s.uni === 100, "Split limits not kept: " + JSON.stringify(s));
+      assert(!w.eduShift("school", -1), "A level went below 10%");
+      // delays: trades (6 months) responds within a year; schools (4 years) have not started to fall
+      var tr0 = e.trades, sc0 = e.school, uniRoot = w.eduRoot("uni"), trRoot = w.eduRoot("trades");
+      assert(trRoot > uniRoot, "Trades funding root should exceed universities after the shift");
+      play(w, 400);
+      assert(e.trades > tr0 + 1, "Trades did not rise within a year (" + tr0.toFixed(1) + " → " + e.trades.toFixed(1) + ")");
+      assert(e.pipe.school[e.pipe.school.length - 1] < e.pipe.school[0], "Cutting schools did not lower what enters the school pipeline");
+      assert(e.pipe.school[0] > e.pipe.school[e.pipe.school.length - 1] && Math.abs(w.eduTarget("school") - Math.min(95, Math.max(12, e.pipe.school[0] + w.eduBoost("school")))) < 1e-9, "Schools should still be heading for what was funded 4 years ago");
+      // a version 5 save (before education) still loads, and gets the three levels from its human capital
+      var ls = w.localStorage, key = "countrysim.save", backup = ls.getItem(key);
+      try {
+        var d = JSON.parse(JSON.stringify({ saveVersion: 5, savedAt: 0, rng: { seed: g.RNG.seed, s: g.RNG.s }, G: g.G, US: g.US, MX: g.MX, PR: g.PR }));
+        delete d.G.edu; d.G.humanCap = 61; ls.setItem(key, JSON.stringify(d));
+        assert(g.loadGame(), "Version 5 save did not load");
+        play(w, g.G.day + 1, 0);
+        assert(g.G.edu && Math.abs(g.G.edu.school - 61) < 1 && Math.abs(g.G.humanCap - 61) < 1, "Old save did not start the levels from its human capital");
+      } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
+      return "50/30/20 · shift limits ok · 🛠️ " + tr0.toFixed(1) + "→" + e.trades.toFixed(1) + " in a year · 🏫 waits · v5 save upgraded";
+    } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);
       if (!golden) return { rows: rows, info: "no recorded golden run to compare" };

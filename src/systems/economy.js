@@ -58,6 +58,7 @@ function econCalc(){
   var growthTarget=clamp(1.9+(r.infra.root-1)*1.1+(r.education.root-1)*0.5
     +(r.energy.root-1)*0.6+(r.social.root-1)*0.35+(r.security.root-1)*0.15
     +(G.humanCap-52)*0.015+Math.min(0.5,Math.sqrt(usInv)*0.06)
+    +(G.edu?(G.edu.trades-G.humanCap)*0.01+(G.edu.uni-G.humanCap)*0.01:0) // 🛠️ manufacturing · 🎓 services
     +Math.min(0.4,weightedShare()*0.02)+(G.privConf-55)*0.012
     +rrFx+inflFx+fiscalImpulse-0.9*crisisScale("infra")-0.5*crisisScale("education")
     -0.8*crisisScale("energy")-0.4*crisisScale("social")-0.3*crisisScale("debt")

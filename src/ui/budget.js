@@ -2,6 +2,15 @@
 // Moved verbatim from the game script (restructure step 9). Classic-script style on purpose: builds HTML
 // from the game globals (G, US, MX, …) and publishes its functions on window, so callers did not change.
 
+// 🏫🛠️🎓 the three education levels: stock (0–100) and share of the Education budget.
+function eduStocksHTML(){
+  var e=ensureEdu();
+  return EDU_LEVELS.map(function(l){
+    return '<span title="'+l.name+': stock '+Math.round(e[l.id])+'/100, '+e.split[l.id]+
+      '% of Education, arrives after ~'+Math.round(l.lag/12)+'y">'+l.icon+Math.round(e[l.id])+
+      '<small>·'+e.split[l.id]+'%</small></span>';}).join(" ");
+}
+
 function sectorImpactLine(c,be){
   var r=be.roots[c.id];
   if(c.id==="debt")return "💳 int. <b>"+fmt(G.debt*0.0022*be.interestMul*fedInterestMul(),1)+"/mo</b> (🏦 "+G.econ.fed.toFixed(2)+"% · "+
@@ -10,7 +19,7 @@ function sectorImpactLine(c,be){
   if(c.id==="infra")return "📈 <b class=\""+(be.revInfra>=0?"up":"down")+"\">"+sgn(be.revInfra,1)+
     " $bn/mo</b> · 👍 target <b>"+sgn(be.apprInfra,1)+"</b> · 🇲🇽 dev ×"+be.devMul.toFixed(2);
   if(c.id==="education")return "🎓 cap. <b>"+Math.round(G.humanCap)+"</b> → <b>"+
-    Math.round(be.hcTarget)+"</b> slow · 📈 <b>"+sgn(be.revEdu,1)+"</b> · 🕵 ⚠️ "+
+    Math.round(be.hcTarget)+"</b> slow · "+eduStocksHTML()+" · 📈 <b>"+sgn(be.revEdu,1)+"</b> · 🕵 ⚠️ "+
     sgn(be.exposureAdj,1)+"pts · 👍 "+sgn(be.apprEdu,1);
   if(c.id==="social")return "👍 target <b class=\""+(be.apprSocial>=0?"up":"down")+"\">"+
     sgn(be.apprSocial,1)+"</b> · 🔥 "+sgn(-(r.root-1)*0.7,2)+"/mo ⚔";
@@ -62,7 +71,7 @@ function openBudget(){
     '<div><small>💰 NET/MO</small><b class="'+(G.lastNet>=0?"up":"down")+'">'+sgn(G.lastNet,1)+
       ' $bn</b> · 💵 '+fmt(G.lastDiv,1)+' · ⚔ '+fmt(G.lastExtract,1)+'</div>'+
     '<div><small>💳/INT.</small>'+fmt(G.debt)+' · '+fmt(G.debt*0.0022*be.interestMul*fedInterestMul(),1)+'/mo · 🏦 '+G.econ.fed.toFixed(2)+'%</div>'+
-    '<div><small>🎓 CAP.</small>'+Math.round(G.humanCap)+' → '+Math.round(be.hcTarget)+'</div>'+
+    '<div><small>🎓 CAP.</small>'+Math.round(G.humanCap)+' → '+Math.round(be.hcTarget)+' · '+eduStocksHTML()+'</div>'+
     '<div><small>🏦 RESERVE</small><b class="gold">'+fmt(G.reserveFund,1)+'</b> · +'+
       fmt(reserveInflow(),1)+'/mo · '+G.budget.reserve+'% idle · cap $150bn</div>'+
     '<div><small>🏢 CAP.</small>'+fmt(G.privCap,1)+' · 😊'+Math.round(G.privConf)+
@@ -154,4 +163,4 @@ function openBudget(){
   if(gv)gv.onclick=function(){dossierCountry="US";dossierTab="values";valuesCountry="US";openDossier();};
 }
 
-Object.assign(window, { sectorImpactLine, energyToggleHTML, openBudget });
+Object.assign(window, { eduStocksHTML, sectorImpactLine, energyToggleHTML, openBudget });
