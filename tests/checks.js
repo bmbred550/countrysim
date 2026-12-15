@@ -82,6 +82,17 @@
       });
       return "ok";
     } },
+    { name: "Engine modules are loaded and wired in", run: function (w) {
+      var E = w.Engine;
+      assert(E && E.rng && E.save && E.bus && E.clock, "window.Engine is missing parts");
+      assert(w.__game.RNG === E.rng.state, "Game RNG is not the engine RNG");
+      var days = 0, months = 0;
+      E.bus.on("day", function () { days++; });
+      E.bus.on("month", function () { months++; });
+      start(w, "D", "balanced"); play(w, 60);
+      assert(days === 60 && months === 2, "Expected 60 day and 2 month events, got " + days + " and " + months);
+      return "save v" + E.save.SAVE_VERSION + " · systems " + JSON.stringify(E.clock.systems());
+    } },
     { name: "Same seed gives the same game", run: function (w) {
       start(w, "R", "market"); play(w, 400); var a = snapshot(w);
       start(w, "R", "market"); play(w, 400); var b = snapshot(w);

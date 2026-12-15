@@ -1,5 +1,6 @@
-/* President: America & Mexico: game script (moved unchanged from index.html in restructure step 5).
-   A classic script on purpose: its var globals behave exactly as before. Later steps move pieces into src/ modules. */
+/* President: America & Mexico: game script (moved from index.html in restructure step 5).
+   A classic script on purpose: its var globals behave exactly as before. It is loaded by src/main.js after the
+   engine (window.Engine) is ready. Later steps move pieces into src/ modules. */
 "use strict";
 /* Size the app shell to the *visible* viewport. 100dvh alone can run under
    iOS Safari / in-app browser chrome, leaving page bottoms unreachable. */
@@ -282,19 +283,13 @@ function platformLabel(cand){
   return VALUES.map(function(v){return v.icon+" "+(cand.platform[v.id]===0?v.a:v.b);}).join(" · ");
 }
 /* ================= SEEDED RNG ================= */
-// All game randomness goes through rnd(). Same seed + same actions = same game.
+// All game randomness goes through rnd(), backed by src/engine/rng.js. Same seed + same actions = same game.
 // Add ?seed=123 to the URL to replay a game; otherwise each new game gets a fresh seed.
-var RNG={seed:0,s:0};
-function rngSeed(n){RNG.seed=n>>>0;RNG.s=RNG.seed;}
-function nextSeed(){
-  var m=/[?&]seed=(\d+)/.exec(location.search);
-  if(m)return Number(m[1])>>>0;
-  return ((Date.now()%4294967296)^Math.floor(Math.random()*4294967296))>>>0;}
-function rnd(){ // mulberry32
-  var t=RNG.s=(RNG.s+0x6D2B79F5)|0;
-  t=Math.imul(t^(t>>>15),1|t);
-  t=(t+Math.imul(t^(t>>>7),61|t))^t;
-  return((t^(t>>>14))>>>0)/4294967296;}
+var Engine=window.Engine;
+var RNG=Engine.rng.state;
+function rngSeed(n){Engine.rng.seed(n);}
+function nextSeed(){return Engine.seedFromUrl(location.search);}
+function rnd(){return Engine.rng.next();}
 rngSeed(nextSeed());
 
 /* ================= STATE ================= */
@@ -1065,6 +1060,7 @@ function tickDay(){
   // --- month boundary settlement ---
   if(G.day%30===0)monthEnd();
   checkPoliticalMilestones();
+  Engine.clock.endOfDay(G); // systems moved to src/systems/ run here, in order
   if(G.day%30===0&&!pendingEvent&&!G.over)saveGame(true); // 💾 monthly autosave
   renderAll();
   if(sheetKind&&!pendingEvent)refreshSheet();
@@ -3323,28 +3319,18 @@ function chooseEvent(i){
   if(!pendingEvent&&!G.over&&(G.impeachDue||G.day>=G.nextElectionDay))checkPoliticalMilestones();
 }
 /* ================= SAVE / LOAD ================= */
-// One save slot in this browser's localStorage. Autosaves each month; manual save in Help.
-// SAVE_VERSION goes up whenever the saved shape changes; add an upgrade from the old version
-// to SAVE_UPGRADES so older saves keep loading.
-var SAVE_KEY="countrysim.save",SAVE_VERSION=1;
-var SAVE_UPGRADES={
-  // 1:function(d){ /* change d from version 1 to 2 */ d.saveVersion=2;return d;}
-};
+// One save slot in this browser's localStorage, format and versions in src/engine/save.js.
+// Autosaves each month; manual save in Help.
+var SAVE_VERSION=Engine.save.SAVE_VERSION;
 function saveData(){
-  return{saveVersion:SAVE_VERSION,savedAt:Date.now(),rng:{seed:RNG.seed,s:RNG.s},G:G,
+  return{rng:{seed:RNG.seed,s:RNG.s},G:G,
     US:US.map(function(s){return s;}),MX:MX.map(function(s){return s;})};}
 function saveGame(silent){
   if(!G||G.over||pendingEvent){if(!silent)toast("💾 ✗ finish the current event first");return false;}
-  try{localStorage.setItem(SAVE_KEY,JSON.stringify(saveData()));}
-  catch(e){if(!silent)toast("💾 ✗ could not save in this browser");return false;}
+  if(!Engine.save.write(localStorage,saveData())){if(!silent)toast("💾 ✗ could not save in this browser");return false;}
   if(!silent)toast("💾 ✓ saved · "+dateStr());return true;}
-function readSave(){
-  try{var raw=localStorage.getItem(SAVE_KEY);if(!raw)return null;
-    var d=JSON.parse(raw);
-    while(d&&d.saveVersion<SAVE_VERSION){var up=SAVE_UPGRADES[d.saveVersion];if(!up)return null;d=up(d);}
-    if(!d||d.saveVersion!==SAVE_VERSION||!d.G)return null;
-    return d;}catch(e){return null;}}
-function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}}
+function readSave(){return Engine.save.read(localStorage);}
+function clearSave(){Engine.save.clear(localStorage);}
 function restoreStates(list,saved){
   var byA={};(saved||[]).forEach(function(x){byA[x.a]=x;});
   list.forEach(function(s){if(byA[s.a])Object.assign(s,byA[s.a]);});}
@@ -3424,5 +3410,5 @@ window.__game={get G(){return G;},tickDay:tickDay,MX:MX,US:US,VALUES:VALUES,inve
   incursionAction:incursionAction,openBudget2:openBudget,openEconomy2:openEconomy,
   TOTAL_DAYS:TOTAL_DAYS,PARTIES:PARTIES,
   RNG:RNG,rngSeed:rngSeed,rnd:rnd,
-  saveGame:saveGame,loadGame:loadGame,readSave:readSave,clearSave:clearSave,SAVE_VERSION:SAVE_VERSION,
+  Engine:Engine,saveGame:saveGame,loadGame:loadGame,readSave:readSave,clearSave:clearSave,SAVE_VERSION:SAVE_VERSION,
   get pending(){return pendingEvent;}};

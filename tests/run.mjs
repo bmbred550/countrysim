@@ -70,6 +70,21 @@ for (let i = 0; i < names.length; i++) {
   await page.close();
 }
 
+// Cache-busting: every ?v= in index.html and src/ must be the same number, or phones may mix old and new files.
+{
+  const { readdir } = await import("node:fs/promises");
+  const files = ["index.html"];
+  const walk = async (dir) => { for (const e of await readdir(join(ROOT, dir), { withFileTypes: true })) {
+    const rel = dir + "/" + e.name;
+    if (e.isDirectory()) await walk(rel); else if (/\.(js|html)$/.test(e.name)) files.push(rel);
+  } };
+  await walk("src");
+  const found = {};
+  for (const f of files) for (const m of (await readFile(join(ROOT, f), "utf8")).matchAll(/\?v=(\d+)/g)) (found[m[1]] = found[m[1]] || new Set()).add(f);
+  const versions = Object.keys(found);
+  report(versions.length === 1, "All ?v= cache numbers match", versions.length === 1 ? "v=" + versions[0] : versions.map((v) => "v=" + v + " in " + [...found[v]].join(", ")).join(" · "));
+}
+
 // Layout: no sideways scrolling at phone portrait, phone landscape or desktop size.
 for (const [w, h] of [[320, 640], [390, 844], [844, 390], [1280, 800]]) {
   const { page, errors } = await gamePage(w, h);

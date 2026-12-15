@@ -4,11 +4,13 @@ Notes for AI tools (or humans) editing this game.
 
 ## Structure
 
-- `index.html` — page shell: markup only, plus one stylesheet and one script tag.
+- `index.html` — page shell: markup only, plus one stylesheet and one module script tag.
 - `styles/game.css` — all game styles.
-- `src/legacy-main.js` — the game script, a classic (non-module) script whose `var` globals behave exactly as when it was inline. The restructure moves it piece by piece into `src/` modules.
-- No build step: GitHub Pages serves these files as they are. No external assets, fonts, CDNs, or network calls; everything stays inside this repository. When a CSS or JS file changes, bump its `?v=` number in `index.html` so phones do not mix cached old and new files.
-- **This replaces the old "one self-contained file" rule** (restructure step 5). The game now needs its folder, not just one file: it runs from GitHub Pages, or offline from a downloaded copy of the whole repository (classic scripts load from local files; ES modules, coming later, will need Pages or a local server). `legacy/index.html` is the last single-file version.
+- `src/main.js` — boot module: builds `window.Engine`, then loads `src/legacy-main.js`.
+- `src/engine/` — ES modules with no DOM access: `rng.js` (seeded mulberry32 + `?seed=`), `save.js` (save format, `SAVE_VERSION`, `UPGRADES`), `events.js` (bus; `day` and `month` events), `clock.js` (daily/monthly system pipeline, called at the end of `tickDay()` via `Engine.clock.endOfDay(G)`).
+- `src/legacy-main.js` — the rest of the game, a classic (non-module) script whose `var` globals behave exactly as when it was inline; it reaches the engine through `window.Engine`. The restructure moves it piece by piece into `src/` modules (systems register with `Engine.clock.onDay/onMonth`).
+- No build step: GitHub Pages serves these files as they are. No external assets, fonts, CDNs, or network calls; everything stays inside this repository. Every `?v=N` in `index.html` and `src/` (including inside `import` paths) is the same number; bump all of them in any PR that changes a CSS or JS file, so phones do not mix cached old and new files. A check in `tests/run.mjs` enforces that they match.
+- **This replaces the old "one self-contained file" rule** (restructure steps 5–6). The game runs from GitHub Pages; because it uses ES modules, a downloaded copy needs a local web server (opening `index.html` from disk does not work). `legacy/index.html` is the last single-file version and still opens from disk.
 - `README.md` — player-facing description and how to play. Keep it about the game only.
 - `GRAPHICS.md` — visual style notes.
 - `.nojekyll` — empty marker file; leave it in place.
