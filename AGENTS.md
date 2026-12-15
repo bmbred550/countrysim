@@ -8,6 +8,7 @@ Notes for AI tools (or humans) editing this game.
 - `README.md` — player-facing description and how to play. Keep it about the game only.
 - `GRAPHICS.md` — visual style notes.
 - `.nojekyll` — empty marker file; leave it in place.
+- `legacy/index.html` — frozen copy of the single-file game from before the modular restructure, kept playable as a fallback. Never edit it; changes go to the main game.
 
 ## Game model (do not break these interactions)
 
