@@ -100,6 +100,7 @@ function wireDebate(again) {
 // Short card when a bill is introduced: let the debate run, or open it to lobby.
 function showBillIntro() {
   var c = ensureCongress(), bill = c.bill; if (!bill || pendingEvent) return;
+  if (bill.by === "you") { openDebate(); return; } // you proposed it from Politics: go straight to the debate
   var law = lawById(bill.id), was = speed;
   pendingEvent = { title: "🏛️ Bill introduced", bill: true,
     body: '<b>' + law.icon + ' ' + law.name + '</b> · ' + billByLabel(bill.by) + lawFxHTML(law) +
