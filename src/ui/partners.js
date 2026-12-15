@@ -45,7 +45,7 @@ function stanceLabel(s) {
 window.pendingPInvest = null; // { pid, a, channel, amt, source }
 
 function partnerChannelCardsHTML(s) {
-  var tiers = [1, 5, 10, 25];
+  var tiers = [INVEST_STEP]; // one $5bn step (src/systems/investment.js)
   function btns(channel) {
     return '<div class="amt">' + tiers.map(function (a) {
       var pv = partnerInvestPreview(s, channel, a);

@@ -49,6 +49,10 @@ function southJobsShare(){var names=["Chiapas","Oaxaca","Guerrero","Veracruz","P
   var f=function(x){return names.indexOf(x.n)>=0;};
   return shareW("shareGov",f)+0.9*shareW("sharePriv",f);}
 
+// Every investment is one step of $5bn (Bee, 2026-12-15): the invest screens offer a single amount per channel,
+// and raising debt for a government deal raises $5bn each time.
+window.INVEST_STEP=5;
+
 function reserveInflow(){return 40*(G.budget.reserve||0)/100;}
 
 function budgetRoom(){return Math.max(0,14-(G.budgetStrain||0));}

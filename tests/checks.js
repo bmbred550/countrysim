@@ -471,12 +471,19 @@
       d.getElementById("pInvConfirm").click();
       var js = g.PR.cn.filter(function (s) { return s.a === "JS"; })[0];
       assert(js.sharePriv > 0, "Private investment via the sheet did nothing");
-      d.querySelector('[data-pinv="gov:10"]').click();
+      assert(d.querySelectorAll("[data-pinv]").length === 2, "Partner sheet should offer one $5bn button per channel");
+      d.querySelector('[data-pinv="gov:5"]').click();
       d.querySelector('[data-pinvsrc="reserve"]').click();
       d.getElementById("pInvConfirm").click();
       assert(js.shareGov > 0 && g.G.reserveFund < 100, "Government investment from the reserve did nothing");
       var sh = js.share; d.getElementById("pDivestBtn") ? 0 : 0;
       if (js.share > 0.5) { d.getElementById("pDivestBtn").click(); assert(js.share < sh, "Sell button did nothing"); }
+      g.openState(g.MX[0]);
+      var mxBtns = Array.prototype.map.call(d.querySelectorAll("[data-invchan]"), function (b) { return b.getAttribute("data-invchan"); });
+      assert(mxBtns.join(",") === "priv:5,gov:5", "Mexico sheet should offer only $5bn, got " + mxBtns.join(","));
+      g.openState(g.US[0]);
+      mxBtns = Array.prototype.map.call(d.querySelectorAll("[data-invchan]"), function (b) { return b.getAttribute("data-invchan"); });
+      assert(mxBtns.join(",") === "priv:5,gov:5", "US sheet should offer only $5bn, got " + mxBtns.join(","));
       w.closeSheet(); g.openScreen("invest");
       d.querySelector('[data-invtab="de"]').click();
       assert(d.querySelectorAll("[data-pstate]").length === 16, "Germany invest list should have 16 rows");
