@@ -716,6 +716,23 @@
       w.closeSheet();
       return "taps, enact, aid, Budget › and ☰ links ok";
     } },
+    { name: "Politics has Election, Congress and Impeach tabs with the ◆ balance on each", run: function (w) {
+      var g = start(w, "D", "balanced"), d = w.document;
+      play(w, 5); g.G.influence = 13.6;
+      g.openScreen("politics");
+      var tabs = d.querySelectorAll("[data-ptab]");
+      assert(tabs.length === 3, "Politics should have 3 tabs, has " + tabs.length);
+      assert(d.querySelectorAll("[data-path]").length > 0 && !d.querySelector("[data-propose]"), "Election tab should show paths only");
+      assert(/◆ 13/.test(d.querySelector(".infpill").textContent), "◆ balance missing on the Election tab");
+      d.querySelector('[data-ptab="congress"]').click();
+      assert(d.querySelectorAll("[data-propose]").length > 0 && !d.querySelector("[data-path]"), "Congress tab broken");
+      assert(/◆ 13/.test(d.querySelector(".infpill").textContent), "◆ balance missing on the Congress tab");
+      d.querySelector('[data-ptab="impeach"]').click();
+      assert(d.getElementById("whipBtn") && !d.querySelector("[data-propose]"), "Impeach tab broken");
+      w.closeSheet(); g.openScreen("politics");
+      assert(d.getElementById("whipBtn"), "Politics should reopen on the last tab");
+      return "3 tabs · ◆ pill · remembers last tab";
+    } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);
       if (!golden) return { rows: rows, info: "no recorded golden run to compare" };

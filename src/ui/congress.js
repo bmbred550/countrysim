@@ -104,6 +104,8 @@ function showBillIntro() {
   pendingEvent = { title: "🏛️ Bill introduced", bill: true,
     body: '<b>' + law.icon + ' ' + law.name + '</b> · ' + billByLabel(bill.by) + lawFxHTML(law) +
       hemicycleSVG(c.seats, bill.lean) + debateTallyHTML(bill) +
+      '<div class="infpill">◆ <b>' + Math.floor(G.influence) + '</b> <span class="sm mut">/ 24 · +' + influenceRate().toFixed(1) +
+      '/mo · 1st lobby ◆1, n lobbies = ◆n²</span></div>' +
       '<span class="sm mut">30-day debate: lobby members in 🗳️ Politics → 🏛️ Congress (◆n²). Moderates drift every 10 days and lobbied members can slip back.</span>',
     choices: [
       { label: "▶ Let the debate run", fn: function () { if (was > 0) setTimeout(function () { if (!pendingEvent) setSpeed(was); }, 0); } },
@@ -113,7 +115,7 @@ function showBillIntro() {
 
 // Politics, scrolled to the bill on the floor.
 function openDebate() {
-  openPolitics();
+  politicsTab = "congress"; openPolitics();
   var el = document.getElementById("debateCard"); if (el && el.scrollIntoView) el.scrollIntoView();
 }
 
