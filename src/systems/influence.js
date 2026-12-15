@@ -9,6 +9,6 @@
    Defector debuff then cuts the gain by up to 45%. Start ◆12, cap ◆24, prorated daily. */
 function influenceBaseRate(){return G?1.6/(1+Math.exp(-(G.approval-45)/10)):1;}
 
-function influenceRate(){return influenceBaseRate()*(1-Math.min(0.45,(G?G.defectorDebuff:0)*0.025));}
+function influenceRate(){return influenceBaseRate()*(1-Math.min(0.45,(G?G.defectorDebuff:0)*0.025))*lawFx().infMul;} // 🏛️ Oversight Act (×1 when none)
 
 Object.assign(window, { influenceBaseRate, influenceRate });

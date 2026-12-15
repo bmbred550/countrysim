@@ -82,6 +82,7 @@ assumes the pair US (home) and Mexico (foreign); a third playable country needs 
   `src/ui/partners.js` draws the partner panels and region sheets. The Map tab has a switcher
   (`mapView`: "NA" for US+Mexico, or a partner id). Partner regions are live objects in `PR.cn` / `PR.de`
   (like `MX`), saved as `PR` beside `US`/`MX`; each has a stance (`ideo`) and sentiment (`sent`).
+- Congress (`src/systems/congress.js`, bills in `data/laws.js`, state in `G.congress`) runs on `clock.onDay("congress")`; laws reach other systems only through `lawFx()`, read in economy, budget (`effShare`), immigration, influence, impeachment, investment (`privConfTarget`) and the core revenue/human-capital lines.
 - The module version needs GitHub Pages or a local web server; `legacy/index.html` opens from disk.
 
 ## Roadmap

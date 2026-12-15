@@ -23,17 +23,17 @@ function isResourceState(st){
 }
 
 function econCalc(){
-  var e=G.econ,be=budgetEffects(),r=be.roots,pf=partnerFx(); // 🇨🇳🇩🇪 partner deals/tariffs (0 when none)
+  var e=G.econ,be=budgetEffects(),r=be.roots,pf=partnerFx(),lf=lawFx(); // 🇨🇳🇩🇪 partner deals/tariffs, 🏛️ laws (0 when none)
   // ⛏️ raw-material supply stock target (lagged in tickEcon)
   var usRes=0;US.forEach(function(st){if(isResourceState(st))usRes+=(st.invPriv||0)+(st.invGov||0);});
   var mxRes=0;MX.forEach(function(st){if(isResourceState(st)&&!st.occ)mxRes+=st.share||0;});
   var energySupply=G.greenDev?G.greenStock*0.35:effShare("energy")*1.3;
-  var supplyTarget=clamp(energySupply+Math.sqrt(usRes)*1.5+Math.sqrt(mxRes)*2.0+pf.supply,0,100); // 🇨🇳🇩🇪 resource shares
+  var supplyTarget=clamp(energySupply+Math.sqrt(usRes)*1.5+Math.sqrt(mxRes)*2.0+pf.supply+lf.supply,0,100); // 🇨🇳🇩🇪 resource shares
   var transCost=G.greenDev?clamp((45-G.greenStock)*0.16,0,7):0; // 🌱 transition cost first
   var rawTarget=clamp(100+transCost-e.rawSupply*0.42+(G.tariff>0?11:0)
     +38*crisisScale("energy") // ⚡🚨 blackouts → supply shock
     +Math.max(0,-G.relation)*0.16+occupied().length*6+(G.borderMil>0?4:0)
-    +(G.militarise>0?3:0)+(G.disruption>0?5:0)-(G.tradeDeal>0?5:0)+pf.raw,52,185);
+    +(G.militarise>0?3:0)+(G.disruption>0?5:0)-(G.tradeDeal>0?5:0)+pf.raw+lf.raw,52,185);
   var rawPush=clamp((e.raw-100)*0.035,-1.2,2.3);
   // 👷 labour: tightness (unemp) + immigration supply vs welfare reservation wage
   var wageTarget=clamp(3.1+Math.max(0,4.6-e.unemp)*0.95-Math.max(0,e.unemp-5)*0.55
@@ -63,7 +63,7 @@ function econCalc(){
     -0.8*crisisScale("energy")-0.4*crisisScale("social")-0.3*crisisScale("debt")
     +(G.tradeDeal>0?0.25:0)-(G.tariff>0?0.35:0)
     +clamp(G.relation,-60,60)*0.004+clamp((G.immigration-95)*0.006,-0.35,0.4)
-    -occupied().length*0.15-(G.disruption>0?0.3:0)-(G.treasury<0?0.25:0)+pf.growth,-4.2,6.2);
+    -occupied().length*0.15-(G.disruption>0?0.3:0)-(G.treasury<0?0.25:0)+pf.growth+lf.growth,-4.2,6.2);
   var unempTarget=clamp(4.4-(e.growth-2)*0.55,2.6,11);
   // 🇲🇽 proxy strip only (no second sim)
   var mxGrowth=clamp(1.7+weightedShare()*0.05+G.relation*0.008-G.grievance*0.012

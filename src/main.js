@@ -2,47 +2,49 @@
 // game core (src/game-core.js), a classic script that reaches the engine through window.Engine and the
 // data through window.GameData.
 // Keep every ?v= number in index.html and src/ the same; bump it in each PR that changes a file.
-import { createRng, seedFromUrl } from "./engine/rng.js?v=19";
-import * as save from "./engine/save.js?v=19";
-import { createBus } from "./engine/events.js?v=19";
-import { createClock } from "./engine/clock.js?v=19";
-import { validateCountry } from "../data/schema.js?v=19";
-import us from "../data/countries/us.js?v=19";
-import mx from "../data/countries/mx.js?v=19";
-import cn from "../data/countries/cn.js?v=19";
-import de from "../data/countries/de.js?v=19";
-import { createGovernment } from "./gov/index.js?v=19";
-import world from "../data/world/world.js?v=19";
-import { initWorld, registerTiers } from "./sim/tiers.js?v=19";
+import { createRng, seedFromUrl } from "./engine/rng.js?v=20";
+import * as save from "./engine/save.js?v=20";
+import { createBus } from "./engine/events.js?v=20";
+import { createClock } from "./engine/clock.js?v=20";
+import { validateCountry } from "../data/schema.js?v=20";
+import us from "../data/countries/us.js?v=20";
+import mx from "../data/countries/mx.js?v=20";
+import cn from "../data/countries/cn.js?v=20";
+import de from "../data/countries/de.js?v=20";
+import { createGovernment } from "./gov/index.js?v=20";
+import world from "../data/world/world.js?v=20";
+import laws from "../data/laws.js?v=20";
+import { initWorld, registerTiers } from "./sim/tiers.js?v=20";
 // Game systems (rules). Each publishes its functions on window.
-import "./systems/influence.js?v=19";
-import "./systems/economy.js?v=19";
-import "./systems/budget.js?v=19";
-import "./systems/investment.js?v=19";
-import "./systems/values.js?v=19";
-import "./systems/lean.js?v=19";
-import "./systems/elections.js?v=19";
-import "./systems/impeachment.js?v=19";
-import "./systems/immigration.js?v=19";
-import "./systems/equity.js?v=19";
-import "./systems/diplomacy.js?v=19";
-import "./systems/intel.js?v=19";
-import "./systems/military.js?v=19";
-import "./systems/partners.js?v=19";
+import "./systems/influence.js?v=20";
+import "./systems/economy.js?v=20";
+import "./systems/budget.js?v=20";
+import "./systems/investment.js?v=20";
+import "./systems/values.js?v=20";
+import "./systems/lean.js?v=20";
+import "./systems/elections.js?v=20";
+import "./systems/impeachment.js?v=20";
+import "./systems/immigration.js?v=20";
+import "./systems/equity.js?v=20";
+import "./systems/diplomacy.js?v=20";
+import "./systems/intel.js?v=20";
+import "./systems/military.js?v=20";
+import "./systems/partners.js?v=20";
+import "./systems/congress.js?v=20";
 // Screens. Each publishes its functions on window.
-import "./ui/hud.js?v=19";
-import "./ui/sheet.js?v=19";
-import "./ui/values.js?v=19";
-import "./ui/state.js?v=19";
-import "./ui/budget.js?v=19";
-import "./ui/economy.js?v=19";
-import "./ui/menu.js?v=19";
-import "./ui/invest.js?v=19";
-import "./ui/diplomacy.js?v=19";
-import "./ui/partners.js?v=19";
-import "./ui/dossier.js?v=19";
-import "./ui/politics.js?v=19";
-import "./ui/start.js?v=19";
+import "./ui/hud.js?v=20";
+import "./ui/sheet.js?v=20";
+import "./ui/values.js?v=20";
+import "./ui/state.js?v=20";
+import "./ui/budget.js?v=20";
+import "./ui/economy.js?v=20";
+import "./ui/menu.js?v=20";
+import "./ui/invest.js?v=20";
+import "./ui/diplomacy.js?v=20";
+import "./ui/partners.js?v=20";
+import "./ui/dossier.js?v=20";
+import "./ui/politics.js?v=20";
+import "./ui/start.js?v=20";
 
 const bus = createBus();
 window.Engine = {
@@ -55,7 +57,7 @@ window.Engine = {
 
 const countries = { us, mx, cn, de };
 const problems = Object.values(countries).flatMap(validateCountry);
-window.GameData = { countries, validateCountry, problems };
+window.GameData = { countries, validateCountry, problems, laws };
 
 // The player's country and its government rules (election cycle, game length, votes needed to win).
 if (!problems.length) {
@@ -75,6 +77,7 @@ if (!problems.length) {
   window.Engine.initWorld = () => initWorld(worldData);
   registerTiers(window.Engine.clock, worldData);
   window.registerPartners(window.Engine.clock);
+  window.registerCongress(window.Engine.clock);
 }
 
 if (problems.length) {
@@ -87,6 +90,6 @@ if (problems.length) {
 }
 
 const core = document.createElement("script");
-core.src = "src/game-core.js?v=19";
+core.src = "src/game-core.js?v=20";
 core.async = false;
 document.body.appendChild(core);

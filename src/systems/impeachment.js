@@ -18,6 +18,7 @@ function impeachmentRisk(){
   add("💳🚨 default scare",6*crisisScale("debt"));
   add("🇲🇽⚔ contested state",G.incursion&&G.incursion.stage==="contested"?8:0);
   add("🔀 distrust −"+G.defectorDebuff.toFixed(0),G.defectorDebuff*0.35);
+  if(lawFx().impeach)add("🔍 oversight",lawFx().impeach); // 🏛️ laws in force (none when 0)
   add("🛡️ whip shield",-G.whipShield);
   if(G.impeachImmunity>0)add("🕊️ immunity ("+durStr(G.impeachImmunity)+")",-40);
   return{risk:clamp(risk,0,100),parts:parts};

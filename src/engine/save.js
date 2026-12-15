@@ -3,7 +3,7 @@
 // a function that turns a save of that version into the next one.
 
 export const SAVE_KEY = "countrysim.save";
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export const UPGRADES = {
   // Version 1 → 2 (restructure step 11): games gained G.world. Leave it empty; the world tier
@@ -15,6 +15,9 @@ export const UPGRADES = {
   // Version 3 → 4 (partner regions): saves gained PR, the China and Germany regions. Older saves start them
   // from the data values when loaded (src/game-core.js loadGame).
   3: (d) => { d.saveVersion = 4; return d; },
+  // Version 4 → 5 (Congress): games gained G.congress. Leave it empty; the Congress rules create it at the
+  // next day (src/systems/congress.js ensureCongress).
+  4: (d) => { d.saveVersion = 5; return d; },
 };
 
 export function encode(payload) {
