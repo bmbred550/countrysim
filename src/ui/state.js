@@ -5,7 +5,7 @@
 
 /* ===== investment channel UI (🏢 private vs 🏛️ government, preview first) ===== */
 function channelCardsHTML(s){
-  var isMX=s.country===FOREIGN,tiers=isMX?[1,5,10,25]:[5,10,25];
+  var isMX=s.country===FOREIGN,tiers=[INVEST_STEP]; // one $5bn step (src/systems/investment.js)
   function btns(channel){
     return '<div class="amt">'+tiers.map(function(a){
       var pv=investPreview(s,channel,a);
