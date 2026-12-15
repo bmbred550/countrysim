@@ -159,6 +159,7 @@ function openPolitics(){
         (!G.chosenPath?'<br>🗳️ pick path':dte>180?'<br>Season −180d':"")+'</div>'+
         '<button data-campaign="'+a.id+'" '+(ok?"":"disabled")+' style="width:100%;margin-top:8px">'+
         a.icon+' ▶</button></div>';}).join("")+'</div>';
+  h+=congressHTML(); // 🏛️ Congress: seats, laws in force, propose a bill
   h+='<div class="sect">🏛️⚠️ Impeach</div>'+
     meterHTML("🏛️ Risk",imp.risk,0,100,imp.risk>=65?"var(--down)":imp.risk>=40?"var(--gold)":"var(--up)",
       "<b>"+Math.round(imp.risk)+"</b>/100 · warn 65 · vote 85",65)+
@@ -183,6 +184,7 @@ function openPolitics(){
   Array.prototype.forEach.call(document.querySelectorAll("[data-campaign]"),function(b){
     b.onclick=function(){campaignAction(b.getAttribute("data-campaign"));};});
   var wb=document.getElementById("whipBtn");if(wb)wb.onclick=whipVotes;
+  wireCongress();
   wireElectionMap();
   Array.prototype.forEach.call(document.querySelectorAll("[data-swingsort]"),function(b){
     b.onclick=function(){swingSort=b.getAttribute("data-swingsort");openPolitics();};});
