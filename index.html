@@ -347,8 +347,9 @@ button.dangerbtn{background:linear-gradient(180deg,#a83a32,#7d2a24);border-color
   <h2 style="font-size:16px">🏛️ Stance <span class="sm mut">→ starting ⚖️ values</span></h2>
   <div class="stances" id="stances"></div>
 </div><div class="startfoot">
+  <button id="loadBtn" style="display:none;width:100%;min-height:48px;margin-bottom:8px">💾 Continue saved game</button>
   <button id="startBtn">▶ Start — Year 1 of 10</button>
-  <p class="sm mut">Game approx. · no save (session only).</p>
+  <p class="sm mut">Game approx. · 💾 autosave monthly (this browser).</p>
 </div></div>
 
 <script>
@@ -1417,6 +1418,7 @@ function tickDay(){
   // --- month boundary settlement ---
   if(G.day%30===0)monthEnd();
   checkPoliticalMilestones();
+  if(G.day%30===0&&!pendingEvent&&!G.over)saveGame(true); // 💾 monthly autosave
   renderAll();
   if(sheetKind&&!pendingEvent)refreshSheet();
 }
@@ -2478,7 +2480,7 @@ function legacyHTML(){
     ' · 💵 '+fmt(G.cumDiv,1)+' · 🎁 '+fmt(G.cumAid,1)+' · 💰 '+fmt(G.treasury)+'</p>';
 }
 function gameOver(kind,detail){
-  G.over=true;G.endKind=kind;setSpeed(0);pendingEvent=null;
+  G.over=true;clearSave();G.endKind=kind;setSpeed(0);pendingEvent=null;
   var titles={win:"🏆 Victory — 5/5",
     election:"🗳️ Defeat",
     impeached:"🏛️ Removed"};
@@ -3649,10 +3651,13 @@ function openHelp(){
    '🔀 defector debuff · 🌱 green stock · 📜 demand · 🚫 banned · ▲▼ up/down · √ diminishing<br>'+
    '📈 growth · 🔥 inflation (⚔ sheet: unrest) · 🏦 Fed rate 🔒 · 👷 jobless · 💵 wages · ⛏️ raw · 🦅 hike · 🕊️ cut<br>'+
    '🛟 sector reserve · 🚨 sector crisis · 🇲🇽⚔ incursion</div>'+
+   '<div class="diagram"><b>💾 Save</b> autosave each month (this browser only) · one slot</div>'+
+   '<button id="saveBtn" style="width:100%;margin-bottom:8px">💾 Save now</button>'+
    '<button id="restartBtn" style="width:100%">🔄 Restart</button>';
   openSheet("❓ Help",h,"help");
+  document.getElementById("saveBtn").onclick=function(){saveGame(false);};
   document.getElementById("restartBtn").onclick=function(){
-    closeSheet();setSpeed(0);document.getElementById("start").style.display="flex";document.querySelector("#start .wrap").scrollTop=0;};
+    closeSheet();setSpeed(0);refreshLoadBtn();document.getElementById("start").style.display="flex";document.querySelector("#start .wrap").scrollTop=0;};
 }
 function showEvent(){
   var ev=pendingEvent;
@@ -3670,6 +3675,40 @@ function chooseEvent(i){
   G.immigration=immigrationCalc().flow;renderAll();
   if(!pendingEvent&&!G.over&&(G.impeachDue||G.day>=G.nextElectionDay))checkPoliticalMilestones();
 }
+/* ================= SAVE / LOAD ================= */
+// One save slot in this browser's localStorage. Autosaves each month; manual save in Help.
+// SAVE_VERSION goes up whenever the saved shape changes; add an upgrade from the old version
+// to SAVE_UPGRADES so older saves keep loading.
+var SAVE_KEY="countrysim.save",SAVE_VERSION=1;
+var SAVE_UPGRADES={
+  // 1:function(d){ /* change d from version 1 to 2 */ d.saveVersion=2;return d;}
+};
+function saveData(){
+  return{saveVersion:SAVE_VERSION,savedAt:Date.now(),rng:{seed:RNG.seed,s:RNG.s},G:G,
+    US:US.map(function(s){return s;}),MX:MX.map(function(s){return s;})};}
+function saveGame(silent){
+  if(!G||G.over||pendingEvent){if(!silent)toast("💾 ✗ finish the current event first");return false;}
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(saveData()));}
+  catch(e){if(!silent)toast("💾 ✗ could not save in this browser");return false;}
+  if(!silent)toast("💾 ✓ saved · "+dateStr());return true;}
+function readSave(){
+  try{var raw=localStorage.getItem(SAVE_KEY);if(!raw)return null;
+    var d=JSON.parse(raw);
+    while(d&&d.saveVersion<SAVE_VERSION){var up=SAVE_UPGRADES[d.saveVersion];if(!up)return null;d=up(d);}
+    if(!d||d.saveVersion!==SAVE_VERSION||!d.G)return null;
+    return d;}catch(e){return null;}}
+function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}}
+function restoreStates(list,saved){
+  var byA={};(saved||[]).forEach(function(x){byA[x.a]=x;});
+  list.forEach(function(s){if(byA[s.a])Object.assign(s,byA[s.a]);});}
+function loadGame(){
+  var d=readSave();if(!d){toast("💾 ✗ no usable save");return false;}
+  setSpeed(0);restoreStates(US,d.US);restoreStates(MX,d.MX);
+  G=d.G;RNG.seed=d.rng.seed>>>0;RNG.s=d.rng.s|0;_evCache.key="";
+  pendingEvent=null;pendingReform=null;selected=null;closeSheet();
+  document.getElementById("start").style.display="none";
+  toast("💾 ✓ loaded · "+dateStr());renderAll();return true;}
+
 /* ================= SPEED / START ================= */
 function setSpeed(s){
   speed=s;clearInterval(timer);
@@ -3710,6 +3749,11 @@ document.getElementById("startBtn").onclick=function(){
   setSpeed(0);renderAll();
 };
 renderStances();
+function refreshLoadBtn(){var d=readSave(),b=document.getElementById("loadBtn");
+  b.style.display=d?"block":"none";
+  if(d){var m=Math.floor(d.G.day/30);b.textContent="💾 Continue — "+MONTHS[m%12]+" Y"+(1+Math.floor(m/12));}}
+document.getElementById("loadBtn").onclick=function(){loadGame();};
+refreshLoadBtn();
 // expose for automated logic checks
 window.__game={get G(){return G;},tickDay:tickDay,MX:MX,US:US,VALUES:VALUES,invest:invest,invade:invade,
   occAction:occAction,covertOp:covertOp,doSurveillance:doSurveillance,upgradeSpy:upgradeSpy,
@@ -3733,6 +3777,7 @@ window.__game={get G(){return G;},tickDay:tickDay,MX:MX,US:US,VALUES:VALUES,inve
   incursionAction:incursionAction,openBudget2:openBudget,openEconomy2:openEconomy,
   TOTAL_DAYS:TOTAL_DAYS,PARTIES:PARTIES,
   RNG:RNG,rngSeed:rngSeed,rnd:rnd,
+  saveGame:saveGame,loadGame:loadGame,readSave:readSave,clearSave:clearSave,SAVE_VERSION:SAVE_VERSION,
   get pending(){return pendingEvent;}};
 </script>
 </body>
