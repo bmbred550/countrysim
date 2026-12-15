@@ -6,8 +6,9 @@ Notes for AI tools (or humans) editing this game.
 
 - `index.html` — page shell: markup only, plus one stylesheet and one module script tag.
 - `styles/game.css` — all game styles.
-- `src/main.js` — boot module: builds `window.Engine`, then loads `src/legacy-main.js`.
+- `src/main.js` — boot module: builds `window.Engine`, loads and checks country data into `window.GameData`, then loads `src/legacy-main.js`.
 - `src/engine/` — ES modules with no DOM access: `rng.js` (seeded mulberry32 + `?seed=`), `save.js` (save format, `SAVE_VERSION`, `UPGRADES`), `events.js` (bus; `day` and `month` events), `clock.js` (daily/monthly system pipeline, called at the end of `tickDay()` via `Engine.clock.endOfDay(G)`).
+- `data/countries/us.js`, `data/countries/mx.js` — country data (government, legislature, money, and every state: tile position, population, ideology, industries, EV, lean, sensitivities…) as plain objects; edit numbers here, not in the script. `data/schema.js` (`validateCountry`) checks them at start-up (a broken file shows a red error page instead of the game) and in the tests. New countries follow the same shape.
 - `src/legacy-main.js` — the rest of the game, a classic (non-module) script whose `var` globals behave exactly as when it was inline; it reaches the engine through `window.Engine`. The restructure moves it piece by piece into `src/` modules (systems register with `Engine.clock.onDay/onMonth`).
 - No build step: GitHub Pages serves these files as they are. No external assets, fonts, CDNs, or network calls; everything stays inside this repository. Every `?v=N` in `index.html` and `src/` (including inside `import` paths) is the same number; bump all of them in any PR that changes a CSS or JS file, so phones do not mix cached old and new files. A check in `tests/run.mjs` enforces that they match.
 - **This replaces the old "one self-contained file" rule** (restructure steps 5–6). The game runs from GitHub Pages; because it uses ES modules, a downloaded copy needs a local web server (opening `index.html` from disk does not work). `legacy/index.html` is the last single-file version and still opens from disk.

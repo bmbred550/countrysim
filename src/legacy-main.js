@@ -20,140 +20,29 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",fitView
 function M(n,a,cap,pop,ideo,out,dev,unemp,ind,res,geo,border,mig,ret,vol,x,y){
   return{country:"MX",n:n,a:a,cap:cap,pop:pop,ideo:ideo,out:out,dev:dev,unemp:unemp,ind:ind,res:res,geo:geo,
   border:!!border,mig:mig,ret:ret,vol:vol,x:x,y:y,share:0,sharePriv:0,shareGov:0,sent:8,occ:null};}
-var MX=[
-M("Baja California","BC","Mexicali",3.8,18,15,72,3.2,"🏭 factories · 🚗 auto parts · 🍺 drinks","⚡ geothermal · 🐟 fisheries","🚧 border · 🌵 desert · ⚓ Pacific port",1,72,1.15,.5,1,0),
-M("Sonora","SON","Hermosillo",3.0,8,13,68,3.6,"🚗 autos · 🌽 agriculture · ⛏️ mining","🟠 copper · 🥇 gold · 🐄 cattle","🚧 border · 🌵 Sonoran desert · ⚓ Gulf port",1,58,1.1,.8,2,0),
-M("Chihuahua","CHIH","Chihuahua",3.7,22,16,70,3.4,"🏭 maquiladoras · ✈️ aerospace · 🐄 ranching","⛏️ silver · 🪵 timber","🚧 border · 🏜️ largest state · ⛰️ Sierra Madre",1,64,1.15,.5,3,0),
-M("Coahuila","COAH","Saltillo",3.1,26,15,74,3.8,"🚗 autos · 🔩 steel · 🍇 wine","⚫ coal · ⛏️ minerals","🚧 border · 🌵 desert · ⛰️ mountains",1,52,1.15,.6,4,0),
-M("Nuevo León","NL","Monterrey",5.8,34,22,82,3.5,"🏭 industry · 🍺 brewing · 🏦 finance","⛏️ limestone · ⚡ energy","🚧 border · ⛰️ Sierra Madre · 🏙️ Monterrey hub",1,48,1.2,.35,5,0),
-M("Tamaulipas","TAM","Ciudad Victoria",3.5,2,14,64,4.2,"🛢️ petrochemicals · 🏭 factories · 🦐 fishing","🛢️ oil & gas · 🌾 sorghum","🚧 border · 🌊 Gulf coast · ⚓ ports",1,68,1.1,.8,6,0),
-M("Baja California Sur","BCS","La Paz",0.8,6,5,66,3.0,"🏖️ tourism · 🐟 fishing · 🧂 salt","🧂 salt · 🐟 tuna","🏝️ peninsula · 🌵 desert · 🌊 two seas",0,30,1.0,.9,1,1),
-M("Sinaloa","SIN","Culiacán",3.0,-6,10,60,4.0,"🌽 agriculture · 🦐 shrimp · 🍅 produce","🌾 grains · 🐟 fisheries","🌊 Pacific coast · 🌾 fertile valleys",0,62,1.0,.8,2,1),
-M("Durango","DGO","Durango",1.8,-2,6,54,4.4,"🪵 timber · ⛏️ mining · 🐄 cattle","🥇 gold · 🥈 silver · 🪵 pine","⛰️ Sierra Madre · 🌲 forests",0,58,1.05,.9,3,1),
-M("Zacatecas","ZAC","Zacatecas",1.6,-10,5,50,4.6,"⛏️ mining · 🌶️ agriculture · 🍺 brewing","🥈 silver (world-class) · 🟠 copper","⛰️ high plateau · 🌵 semi-desert",0,66,1.25,1.1,4,1),
-M("San Luis Potosí","SLP","San Luis Potosí",2.8,4,11,62,3.9,"🚗 autos · 🏭 manufacturing · ⛏️ mining","⛏️ zinc · 🥈 silver","⛰️ plateau · 🚛 central logistics",0,55,1.1,.6,5,1),
-M("Nayarit","NAY","Tepic",1.2,-14,5,52,4.3,"🏖️ tourism · 🌾 agriculture · 🐟 fishing","🌴 tropical crops","🌊 Pacific riviera · ⛰️ Sierra",0,54,1.0,.9,2,2),
-M("Jalisco","JAL","Guadalajara",8.3,16,20,74,3.7,"💻 tech · 🥃 tequila · 🏭 manufacturing","🌵 agave · ⛏️ minerals","🌊 Pacific coast · 🏙️ Guadalajara hub",0,50,1.15,.5,3,2),
-M("Aguascalientes","AGS","Aguascalientes",1.4,28,8,76,3.6,"🚗 autos (Nissan) · 🧵 textiles · 💻 tech","💧 hot springs","🏙️ small, dense · 🚛 Bajío corridor",0,38,1.15,.4,4,2),
-M("Guanajuato","GTO","Guanajuato",6.2,24,16,68,4.1,"🚗 autos · 👞 leather/shoes · ⛏️ silver","🥈 silver · 🌾 grains","🚛 Bajío industrial corridor · ⛰️ hills",0,56,1.15,.5,5,2),
-M("Querétaro","QRO","Querétaro",2.4,30,12,80,3.8,"✈️ aerospace · 💻 IT · 🏭 manufacturing","⛏️ opals","🏙️ fast-growing · 🚛 near capital",0,36,1.2,.35,6,2),
-M("Hidalgo","HGO","Pachuca",3.1,-16,8,56,4.5,"🏭 industry · 🧵 textiles · ⛏️ mining","🥈 silver · 🪨 limestone","⛰️ mountains · near capital",0,60,1.0,.7,7,2),
-M("Veracruz","VER","Xalapa",8.1,-16,16,56,4.8,"⚓ ports · 🛢️ petrochemicals · ☕ coffee","🛢️ oil · ☕ coffee · 🍍 pineapple","🌊 Gulf coast · ⚓ biggest port",0,66,1.05,.8,8,2),
-M("Yucatán","YUC","Mérida",2.3,10,9,64,3.1,"🏖️ tourism · 🐷 pork · 🧵 hammocks","🪨 limestone · 🧂 salt","🏝️ peninsula · 🏛️ Maya ruins · 🌊 Gulf",0,44,1.0,.8,9,2),
-M("Colima","COL","Colima",0.7,-4,4,64,3.4,"⚓ port trade · 🍋 agriculture · ⛏️ iron","⛏️ iron ore · 🍌 bananas","🌋 volcano · ⚓ Manzanillo port",0,40,1.05,.7,2,3),
-M("Michoacán","MICH","Morelia",4.7,-18,11,52,4.8,"🥑 avocados · ⚓ port · 🔩 steel","🥑 avocado · ⛏️ iron","🌊 Pacific coast · ⛰️ mountains · 🌲 forests",0,74,1.0,.9,3,3),
-M("México (Edomex)","MEX","Toluca",17.0,-12,30,66,5.2,"🏭 manufacturing · 🚛 logistics · 🧵 textiles","🌲 forests · 💧 water","🏙️ wraps Mexico City · ⛰️ high valley",0,64,1.1,.5,4,3),
-M("Mexico City","CDMX","Mexico City",9.2,-28,34,84,4.9,"🏦 finance · 💻 services · 🎭 culture","— services economy","🏙️ capital · ⛰️ 2,240m altitude",0,58,1.15,.4,5,3),
-M("Tlaxcala","TLAX","Tlaxcala",1.3,-12,4,54,4.7,"🧵 textiles · 🏭 light industry · 🌽 corn","🌾 grains","🏙️ smallest state · ⛰️ highland",0,58,.95,.6,6,3),
-M("Puebla","PUE","Puebla",6.6,-8,15,60,4.6,"🚗 autos (VW) · 🧵 textiles · 🌽 agriculture","⛏️ minerals · 🌋 volcanoes","⛰️ highlands · 🚛 corridor to Gulf",0,62,1.1,.55,7,3),
-M("Tabasco","TAB","Villahermosa",2.4,-22,10,54,5.0,"🛢️ oil · 🍌 agriculture · 🐄 cattle","🛢️ oil & gas (major)","🌴 tropical lowland · 🌊 Gulf · 🌧️ flood-prone",0,64,1.2,1.1,8,3),
-M("Campeche","CAMP","Campeche",0.9,-18,7,56,3.9,"🛢️ offshore oil · 🦐 fishing · 🏖️ tourism","🛢️ offshore oil (major)","🌊 Gulf coast · 🏰 walled city · 🌴 jungle",0,48,1.2,1.1,9,3),
-M("Quintana Roo","QR","Chetumal",1.9,-6,11,66,3.3,"🏖️ Cancún tourism · 🏨 hotels · 🐟 fishing","🌴 jungle · 🪨 limestone","🏖️ Caribbean coast · 🌀 hurricane zone",0,46,1.05,1.0,10,3),
-M("Guerrero","GRO","Chilpancingo",3.5,-30,7,38,5.6,"🏖️ Acapulco tourism · ⛏️ mining · 🌽 agriculture","🥇 gold · 🥈 silver","🌊 Pacific coast · ⛰️ rugged Sierra",0,84,.9,1.0,4,4),
-M("Morelos","MOR","Cuernavaca",2.0,-20,6,58,4.4,"🏭 pharma · 🌸 flowers · 🏖️ weekend tourism","🌾 sugar cane","🌤️ eternal spring · near capital",0,52,.95,.6,5,4),
-M("Oaxaca","OAX","Oaxaca",4.1,-32,7,40,4.9,"☕ coffee · 🏖️ tourism · 🎨 crafts","☕ coffee · 🪵 timber · ⛏️ minerals","🌊 Pacific · ⛰️ mountains · 🌽 indigenous heartland",0,86,.85,.9,6,4),
-M("Chiapas","CHIS","Tuxtla Gutiérrez",5.5,-36,8,36,5.4,"☕ coffee · ⚡ hydro power · 🌽 agriculture","⚡ hydroelectric · 🛢️ oil · ☕ coffee","🌴 jungle · ⛰️ highlands · 🇬🇹 southern border",0,90,.85,.9,7,4)
-];
-/* US tiles: [abbr,x,y,2024 winner R/D,swing,name,capital,industry,geo/resource,pop M,ideo]
-   Tile positions + 2024 statewide winner + swing ring follow the investment game's tile map. */
-var US_RAW=[
-["WA",1,0,"D",0,"Washington","Olympia","💻 tech · ✈️ aerospace","🌲 timber · ⚓ Puget Sound ports",7.8,-18],
-["ID",2,0,"R",0,"Idaho","Boise","💻 chips · 🥔 agriculture","⛰️ Rockies · 🥔 potatoes",2.0,42],
-["MT",3,0,"R",0,"Montana","Helena","🐄 ranching · ⛏️ mining","⛰️ Rockies · 🌾 plains",1.1,38],
-["ND",4,0,"R",0,"North Dakota","Bismarck","🛢️ shale oil · 🌾 wheat","🌾 Great Plains · 🛢️ Bakken",0.8,48],
-["MN",5,0,"D",0,"Minnesota","Saint Paul","🏥 medtech · 🌽 agriculture","🚢 Great Lakes · 🌲 lakes",5.7,-16],
-["WI",6,0,"R",1,"Wisconsin","Madison","🏭 manufacturing · 🧀 dairy","🚢 Great Lakes · 🐄 dairy farms",5.9,10],
-["MI",7,0,"R",1,"Michigan","Lansing","🚗 autos · 🏭 manufacturing","🚢 Great Lakes · 🌲 forests",10.0,8],
-["NY",9,0,"D",0,"New York","Albany","🏦 finance · 🎭 media","🏙️ NYC · 🌊 Atlantic port",19.6,-30],
-["VT",10,0,"D",0,"Vermont","Montpelier","🏖️ tourism · 🧀 dairy","⛰️ Green Mountains · 🍁 maple",0.6,-42],
-["ME",11,0,"D",0,"Maine","Augusta","🦞 fishing · 🏖️ tourism","🌊 Atlantic coast · 🌲 forests",1.4,-14],
-["OR",1,1,"D",0,"Oregon","Salem","💻 chips · 🌲 timber","🌊 Pacific · 🌲 forests",4.3,-26],
-["NV",2,1,"R",1,"Nevada","Carson City","🎰 casinos · ⛏️ lithium","🌵 desert · ⛏️ lithium/gold",3.2,12],
-["WY",3,1,"R",0,"Wyoming","Cheyenne","⛏️ coal · 🐄 ranching","⛰️ Rockies · 🏞️ Yellowstone",0.6,55],
-["SD",4,1,"R",0,"South Dakota","Pierre","🌽 agriculture · 🏦 finance","🌾 plains · ⛰️ Black Hills",0.9,48],
-["IA",5,1,"R",0,"Iowa","Des Moines","🌽 corn · 🏦 insurance","🌾 corn belt",3.2,28],
-["IL",6,1,"D",0,"Illinois","Springfield","🚛 logistics · 🌽 agriculture","🏙️ Chicago · 🚢 Lake Michigan",12.5,-24],
-["IN",7,1,"R",0,"Indiana","Indianapolis","🏭 manufacturing · 🚗 autos","🌾 farmland · 🏁 racing",6.9,34],
-["OH",8,1,"R",0,"Ohio","Columbus","🏭 manufacturing · 💻 chips","🚢 Lake Erie · 🌾 farmland",11.8,26],
-["PA",9,1,"R",1,"Pennsylvania","Harrisburg","🏭 steel · ⚡ gas","⛰️ Appalachians · 🛢️ shale gas",13.0,10],
-["NH",10,1,"D",0,"New Hampshire","Concord","💻 tech · 🏖️ tourism","⛰️ White Mountains",1.4,-6],
-["MA",11,1,"D",0,"Massachusetts","Boston","🎓 universities · 💊 biotech","🌊 Atlantic · 🏙️ Boston hub",7.0,-38],
-["CA",1,2,"D",0,"California","Sacramento","💻 tech · 🎬 film · 🌾 agriculture","🌊 Pacific · 🚧 Mexico border",39.0,-32],
-["UT",2,2,"R",0,"Utah","Salt Lake City","💻 tech · ⛏️ mining","🏜️ red rock · ⛰️ Wasatch",3.4,40],
-["CO",3,2,"D",0,"Colorado","Denver","💻 tech · 🏔️ tourism","⛰️ Rockies · 🌾 plains",5.9,-12],
-["NE",4,2,"R",0,"Nebraska","Lincoln","🐄 cattle · 🌽 corn","🌾 Great Plains",2.0,40],
-["MO",5,2,"R",0,"Missouri","Jefferson City","🚛 logistics · 🌽 agriculture","🌊 Mississippi/Missouri rivers",6.2,32],
-["KY",6,2,"R",0,"Kentucky","Frankfort","🚗 autos · 🥃 bourbon","⛰️ Appalachians · 🐎 horse country",4.5,38],
-["WV",7,2,"R",0,"West Virginia","Charleston","⚫ coal · ⚡ gas","⛰️ Appalachians · 🌲 forests",1.8,45],
-["VA",8,2,"D",0,"Virginia","Richmond","💻 data centres · ⚓ defence","🌊 Chesapeake · ⛰️ Blue Ridge",8.7,-12],
-["NJ",9,2,"D",0,"New Jersey","Trenton","💊 pharma · ⚓ ports","🌊 Atlantic · 🏙️ NYC metro",9.3,-26],
-["CT",10,2,"D",0,"Connecticut","Hartford","🏦 insurance · ✈️ aerospace","🌊 Long Island Sound",3.6,-28],
-["RI",11,2,"D",0,"Rhode Island","Providence","⚓ ports · 🏖️ tourism","🌊 Atlantic coast",1.1,-30],
-["AZ",2,3,"R",1,"Arizona","Phoenix","💻 chips · 🌵 tourism","🌵 desert · 🚧 Mexico border · 🟠 copper",7.4,14],
-["NM",3,3,"D",0,"New Mexico","Santa Fe","🛢️ oil & gas · 🔬 labs","🏜️ desert · 🚧 Mexico border",2.1,-18],
-["KS",4,3,"R",0,"Kansas","Topeka","🌾 wheat · ✈️ aviation","🌾 Great Plains",2.9,34],
-["AR",5,3,"R",0,"Arkansas","Little Rock","🚛 retail HQ · 🌾 agriculture","🌊 Mississippi river · 🌲 Ozarks",3.0,42],
-["TN",6,3,"R",0,"Tennessee","Nashville","🚗 autos · 🎸 music","⛰️ Smokies · 🌊 Mississippi",7.1,38],
-["NC",8,3,"R",1,"North Carolina","Raleigh","🏦 banking · 💻 tech","🌊 Atlantic · ⛰️ Appalachians",10.8,12],
-["MD",9,3,"D",0,"Maryland","Annapolis","🔬 biotech · ⚓ ports","🌊 Chesapeake Bay",6.2,-30],
-["DE",10,3,"D",0,"Delaware","Dover","🏦 finance · 🧪 chemicals","🌊 Atlantic coast",1.0,-20],
-["OK",4,4,"R",0,"Oklahoma","Oklahoma City","🛢️ oil & gas · 🐄 cattle","🌾 plains · 🌪️ tornado alley",4.0,48],
-["LA",5,4,"R",0,"Louisiana","Baton Rouge","🛢️ petrochemicals · ⚓ ports","🌊 Gulf coast · 🌀 hurricanes",4.6,36],
-["MS",6,4,"R",0,"Mississippi","Jackson","🏭 manufacturing · 🌾 agriculture","🌊 Gulf coast · 🌊 Mississippi river",2.9,44],
-["AL",7,4,"R",0,"Alabama","Montgomery","🚗 autos · 🚀 space","🌊 Gulf coast · 🌲 forests",5.1,46],
-["SC",8,4,"R",0,"South Carolina","Columbia","🏭 manufacturing · ⚓ ports","🌊 Atlantic coast",5.4,34],
-["DC",9,4,"D",0,"Washington, DC","— capital","🏛️ federal government","🏙️ capital district",0.7,-55],
-["TX",4,5,"R",0,"Texas","Austin","🛢️ energy · 💻 tech · 🚀 space","🚧 Mexico border (Rio Grande) · 🌊 Gulf",30.0,30],
-["GA",8,5,"R",1,"Georgia","Atlanta","🚛 logistics · 🎬 film","🌲 forests · ⚓ Savannah port",11.0,14],
-["FL",8,6,"R",0,"Florida","Tallahassee","🏖️ tourism · 🚀 space","🌴 peninsula · 🌀 hurricanes",22.6,22],
-["AK",0,6,"R",0,"Alaska","Juneau","🛢️ oil · 🐟 fishing","❄️ arctic · ⛰️ Denali",0.7,32],
-["HI",1,7,"D",0,"Hawaii","Honolulu","🏖️ tourism · ⚓ defence","🏝️ Pacific islands · 🌋 volcanoes",1.4,-34]
-];
+// Country data lives in data/countries/*.js (loaded and checked by src/main.js into window.GameData).
+var US_DATA=window.GameData.countries.us,MX_DATA=window.GameData.countries.mx;
+var MX=MX_DATA.regions.map(function(r){
+  return M(r.n,r.a,r.cap,r.pop,r.ideo,r.out,r.dev,r.unemp,r.ind,r.res,r.geo,r.border,r.mig,r.ret,r.vol,r.x,r.y);});
+/* US tiles: [abbr,x,y,2024 winner R/D,swing,name,capital,industry,geo/resource,pop M,ideo], built from data/countries/us.js */
+var US_RAW=US_DATA.regions.map(function(r){return[r.a,r.x,r.y,r.winner,r.swing?1:0,r.n,r.cap,r.ind,r.geo,r.pop,r.ideo];});
 var US=US_RAW.map(function(r){return{country:"US",a:r[0],x:r[1],y:r[2],winner:r[3],swing:!!r[4],n:r[5],cap:r[6],
   ind:r[7],geo:r[8],pop:r[9],ideo:r[10],border:["CA","AZ","NM","TX"].indexOf(r[0])>=0,
   res:r[8],dev:r[3]==="D"?82:74,unemp:4.2,out:Math.round(r[9]*3.2),mig:0,ret:1,vol:.4,share:0,sharePriv:0,shareGov:0,invPriv:0,invGov:0,sent:60,occ:null};});
 
-/* ===== US ELECTION MAP DATA =====
+/* ===== US ELECTION MAP DATA (from data/countries/us.js) =====
    ev = electoral votes (2024 allocation, total 538, 270 to win).
    lean0 = baseline Dem margin in points (+ = Dem, − = Rep), approx. 2024.
    sens = issue sensitivities 0–3: how strongly policies move this state. */
-var US_EV={AL:9,AK:3,AZ:11,AR:6,CA:54,CO:10,CT:7,DE:3,DC:3,FL:30,GA:16,HI:4,ID:4,IL:19,IN:11,IA:6,
- KS:6,KY:8,LA:8,ME:4,MD:10,MA:11,MI:15,MN:10,MS:6,MO:10,MT:4,NE:5,NV:6,NH:4,NJ:14,NM:5,NY:28,
- NC:16,ND:3,OH:17,OK:7,OR:8,PA:19,RI:4,SC:9,SD:3,TN:11,TX:40,UT:6,VT:3,VA:13,WA:12,WV:4,WI:10,WY:3};
-var US_LEAN={NV:-3,WI:-0.9,MI:-1.4,PA:-1.7,AZ:-5.5,NC:-3.2,GA:-2.2,TX:-13.7,FL:-13.1,OH:-11.2,IA:-13.2,
- VA:5.7,MN:4.5,NH:2.8,ME:6.9,CO:11,NM:6,NE:-20.5,KS:-16.1,MO:-10.2,IN:-18.9,SC:-17.9,AK:-13.1,
- CA:20.1,NY:12.6,IL:11,NJ:5.9,WA:18.8,OR:14.4,MA:25.2,MD:28.5,CT:14.5,DE:14.6,RI:13.9,VT:31.6,
- HI:23.2,DC:84,UT:-21.6,ID:-36.2,WY:-45.8,MT:-20.1,ND:-36.6,SD:-29.2,OK:-34.3,AR:-30.6,LA:-22,
- MS:-23.6,AL:-30.5,TN:-29.7,KY:-30.5,WV:-41.9};
-var US_REGION={WA:"Pacific",OR:"Pacific",CA:"Pacific",AK:"Pacific",HI:"Pacific",NV:"West",ID:"Mountain",
- MT:"Mountain",WY:"Mountain",UT:"Mountain",CO:"Mountain",AZ:"Mountain",NM:"Mountain",
- ND:"Midwest",SD:"Midwest",NE:"Midwest",KS:"Midwest",MN:"Midwest",IA:"Midwest",MO:"Midwest",
- WI:"Midwest",IL:"Midwest",MI:"Midwest",IN:"Midwest",OH:"Midwest",
- TX:"South",OK:"South",AR:"South",LA:"South",MS:"South",AL:"South",GA:"South",FL:"South",
- SC:"South",NC:"South",TN:"South",KY:"South",VA:"South",WV:"South",MD:"South",DE:"South",DC:"South",
- PA:"Northeast",NY:"Northeast",NJ:"Northeast",CT:"Northeast",RI:"Northeast",MA:"Northeast",
- VT:"Northeast",NH:"Northeast",ME:"Northeast"};
-var US_COASTAL="WA OR CA AK HI TX LA MS AL FL GA SC NC VA MD DE NJ NY CT RI MA NH ME".split(" ");
+var US_EV={},US_LEAN={},US_REGION={},US_COASTAL=[],SENS_OVERRIDE={};
+US_DATA.regions.forEach(function(r){
+  US_EV[r.a]=r.ev;if(r.lean0!=null)US_LEAN[r.a]=r.lean0;if(r.region)US_REGION[r.a]=r.region;
+  if(r.coastal)US_COASTAL.push(r.a);if(r.sens)SENS_OVERRIDE[r.a]=r.sens;});
 var SENS_KEYS=["green","fossil","immigration","trade","agriculture","welfare","security","education","fiscal","manufacturing"];
 var SENS_LABEL={green:"🌱 green",fossil:"⛏️ fossil",immigration:"🚧 border",
  trade:"📦 trade",agriculture:"🌾 farm",welfare:"🧑‍🤝‍🧑 welfare",
  security:"🛡️ security",education:"🎓 edu/tech",fiscal:"💳 fiscal",
  manufacturing:"🏭 manuf."};
-var SENS_OVERRIDE={
- CA:{green:3,education:3,immigration:2,agriculture:2},NV:{green:3,welfare:2,immigration:1},
- AZ:{green:2,welfare:3,immigration:3},CO:{green:2,education:2},TX:{fossil:3,immigration:3,security:2,trade:2},
- PA:{fossil:2,manufacturing:3,trade:2},WV:{fossil:3,welfare:3},ND:{fossil:3,agriculture:3},
- WY:{fossil:3,agriculture:1},OK:{fossil:3},LA:{fossil:3,trade:2},AK:{fossil:3},
- MI:{manufacturing:3,trade:3,education:1},OH:{manufacturing:3,trade:2},WI:{agriculture:2,manufacturing:2},
- IA:{agriculture:3,trade:2},FL:{welfare:3,immigration:2},VA:{security:3,education:2},
- NC:{security:2,manufacturing:2,education:1},NM:{green:2,immigration:2,security:2},
- WA:{green:2,education:3,trade:2},OR:{green:2,education:1},MA:{education:3,green:1},
- NY:{education:2,fiscal:2,immigration:1},IL:{manufacturing:2,agriculture:2,trade:2},
- GA:{manufacturing:2,education:1,immigration:1},MN:{agriculture:2,education:2,welfare:1},
- KS:{agriculture:3,fiscal:2},NE:{agriculture:3,fiscal:2},MS:{welfare:3,agriculture:1},
- AL:{manufacturing:2,security:1},SC:{manufacturing:2,security:1},UT:{green:1,education:1,fiscal:2},
- NH:{fiscal:3,education:1},ME:{welfare:2,green:1},VT:{green:2,welfare:2},HI:{green:2,welfare:1},
- DC:{education:2,security:1},MD:{education:2,security:2},NJ:{education:2,fiscal:2,trade:1}};
 US.forEach(function(st){
   st.ev=US_EV[st.a]||3;
   st.lean0=US_LEAN[st.a]!=null?US_LEAN[st.a]:clamp(-st.ideo*0.62,-38,38);
