@@ -1,0 +1,83 @@
+# Architecture
+
+How the game is put together after the modular restructure (steps 1–12), and how to extend it.
+Rules for editing are in `AGENTS.md`; this file explains the shape.
+
+## Boot order
+
+1. `index.html` loads `styles/game.css` and the module `src/main.js`.
+2. `src/main.js`:
+   - builds `window.Engine` = `{ rng, seedFromUrl, save, bus, clock }` from `src/engine/`;
+   - loads `data/countries/*.js`, checks each with `data/schema.js`, and publishes `window.GameData`
+     (`countries`, `home`, `foreign`, `world`). Any problem shows a red error page and stops;
+   - builds the player's government rules (`Engine.gov = createGovernment(countries.us)`);
+   - registers the world tiers on the clock (`registerTiers`);
+   - imports every file in `src/systems/` and `src/ui/` (they publish their functions on `window`);
+   - injects the classic script `src/game-core.js`, which builds `US`/`MX` from the data, defines `G`,
+     `freshGame()` and `tickDay()`, and wires the start screen.
+3. The player presses Start (or Continue, which loads `countrysim.save`).
+
+## One game day
+
+`tickDay()` in `src/game-core.js` runs the original daily logic, which calls the systems in
+`src/systems/` in their original order. At the end it calls `Engine.clock.endOfDay(G)`:
+
+- every `clock.onDay(name, fn)` system runs;
+- on each 30th day every `clock.onMonth(name, fn)` system runs (today: `world`), then the bus emits `month`;
+- the bus emits `day`.
+
+Then, at month end with no event pending, the game autosaves.
+
+A year is 360 days (12 × 30). Game length, election cycle and votes needed come from `Engine.gov`.
+
+## File map
+
+| Place | What it holds | Style |
+|---|---|---|
+| `src/engine/` | RNG, save format, event bus, clock | ES modules, no DOM |
+| `data/countries/` | Playable countries (government, regions) | Plain data objects |
+| `data/world/` | Non-playable majors and blocs | Plain data objects |
+| `data/schema.js` | `validateCountry` | ES module |
+| `src/gov/` | Government types → rules | ES modules |
+| `src/sim/tiers.js` | World update (majors monthly, blocs quarterly) | ES module, deterministic |
+| `src/systems/` | Game rules, one file per system | Classic style, globals on `window` |
+| `src/ui/` | HUD, map, sheets, one file per screen | Classic style, globals on `window` |
+| `src/game-core.js` | State, data adapter, daily turn, save wiring, start-up | Classic script |
+| `tests/` | Checks, runner, golden runs | Node + Playwright, or any browser at `/tests/` |
+| `legacy/index.html` | Frozen single-file original | Never edit |
+
+"Classic style" means the file reads and writes shared globals (`G`, `US`, `MX`, `rnd`…) by name and
+ends with `Object.assign(window, { ... })`. That kept every move a verbatim copy. New code may use
+ES-module style when it does not need those globals.
+
+## How to add things
+
+**A game system** (a new rule, e.g. education):
+1. Create `src/systems/education.js`. Put its state in `G` (add the default in `freshGame()`).
+2. Either call it from `tickDay()` or, better for new systems, register it on the clock:
+   `Engine.clock.onDay("education", (G) => ...)` or `onMonth(...)`.
+3. Import it in `src/main.js` with the current `?v=N`, and bump every `?v=` by one.
+4. If old saves lack the new state, bump `SAVE_VERSION` and add `UPGRADES[old]` in `src/engine/save.js`.
+5. Add a check to `tests/checks.js`. If the system changes balance on purpose, re-record the golden runs
+   (`UPDATE_GOLDEN=1 node tests/run.mjs`) and say so in the PR.
+
+**A screen**: create `src/ui/<name>.js` that builds HTML from state, import it in `src/main.js`,
+add its dock or menu entry, and make sure the "every screen opens" and overflow checks still pass.
+
+**A country**: add `data/countries/<id>.js` in the same shape as `us.js`/`mx.js`, list it in
+`countries` in `src/main.js`, and let `validateCountry` tell you what is missing. Its
+`government.type` must be implemented in `src/gov/` (only `presidential` is today). The core still
+assumes the pair US (home) and Mexico (foreign); a third playable country needs the adapter in
+`src/game-core.js` generalised first.
+
+## Known limits
+
+- Screen tab keys (`dossierCountry`, `investTab`, `valuesCountry`) still use the literal "US"/"MX".
+- `parliamentary` and `one-party` governments throw "not implemented yet".
+- The world tier runs and is saved but is not shown on screen.
+- The module version needs GitHub Pages or a local web server; `legacy/index.html` opens from disk.
+
+## Roadmap
+
+Next features, in order: education → innovation → research centres → legislative powers → unrest →
+Germany prototype (parliamentary) → China prototype (one-party) → world data.
