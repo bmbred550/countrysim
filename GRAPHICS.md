@@ -1,6 +1,6 @@
 # GRAPHICS.md — President: America & Mexico
 
-Visual notes for anyone restyling the game. There are no image files: the tile maps, banners, meters, and icons are all drawn with CSS, emoji/symbols, and inline SVG in `index.html`. To change the look, edit the CSS in that file — there is nothing to swap in or replace.
+Visual notes for anyone restyling the game. There are no image files: the tile maps, banners, meters, and icons are all drawn with CSS, emoji/symbols, and inline SVG in the game's own files. To change the look, edit `styles/game.css` (and the inline SVG in `src/legacy-main.js`) — there is nothing to swap in or replace.
 
 ## Current look
 
@@ -20,4 +20,4 @@ Visual notes for anyone restyling the game. There are no image files: the tile m
 - Touch targets ≥44px where the grid allows; the map screen itself never scrolls (sheets and modals scroll internally and must never be clipped by HUD or dock).
 - Colour must never be the only signal — pair it with arrows (▲▼), signs, rings, stripes, intensity, or icons, since red/blue and ideology colours can be hard to distinguish.
 - Keep both parties' and both countries' presentation neutral and symmetric; no caricatures of either country, its people, migrants, or occupied populations. Military presentation stays abstract — flags, stripes, meters — never graphic.
-- No external fonts or images; system font stack, emoji, and CSS gradients only, so the single file stays self-contained.
+- No external fonts or images; system font stack, emoji, and CSS gradients only, so the game needs nothing outside this repository.

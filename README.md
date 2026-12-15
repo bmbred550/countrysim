@@ -101,7 +101,7 @@ So the greedy path makes money fast, then poisons the relationship and locks you
 - Symbol-first interface: icons, numbers, and arrows, with a legend in Help (❓).
 - Green means up/good, red means down/bad. Party colours are red and blue; ideology is 🟣 violet (left/statist) and 🟠 orange (right/market), so the two never get confused.
 - Works on phone and desktop. The map screen does not scroll; detail pages open as call-out sheets that scroll internally.
-- A single self-contained `index.html` — no external assets, fonts, or network calls.
+- No external assets, fonts, or network calls: everything the game needs is in this repository.
 - The game autosaves every month in your browser; tap **Continue** on the start screen to pick up where you left off. Save now or restart any time from Help.
 - The classic single-file version stays playable at [`legacy/`](legacy/) while the game is being restructured.
 - All country and state figures are game approximations for play, not real statistics.

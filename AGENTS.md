@@ -4,7 +4,11 @@ Notes for AI tools (or humans) editing this game.
 
 ## Structure
 
-- `index.html` — the entire game: markup, CSS, and JavaScript in one self-contained file. No external assets, fonts, CDNs, or network calls. Keep it that way; the game must run standalone from the single file.
+- `index.html` — page shell: markup only, plus one stylesheet and one script tag.
+- `styles/game.css` — all game styles.
+- `src/legacy-main.js` — the game script, a classic (non-module) script whose `var` globals behave exactly as when it was inline. The restructure moves it piece by piece into `src/` modules.
+- No build step: GitHub Pages serves these files as they are. No external assets, fonts, CDNs, or network calls; everything stays inside this repository. When a CSS or JS file changes, bump its `?v=` number in `index.html` so phones do not mix cached old and new files.
+- **This replaces the old "one self-contained file" rule** (restructure step 5). The game now needs its folder, not just one file: it runs from GitHub Pages, or offline from a downloaded copy of the whole repository (classic scripts load from local files; ES modules, coming later, will need Pages or a local server). `legacy/index.html` is the last single-file version.
 - `README.md` — player-facing description and how to play. Keep it about the game only.
 - `GRAPHICS.md` — visual style notes.
 - `.nojekyll` — empty marker file; leave it in place.
@@ -13,7 +17,7 @@ Notes for AI tools (or humans) editing this game.
 
 ## Game model (do not break these interactions)
 
-Daily clock over a 10-year game (3,650 days): the gold +Day button advances one day, speeds advance multiple days per second, continuous flows (dividends, budget, relation/ideology/unrest/immigration drift, state polling/lean drift) are prorated daily, and lump items (demands, spy exposure, major events) settle monthly. Presidential elections at the end of Years 2/4/6/8/10 — five must-win elections, no midterms, no lame-duck final term. Winning the 5th election wins the game; losing any election or being impeached loses it. Core state: treasury, influence ◆, US approval, party + stance, current president (player or successor), defector debuff, impeachment risk, US–Mexico relation (−100…+100), government ideology, immigration flow index, social values for both countries, budget sector allocations + green-industry toggle/stock, spy network level, occupations, and per-state data for 50 US states + DC (EV, baseline lean, characteristics/sensitivities, polling margin, structural lean) and all 32 Mexican states (ideology/lean, industries, resources, geography, output, jobs, US ownership share %, sentiment, migration pressure, unrest if occupied).
+Daily clock over a 10-year game (3,600 days: 12 months of 30 days a year): the gold +Day button advances one day, speeds advance multiple days per second, continuous flows (dividends, budget, relation/ideology/unrest/immigration drift, state polling/lean drift) are prorated daily, and lump items (demands, spy exposure, major events) settle monthly. Presidential elections at the end of Years 2/4/6/8/10 — five must-win elections, no midterms, no lame-duck final term. Winning the 5th election wins the game; losing any election or being impeached loses it. Core state: treasury, influence ◆, US approval, party + stance, current president (player or successor), defector debuff, impeachment risk, US–Mexico relation (−100…+100), government ideology, immigration flow index, social values for both countries, budget sector allocations + green-industry toggle/stock, spy network level, occupations, and per-state data for 50 US states + DC (EV, baseline lean, characteristics/sensitivities, polling margin, structural lean) and all 32 Mexican states (ideology/lean, industries, resources, geography, output, jobs, US ownership share %, sentiment, migration pressure, unrest if occupied).
 
 Interactions that must stay wired together:
 
