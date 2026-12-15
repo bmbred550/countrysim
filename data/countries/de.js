@@ -13,6 +13,10 @@ export default {
   legislature: { chambers: ["Bundestag", "Bundesrat"] },
   monetary: { currency: "EUR", sovereign: false, centralBank: "European Central Bank", independent: true },
   national: { pop: 84, gdp: 4.6, growth: 0.8 },
+  // Partner rules (src/systems/partners.js): starting relation before value matches, and the side of each
+  // social-values pair (0 = first pole, 1 = second, as in VALUES) the government leans to. Game approximations.
+  relationBase: 22,
+  values: { trade: 0, econ: 0, imm: 0, fed: 0, secular: 0, media: 0, civil: 0, green: 0 },
   regionLabel: "Land",
   regions: [
     {"a":"SH","n":"Schleswig-Holstein","cap":"Kiel","kind":"Land","x":2,"y":0,"pop":3.0,"ideo":-2,"out":10.5,"dev":78,"unemp":5.4,"ind":"🌬️ wind power · ⚓ shipbuilding · 🧀 dairy","res":"🌬️ offshore wind · 🐟 fisheries","geo":"🌊 North & Baltic Sea · 🚢 Kiel Canal"},

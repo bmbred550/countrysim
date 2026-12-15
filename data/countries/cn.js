@@ -16,6 +16,10 @@ export default {
   legislature: { chambers: ["National People's Congress"] },
   monetary: { currency: "CNY", sovereign: true, centralBank: "People's Bank of China", independent: false },
   national: { pop: 1410, gdp: 18.7, growth: 4.5 },
+  // Partner rules (src/systems/partners.js): starting relation before value matches, and the side of each
+  // social-values pair (0 = first pole, 1 = second, as in VALUES) the government leans to. Game approximations.
+  relationBase: 14,
+  values: { trade: 1, econ: 1, imm: 1, fed: 1, secular: 0, media: 1, civil: 1, green: 0 },
   regionLabel: "province",
   regions: [
     {"a":"XJ","n":"Xinjiang","cap":"Ürümqi","kind":"autonomous region","x":0,"y":0,"pop":26,"ideo":-34,"out":22,"dev":62,"unemp":5.5,"ind":"🛢️ oil & gas · 🧵 cotton · ☀️ solar materials","res":"🛢️ oil · 🔥 gas · ⚫ coal","geo":"🏜️ deserts · ⛰️ Tian Shan · largest region"},

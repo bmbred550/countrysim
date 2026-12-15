@@ -216,11 +216,11 @@ function tickDay(){
   G.cumDiv+=div+0.5*privDiv+Math.max(0,extract);G.cumMexGain+=mexGain;
   // 🎓 human capital builds/decays slowly toward what education funding sustains;
   // ⚖️ value leans consolidate over time (a fresh reform starts weak, then beds in)
-  G.humanCap=clamp(G.humanCap+(budgetEffects().hcTarget-G.humanCap)*0.0015,15,95);
+  G.humanCap=clamp(G.humanCap+(budgetEffects().hcTarget+partnerFx().hc-G.humanCap)*0.0015,15,95);
   // 🌱 green-industry stock: builds toward what Energy funding sustains (toggle on),
   // decays toward a rump when off. Momentum rewards staying the course.
   G.energyMomentum=clamp(G.energyMomentum+0.004,0,1);
-  var greenTarget=G.greenDev?clamp(effShare("energy")*4.6,0,96):6;
+  var greenTarget=G.greenDev?clamp(effShare("energy")*4.6+partnerFx().green,0,96):6;
   G.greenStock=clamp(G.greenStock+(greenTarget-G.greenStock)*(0.0012+0.0022*G.energyMomentum),0,100);
   // 🏛️ scandal heat cools, whip shield fades, defector debuff decays slowly (~3pts/yr)
   G.scandalHeat=Math.max(0,G.scandalHeat-0.035);
