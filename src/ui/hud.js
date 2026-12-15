@@ -88,6 +88,8 @@ function renderHUD(){
      crisisSectors().map(function(c){return c.icon;}).join(" ")+'</span></span>':"")+
    (atWar()?'<button class="stat" id="hudWar" title="War with Mexico — open the war panel"><small>⚔ WAR</small><span class="'+
      (G.war.score>=0?"up":"down")+'">'+sgn(Math.round(G.war.score))+'</span> 😩'+Math.round(G.war.weariness)+'</button>':"")+
+   (G.congress&&G.congress.bill&&G.congress.bill.lean?'<button class="stat" id="hudBill" title="Congress debate — open it to lobby"><small>🏛️ VOTE</small><span>'+
+     Math.max(0,G.congress.bill.voteDay-G.day)+'d · '+debateTally(G.congress.bill).yes+'–'+debateTally(G.congress.bill).no+'</span></button>':"")+
    (G.incursion?'<span class="stat" title="Mexico incursion — open Diplomacy"><small>🇲🇽⚔</small><span class="down">'+
      G.incursion.a+(G.incursion.stage==="contested"?" "+Math.round(G.incursion.severity):" ⚠️")+'</span></span>':"")+
    '<span class="stat goldstat" title="Treasury"><small>💰</small><span class="v '+(G.treasury<0?"down":"")+'">'+fmt(G.treasury)+
@@ -112,6 +114,7 @@ function renderHUD(){
    '<button data-speed="2" class="'+(speed===2?"sel":"")+'" title="Faster">▶▶</button>'+
    '<button data-speed="3" class="'+(speed===3?"sel":"")+'" title="Fastest">⏩</button></span>';
   var hw=document.getElementById("hudWar");if(hw)hw.onclick=function(){openWar();};
+  var hb=document.getElementById("hudBill");if(hb)hb.onclick=function(){openDebate();};
   document.getElementById("btnDay").onclick=function(){setSpeed(0);if(reshowEvent())return;tickDay();};
   document.getElementById("btnPause").onclick=function(){setSpeed(0);};
   Array.prototype.forEach.call(document.querySelectorAll("[data-speed]"),function(b){

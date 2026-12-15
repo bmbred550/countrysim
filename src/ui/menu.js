@@ -61,8 +61,9 @@ function openHelp(){
    '🛡️/🚧 TX/AZ/NM/CA/VA/NC · 🛣️/🎓/📦 manuf./tech/🚧 states · ⚖️ reform flips liberal/conservative oppositely<br>'+
    'Policy sustained → structural lean drifts → 🟨 swing (≤5) set moves. 📣 ◆ in swing states</div>'+
    '<div class="diagram"><b>🏛️ Congress</b> (Politics)<br>20 seats 🔵/🔴 · hollow / m = moderate · <b>11</b> to pass · re-seated each 🗳️<br>'+
-   'Bill every ~3–5mo → ⏸ vote card · tap seat = flip · n flips = ◆n² (1·4·9·16)<br>'+
-   '📜 propose ◆3 / 6mo · tally shown first · laws ⏳3y (🔍 Oversight 2y) · ⚖️ push 1 value<br>'+
+   'Bill every ~3–5mo → ⏸ intro card → 🗳️ 30d debate → vote by itself (? = coin flip)<br>'+
+   'Lobby in Politics: tap member → firm your side · n lobbies = ◆n² (1·4·9·16) · moderates drift /10d, lobbied may slip<br>'+
+   '📜 propose ◆3 / 6mo · today’s lean shown first · laws ⏳3y (🔍 Oversight 2y) · ⚖️ push 1 value<br>'+
    'Your party\'s bill passes 👍+1 · fails 👍−1</div>'+
    '<div class="diagram"><b>🎓 Education</b><br>🏛️ Education % split 🏫 Schools · 🛠️ Trades · 🎓 Universities (5%/tap, 10–80%)<br>'+
    '⏳ funding arrives later: 🏫 ~4y · 🛠️ ~6mo · 🎓 ~2y · 🎓 cap. = ½🏫+⅓🛠️+⅕🎓 · default 50/30/20 = most long-run<br>'+
