@@ -322,3 +322,7 @@ button.dangerbtn{background:linear-gradient(180deg,#a83a32,#7d2a24);border-color
 .lawchip{font-size:12px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);background:var(--panel3);white-space:nowrap}
 .lawrow{padding:6px 0;border-top:1px solid var(--line-soft)}
 .lawrow:first-of-type{border-top:0}
+/* 🗳️ Politics tabs + ◆ balance pill */
+.ptabs button{flex:1;min-width:0}
+.infpill{display:block;width:fit-content;max-width:100%;margin:0 0 10px;padding:6px 12px;border-radius:999px;border:1px solid var(--gold-deep);background:var(--gold-bg);color:var(--gold);font-size:15px}
+.infpill b{color:var(--ink)}
