@@ -16,11 +16,16 @@ export default {
   // Partner rules (src/systems/partners.js): starting relation before value matches, and the side of each
   // social-values pair (0 = first pole, 1 = second, as in VALUES) the government leans to. Game approximations.
   relationBase: 22,
+  // How much its trade deals and tariffs move the US economy (China = 1).
+  tradeWeight: 0.6,
   // Investment rules (src/systems/partners.js): caps in % per region, relation thresholds, and how strongly US
   // ownership pulls a region's stance (Mexico = 1). Game approximations.
   invest: { maxShare: 80, maxGov: 50, govNeedRel: -20, banAt: -60, banWhileRetaliating: false, ideoPull: 0.7 },
   values: { trade: 0, econ: 0, imm: 0, fed: 0, secular: 0, media: 0, civil: 0, green: 0 },
+  ideoAxis: "left-right",
   regionLabel: "Land",
+  regionPlural: "Länder",
+  mapNote: "16 Länder · 3 city-states",
   regions: [
     {"a":"SH","n":"Schleswig-Holstein","cap":"Kiel","kind":"Land","x":2,"y":0,"pop":3.0,"ideo":-2,"out":10.5,"dev":78,"unemp":5.4,"ind":"🌬️ wind power · ⚓ shipbuilding · 🧀 dairy","res":"🌬️ offshore wind · 🐟 fisheries","geo":"🌊 North & Baltic Sea · 🚢 Kiel Canal"},
     {"a":"MV","n":"Mecklenburg-Vorpommern","cap":"Schwerin","kind":"Land","x":3,"y":0,"pop":1.6,"ideo":14,"out":5.5,"dev":68,"unemp":7.4,"ind":"🏖️ tourism · 🌾 farming · ⚓ ports","res":"🌬️ wind · 🌾 grain","geo":"🌊 Baltic coast · 🏞️ lakes"},
