@@ -215,9 +215,9 @@ function tickDay(){
   if(pendingEvent)return; // revolt paused the clock
   G.lastDiv=div*30;G.lastGovDiv=govDiv*30;G.lastPrivDiv=privDiv*30;G.lastExtract=extract*30;
   G.cumDiv+=div+0.5*privDiv+Math.max(0,extract);G.cumMexGain+=mexGain;
-  // 🎓 human capital builds/decays slowly toward what education funding sustains;
+  // 🎓 human capital builds/decays slowly toward what education funding sustains, after a delay;
   // ⚖️ value leans consolidate over time (a fresh reform starts weak, then beds in)
-  G.humanCap=clamp(G.humanCap+(budgetEffects().hcTarget+partnerFx().hc+lawFx().hc-G.humanCap)*0.0015,15,95);
+  eduTick(); // 🏫🛠️🎓 three levels; G.humanCap is their weighted sum (src/systems/education.js)
   // 🌱 green-industry stock: builds toward what Energy funding sustains (toggle on),
   // decays toward a rump when off. Momentum rewards staying the course.
   G.energyMomentum=clamp(G.energyMomentum+0.004,0,1);

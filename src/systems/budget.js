@@ -143,7 +143,7 @@ function budgetEffects(){
       +(G.greenDev?-gs*0.004:pollution*0.14)+0.8*cr.social+0.5*cr.security,
     exposureAdj:-(r.security.root-1)*4-(G.humanCap-52)*0.04+6*cr.security,
     invasionMul:1-clamp((r.security.root-1)*0.20,-0.18,0.28)+0.35*cr.security,
-    hcTarget:clamp(28+effShare("education")*1.7+(G.greenDev?gs*0.09:0)-18*cr.education,12,92),
+    hcTarget:eduHeadlineTarget(), // where human capital heads once today's funding has worked through (education.js)
     devMul:(0.75+0.25*r.infra.root)*(1-0.3*cr.infra)
   };
 }

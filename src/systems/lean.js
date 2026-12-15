@@ -74,7 +74,9 @@ function policyEffectRaw(st){ // + helps the governing/candidate side in this st
   if(G.greenDev)eff+=(s.green*0.85-s.fossil*0.95)*(0.45+G.greenStock/70)*r.energy.root;
   else eff+=(s.fossil*0.9-s.green*0.75)*r.energy.root;
   eff+=(r.infra.root-1)*(s.manufacturing*0.9+s.trade*0.4);       // 🛣️ rust-belt/transport
-  eff+=(r.education.root-1)*s.education*1.1;                     // 🎓 tech/university
+  eff+=(eduRoot("uni")-1)*s.education*1.1;                      // 🎓 universities → tech/university states
+  eff+=(eduRoot("trades")-1)*s.manufacturing*0.5;               // 🛠️ trades → manufacturing states
+  eff+=(eduRoot("school")-1)*0.3;                               // 🏫 schools → every state a little
   eff+=(r.social.root-1)*s.welfare*1.15;                         // 🧑‍🤝‍🧑 poorer/retiree
   eff+=(r.security.root-1)*(s.security*1.0+s.immigration*0.55);  // 🛡️ military/border
   eff+=(r.debt.root-1)*s.fiscal*0.9-(G.debt>1050?s.fiscal*0.5:0);// 💳 fiscally conservative
