@@ -417,7 +417,7 @@
       var g = start(w, "D", "balanced"), opened = [];
       play(w, 200, 0);
       g.invade && g.G.treasury > 0 && (g.G.treasury += 300, g.G.influence = 24, g.invade(g.MX[5]));
-      var screens = ["budget", "economy", "politics", "invest", "diplo", "dossier", "news", "help", "menu", "map"];
+      var screens = ["budget", "economy", "politics", "invest", "diplo", "dossier", "news", "help", "menu", "education", "map"];
       screens.forEach(function (k) { g.openScreen(k); opened.push(k); });
       [g.US[0], g.US[43], g.MX[0], g.MX[5]].forEach(function (s) { g.openState(s); opened.push(s.a); });
       w.closeSheet();
@@ -687,6 +687,30 @@
       play(w, 600);
       assert(chis.mig < mig0 - 3 && son.mig < so0, "School aid did not lower migration pressure within a year (" + mig0 + " → " + chis.mig.toFixed(1) + ")");
       return "6 policies · ◆ cost, repeal cooldown, effects · aid: Chiapas 🚧 " + mig0.toFixed(0) + "→" + chis.mig.toFixed(1);
+    } },
+    { name: "Education screen: split taps, policies, school aid, Budget and Menu links", run: function (w) {
+      var g = start(w, "D", "balanced"), G = g.G, d = w.document;
+      play(w, 2);
+      g.openScreen("budget");
+      assert(d.getElementById("goEdu"), "Budget has no link to the Education screen");
+      d.getElementById("goEdu").click();
+      assert(d.querySelectorAll("[data-edushift]").length === 6, "Education screen should have 6 split buttons");
+      d.querySelector('[data-edushift="uni:1"]').click();
+      assert(G.edu.split.uni === 25, "Tapping + on Universities did not move 5%");
+      G.influence = 24;
+      d.querySelector('[data-edupol="apprentice"]').click();
+      assert(w.eduPolicyOn("apprentice") && G.influence === 20, "Enacting from the screen failed");
+      G.treasury = 100;
+      var btn = d.querySelector("[data-eduaid]:not([disabled])");
+      assert(btn, "No school-aid button");
+      btn.click();
+      assert(g.MX.some(function (s) { return s.schoolAid === 5; }), "School aid from the screen failed");
+      g.openScreen("menu");
+      assert(d.querySelector('[data-menu="education"]'), "Menu has no Education entry");
+      d.querySelector('[data-menu="education"]').click();
+      assert(/Education/.test(d.getElementById("sheetTitle") ? d.getElementById("sheetTitle").textContent : d.body.textContent), "Menu did not open Education");
+      w.closeSheet();
+      return "taps, enact, aid, Budget › and ☰ links ok";
     } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);

@@ -113,6 +113,7 @@ function openBudget(){
        c.crisisFx+'</b>'+(st.damage>1?' · damage '+Math.round(st.damage)+
        (st.crisis?" ▲":" ▼ recovering"):"")+'</div>':"")+
      (c.id==="energy"?energyToggleHTML():"")+
+     (c.id==="education"?'<div class="btnrow"><button id="goEdu" aria-label="Open the Education screen">🏫 🛠️ 🎓 Education ›</button></div>':"")+
      '<div class="minbar" aria-label="'+c.name+' '+st.pct+' percent, minimum '+c.min+' percent">'+
        '<i style="width:'+pctW.toFixed(1)+'%;background:'+
        (st.crisis?"var(--down)":st.under?"var(--gold)":"var(--teal)")+'"></i>'+
@@ -159,6 +160,7 @@ function openBudget(){
       G.immigration=immigrationCalc().flow;renderAll();openBudget();};});
   Array.prototype.forEach.call(document.querySelectorAll("[data-green]"),function(b){
     b.onclick=function(){setGreenDev(b.getAttribute("data-green")==="on");};});
+  var ge=document.getElementById("goEdu");if(ge)ge.onclick=function(){openScreen("education");};
   var gv=document.getElementById("goValues2");
   if(gv)gv.onclick=function(){dossierCountry="US";dossierTab="values";valuesCountry="US";openDossier();};
 }
