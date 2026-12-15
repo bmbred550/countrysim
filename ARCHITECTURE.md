@@ -35,7 +35,7 @@ A year is 360 days (12 × 30). Game length, election cycle and votes needed come
 | Place | What it holds | Style |
 |---|---|---|
 | `src/engine/` | RNG, save format, event bus, clock | ES modules, no DOM |
-| `data/countries/` | Playable countries (government, regions) | Plain data objects |
+| `data/countries/` | Countries with every region: playable (US) and partners (Mexico, China, Germany) | Plain data objects |
 | `data/world/` | Non-playable majors and blocs | Plain data objects |
 | `data/schema.js` | `validateCountry` | ES module |
 | `src/gov/` | Government types → rules | ES modules |
@@ -75,6 +75,8 @@ assumes the pair US (home) and Mexico (foreign); a third playable country needs 
 - Screen tab keys (`dossierCountry`, `investTab`, `valuesCountry`) still use the literal "US"/"MX".
 - `parliamentary` and `one-party` governments throw "not implemented yet".
 - The world tier runs and is saved but is not shown on screen.
+- China and Germany (`data/countries/cn.js`, `de.js`) are data only so far: listed in `GameData.partners`,
+  their national totals feed the world tier, and the partner rules and screens come next.
 - The module version needs GitHub Pages or a local web server; `legacy/index.html` opens from disk.
 
 ## Roadmap

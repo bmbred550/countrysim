@@ -31,6 +31,10 @@ export function validateCountry(c) {
   }
   if (!c.legislature || !Array.isArray(c.legislature.chambers)) err(".legislature.chambers", "must be a list");
   if (!c.monetary || !isStr(c.monetary.currency) || typeof c.monetary.sovereign !== "boolean") err(".monetary", "needs currency and sovereign");
+  if (c.national !== undefined) {
+    const n = c.national;
+    if (!n || !isNum(n.pop) || n.pop <= 0 || !isNum(n.gdp) || n.gdp <= 0 || !isNum(n.growth)) err(".national", "needs pop > 0, gdp > 0 and growth");
+  }
 
   if (!Array.isArray(c.regions) || c.regions.length === 0) { err(".regions", "must be a non-empty list"); return errors; }
   const abbrs = {}, tiles = {};
@@ -50,6 +54,9 @@ export function validateCountry(c) {
     }
     if (!isNum(r.pop) || r.pop <= 0) err(p + ".pop", "must be a positive number");
     if (!isNum(r.ideo) || r.ideo < -100 || r.ideo > 100) err(p + ".ideo", "must be between −100 and 100");
+    if (r.kind !== undefined && !isStr(r.kind)) err(p + ".kind", "must be a word such as province or Land");
+    if (r.sar !== undefined && typeof r.sar !== "boolean") err(p + ".sar", "must be true or false");
+    if (r.currency !== undefined && !isStr(r.currency)) err(p + ".currency", "must be a currency code");
     if (r.ev !== undefined) {
       hasEv = true;
       if (!isInt(r.ev) || r.ev < 1) err(p + ".ev", "must be a whole number ≥ 1");

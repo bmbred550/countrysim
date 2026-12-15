@@ -2,12 +2,11 @@
 // not real statistics: population in millions, gdp in trillions of US dollars, trend growth in % a year.
 // tier "major": one entry per country, updated every month. tier "minor": regional blocs, updated every
 // 3 months. Playable countries (data/countries/*.js) are simulated in full detail by the game itself.
-// A country can move from here into data/countries/ when it becomes playable (e.g. Germany, China).
+// A country moves from here into data/countries/ when the player can deal with it. China and Germany
+// have moved (data/countries/cn.js, de.js); src/main.js adds their national totals back to the majors.
 export default {
   majors: [
-    { id: "cn", name: "China", flag: "🇨🇳", government: "one-party", pop: 1410, gdp: 18.7, growth: 4.5 },
     { id: "in", name: "India", flag: "🇮🇳", government: "parliamentary", pop: 1440, gdp: 3.9, growth: 6.5 },
-    { id: "de", name: "Germany", flag: "🇩🇪", government: "parliamentary", pop: 84, gdp: 4.6, growth: 0.8 },
     { id: "jp", name: "Japan", flag: "🇯🇵", government: "parliamentary", pop: 124, gdp: 4.1, growth: 0.8 },
     { id: "gb", name: "United Kingdom", flag: "🇬🇧", government: "parliamentary", pop: 68, gdp: 3.6, growth: 1.2 },
     { id: "fr", name: "France", flag: "🇫🇷", government: "presidential", pop: 68, gdp: 3.1, growth: 1.0 },
