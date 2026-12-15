@@ -86,6 +86,10 @@ function showBillVote() {
       billFlips = [];
       toast("🏛️ " + law.name + (t.pass ? " passed " : " failed ") + t.yes + "–" + t.no);
     } }] };
+  // pause for the vote, then play on at the speed the player had
+  var was = speed; pendingEvent.reopen = renderBillVote;
+  var vote = pendingEvent.choices[0].fn;
+  pendingEvent.choices[0].fn = function () { var r = vote(); if (r !== false && was > 0) setTimeout(function () { if (!pendingEvent) setSpeed(was); }, 0); return r; };
   setSpeed(0); renderBillVote();
 }
 

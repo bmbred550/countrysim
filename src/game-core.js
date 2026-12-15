@@ -446,7 +446,16 @@ function gameOver(kind,detail){
   renderAll();
 }
 
-document.getElementById("sheetClose").onclick=closeSheet;
+// A card that waits for an answer (vote, election, demand…) cannot be closed with ✕: closing it used to hide
+// the card while the clock stayed stopped, so the game froze. Other screens opened over it bring it back on
+// +Day / ▶ (reshowEvent).
+document.getElementById("sheetClose").onclick=function(){
+  if(pendingEvent&&sheetKind==="event"){toast("👆 Answer the card first");return;}
+  closeSheet();};
+function reshowEvent(){
+  if(!pendingEvent)return false;
+  if(sheetKind!=="event")(pendingEvent.reopen||showEvent)();
+  return true;}
 document.getElementById("overlay").addEventListener("click",function(e){
   if(e.target===this&&!pendingEvent)closeSheet();});
 
@@ -510,7 +519,7 @@ refreshLoadBtn();
 window.__game={get G(){return G;},tickDay:tickDay,MX:MX,US:US,PR:PR,VALUES:VALUES,invest:invest,invade:invade,
   occAction:occAction,covertOp:covertOp,doSurveillance:doSurveillance,upgradeSpy:upgradeSpy,
   immigrationCalc:immigrationCalc,weightedShare:weightedShare,borderShare:borderShare,priceParts:priceParts,
-  chooseEvent:chooseEvent,diplomacy:doDiplomacy,doReform:doReform,reformPreview:reformPreview,
+  chooseEvent:chooseEvent,reshowEvent:reshowEvent,diplomacy:doDiplomacy,doReform:doReform,reformPreview:reformPreview,
   valuesNet:valuesNet,relationCap:relationCap,unrestRate:unrestRate,exposureRisk:exposureRisk,
   intelRecs:intelRecs,likelyDemand:likelyDemand,equityUS:equityUS,freshGame:freshGame,STANCES:STANCES,
   sectorEff:sectorEff,budgetEffects:budgetEffects,mxInvestEff:mxInvestEff,BUDGET_CATS:BUDGET_CATS,
