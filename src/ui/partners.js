@@ -41,6 +41,119 @@ function stanceLabel(s) {
   return s.ideo > 20 ? "🟠 market-led" : s.ideo < -20 ? "🟣 state-led" : "⚪ mixed";
 }
 
+// ---- Investment on the region sheet (same flow as Mexico: pick an amount, preview, choose source, confirm) ----
+window.pendingPInvest = null; // { pid, a, channel, amt, source }
+
+function partnerChannelCardsHTML(s) {
+  var tiers = [1, 5, 10, 25];
+  function btns(channel) {
+    return '<div class="amt">' + tiers.map(function (a) {
+      var pv = partnerInvestPreview(s, channel, a);
+      var cost = channel === "priv" ? "◆" + pv.costInf + " · cap " + fmt(a, 0) : "🧾/🏦/💳";
+      return '<button data-pinv="' + channel + ':' + a + '" ' + (pv.ok ? "" : "disabled") + '>' + fmt(a) +
+        '<br><span class="sm">+' + pv.gain.toFixed(1) + 'pts · ' + cost + '</span></button>';
+    }).join("") + '</div>';
+  }
+  var r = partnerRules(s.pid), pp = partnerInvestPreview(s, "priv", 1), gp = partnerInvestPreview(s, "gov", 1);
+  return '<div class="chan priv"><h4>🏢 Private</h4><div class="why">◆ + 🏢 cap ' + fmt(G.privCap, 1) + '/' + fmt(privCapMax(), 0) +
+      ' · ×' + privEff().toFixed(2) + ' · returns → private economy, 💰 keeps 25% · pull ×0.55</div>' + btns("priv") +
+      (!pp.ok ? '<div class="sm down">' + pp.reason + '</div>' : "") + '</div>' +
+    '<div class="chan gov"><h4>🏛️ Government</h4><div class="why">💰 revenue · pull ×1.15 · 😠 pushback▲ · cap <b>' + partnerMaxGov(s) +
+      '%</b> · needs 🤝 &gt; ' + r.govNeedRel + '<br>🧾 room ' + fmt(budgetRoom(), 1) + ' · 🏦 ' + fmt(G.reserveFund, 1) + ' · 💳 fee ' +
+      debtFeePct().toFixed(1) + '%</div>' + btns("gov") + (!gp.ok ? '<div class="sm down">' + gp.reason + '</div>' : "") + '</div>';
+}
+
+function partnerInvestPreviewHTML(s) {
+  var q = pendingPInvest;
+  if (!q || q.pid !== s.pid || q.a !== s.a) return "";
+  var pv = partnerInvestPreview(s, q.channel, q.amt, q.source), priv = pv.channel === "priv", d = partnerData(s.pid);
+  var h = '<div class="card goldcard" style="margin-top:10px"><h3>' + (priv ? "🏢" : "🏛️") + ' ' + fmt(pv.amt, 1) + ' → ' + d.flag + ' ' + s.n +
+    '</h3><div class="why">';
+  if (priv) h += 'Cost: <b>◆' + pv.costInf + ' + ' + fmt(pv.amt, 1) + ' 🏢 cap</b> (' + fmt(G.privCap, 1) + ' → ' +
+    fmt(Math.max(0, G.privCap - pv.amt), 1) + ') · ×' + pv.eff.toFixed(2);
+  else h += '<b>Source:</b>' + ["budget", "reserve", "debt"].map(function (src) {
+    var so = pv.sources[src];
+    return '<button class="srcbtn' + (pv.source === src ? " sel" : "") + '" data-pinvsrc="' + src + '" ' + (so.ok ? "" : "disabled") + '>' +
+      so.line + (so.ok ? "" : '<br><span class="down">✗ ' + so.reason + '</span>') + '</button>';
+  }).join("");
+  h += '<br>Gain: <b class="gold">+' + pv.gain.toFixed(1) + 'pts</b> → ' + s.share.toFixed(1) + '% → <b>' + (s.share + pv.gain).toFixed(1) +
+    '%</b><br>💵 ≈ <b class="up">' + fmt(pv.divMo, 2) + '/mo</b> — ' + (priv ? "💰 tax " + fmt(pv.divMo * 0.25, 2) + "/mo" : "→ 💰") +
+    '<br>🧭 pull ' + (priv ? "×0.55" : "×1.15") + ' × ' + d.flag + ' ×' + partnerRules(s.pid).ideoPull +
+    (priv ? "" : '<br>😠 +' + (pv.gain * 0.18).toFixed(1) + ', 🤝 −' + clamp(pv.gain * 0.06, 0.2, 1.6).toFixed(1) + ', 😊▼');
+  if (!pv.ok) h += '<br><b class="down">✗ ' + pv.reason + '</b>';
+  h += '</div><div class="btnrow"><button id="pInvConfirm" class="primary" ' + (pv.ok ? "" : "disabled") + '>✅ ' + (priv ? "🏢" : "🏛️") + ' ' +
+    fmt(pv.amt, 1) + (!priv && pv.source ? " (" + { budget: "🧾", reserve: "🏦", debt: "💳" }[pv.source] + ")" : "") +
+    '</button><button id="pInvCancel">Cancel</button></div></div>';
+  return h;
+}
+
+function partnerInvestCardHTML(s) {
+  var pp = partnerPriceParts(s), p = G.partners[s.pid], d = partnerData(s.pid);
+  var h = '<div class="card" style="margin-top:12px"><h3>💼 Invest 🏢/🏛️</h3>';
+  if (pp.banned) h += '<p class="down"><b>🚫 ' + (p.retaliation > 0 && partnerRules(s.pid).banWhileRetaliating ? "FROZEN while " + d.flag + " retaliates" :
+    "BLOCKED — 🤝 " + Math.round(p.rel) + " ≤ " + partnerRules(s.pid).banAt) + '</b>. Improve 🤝 in Diplo first.</p>';
+  else {
+    var ret = partnerRet(s), now = s.share / 100 * s.out * 0.10 * ret;
+    h += '<div class="why">🏷️/1%: <b class="gold">' + fmt(pp.per1, 2) + '</b><br>🏭 ' + fmt(pp.base, 2) + ' × 🤝×' + pp.relM.toFixed(2) +
+      ' × 🧭×' + pp.gapM.toFixed(2) + ' × ' + G.stance.icon + '×' + pp.stanceM.toFixed(2) +
+      '<br>💵 ×' + ret.toFixed(2) + (partnerVol(s) >= 0.7 ? " · 🎢 bumpy" : partnerVol(s) <= 0.4 ? " · 🛡️ stable" : "") +
+      ' · now ≈ <b class="up">' + fmt(now, 2) + '/mo</b></div>' + partnerInvestPreviewHTML(s) + partnerChannelCardsHTML(s);
+  }
+  if (s.share > 0.5) {
+    var dv = partnerDivestPreview(s, 5);
+    h += '<button id="pDivestBtn" style="width:100%;margin-top:9px">↩️ Sell ' + dv.pts.toFixed(0) + 'pts (🏛️ first: ' + fmt(dv.toReserve, 1) +
+      ' →🏦' + (dv.privCut > 0.05 ? ', 🏢 tax ' + fmt(dv.toTreasury, 1) : "") + ') 😠▼ 🤝▲</button>';
+  }
+  h += '<p class="sm mut">😠 pushback ' + Math.round(p.pushback || 0) + '/100 · builds when US control &gt; 8–12% of ' + d.name +
+    ' · above 55 pulls 🤝 down</p></div>';
+  return h;
+}
+
+function wirePartnerInvest(s) {
+  Array.prototype.forEach.call(document.querySelectorAll("[data-pinv]"), function (b) {
+    b.onclick = function () { var q = b.getAttribute("data-pinv").split(":");
+      pendingPInvest = { pid: s.pid, a: s.a, channel: q[0], amt: +q[1], source: null }; openPartnerRegion(s); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-pinvsrc]"), function (b) {
+    b.onclick = function () { if (pendingPInvest) pendingPInvest.source = b.getAttribute("data-pinvsrc"); openPartnerRegion(s); };
+  });
+  var c = document.getElementById("pInvConfirm");
+  if (c) c.onclick = function () { var q = pendingPInvest;
+    if (q && partnerInvest(s, q.amt, q.channel, q.source)) { pendingPInvest = null; renderAll(); } openPartnerRegion(s); };
+  var x = document.getElementById("pInvCancel"); if (x) x.onclick = function () { pendingPInvest = null; openPartnerRegion(s); };
+  var dv = document.getElementById("pDivestBtn"); if (dv) dv.onclick = function () { if (partnerDivest(s, 5)) renderAll(); openPartnerRegion(s); };
+}
+
+// Invest screen: China / Germany tab, one row per region (sortable like Mexico's).
+function partnerInvestListHTML(pid) {
+  var d = partnerData(pid), p = ensurePartners()[pid], list = partnerRegions(pid).slice();
+  if (sortMode === "share") list.sort(function (a, b) { return b.share - a.share || b.out - a.out; });
+  if (sortMode === "ret") list.sort(function (a, b) { return partnerRet(b) - partnerRet(a); });
+  if (sortMode === "price") list.sort(function (a, b) { return partnerPriceParts(a).per1 - partnerPriceParts(b).per1; });
+  if (sortMode === "name") list.sort(function (a, b) { return a.n < b.n ? -1 : 1; });
+  var sorts = [["share", "🇺🇸 share"], ["ret", "💵 return"], ["price", "🏷️ price"], ["name", "🔤 name"]];
+  var h = '<p class="sm mut">Avg own <b>' + partnerWeightedShare(pid).toFixed(1) + '%</b> (🏢' + partnerShareW(pid, "sharePriv").toFixed(1) +
+    '/🏛️' + partnerShareW(pid, "shareGov").toFixed(1) + ') · 🧭 gap <b>' + Math.round(partnerGap(pid)) + '</b> · 😠 <b>' +
+    Math.round(p.pushback || 0) + '</b>/100 · 🤝 <b>' + Math.round(p.rel) + '</b> · 💵→💰 <b class="up">' + fmt(p.lastDiv || 0, 1) + '/mo</b></p>' +
+    '<div class="tabs">' + sorts.map(function (x) {
+      return '<button data-sort="' + x[0] + '" class="' + (sortMode === x[0] ? "sel" : "") + '">' + x[1] + '</button>'; }).join("") + '</div>';
+  return h + list.map(function (st) {
+    return '<button class="row" data-pstate="' + pid + ':' + st.a + '"><span style="font-size:18px">' + d.flag + '</span>' +
+      '<span class="grow"><b>' + st.n + '</b> <span class="sm mut">' + st.kind + ' · ' + st.ind.split("·")[0] + '</span><br>' +
+      '<span class="sm mut">dev ' + Math.round(st.dev) + ' · 🧭 ' + sgn(Math.round(st.ideo)) + ' · 😊 ' + Math.round(st.sent) + '</span></span>' +
+      '<span class="sm" style="text-align:right">🇺🇸 <b class="gold">' + st.share.toFixed(0) + '%</b>' +
+      (st.share > 0.05 ? ' <span class="mut">🏢' + st.sharePriv.toFixed(0) + '/🏛️' + st.shareGov.toFixed(0) + '</span>' : "") +
+      '<br>💵 ×' + partnerRet(st).toFixed(2) + ' · 🏷️ ' + fmt(partnerPriceParts(st).per1, 2) + '/1%</span></button>';
+  }).join("");
+}
+
+function wirePartnerInvestList() {
+  Array.prototype.forEach.call(document.querySelectorAll("[data-pstate]"), function (b) {
+    b.onclick = function () { var q = b.getAttribute("data-pstate").split(":");
+      openPartnerRegion(partnerRegions(q[0]).filter(function (x) { return x.a === q[1]; })[0]); };
+  });
+}
+
 // Region sheet for a Chinese or German region (Mexico's is openState in src/ui/state.js).
 function openPartnerRegion(s) {
   selected = s;
@@ -58,8 +171,11 @@ function openPartnerRegion(s) {
   h += '<h3 style="margin:14px 0 2px">🧭</h3>' + spectrumHTML([["📍", s.ideo], ["🇺🇸", G.usIdeo], [d.flag, partnerIdeo(s.pid)]]) +
     '<div class="sm mut">📍 here · 🇺🇸 ' + sgn(G.usIdeo) + ' · ' + d.flag + ' avg ' + Math.round(partnerIdeo(s.pid)) +
     (s.pid === "cn" ? ' · 🟣 state-led … 🟠 market-led' : ' · 🟣 left … 🟠 right') + '</div>' +
-    '<p class="sm mut">😊 follows 🤝 ' + Math.round(p.rel) + ' with ' + d.flag + '. Game approximations.</p>';
+    '<p class="sm mut">😊 follows 🤝 ' + Math.round(p.rel) + ' with ' + d.flag + ', minus 🏛️ US ownership. Game approximations.</p>';
+  if (pendingPInvest && (pendingPInvest.pid !== s.pid || pendingPInvest.a !== s.a)) pendingPInvest = null;
+  h += partnerInvestCardHTML(s);
   openSheet(d.flag + " " + s.n, h, "pregion");
+  wirePartnerInvest(s);
 }
 
 function openPartner(pid) {
@@ -112,4 +228,5 @@ function openPartner(pid) {
 }
 
 Object.assign(window, { diploTabsHTML, wireDiploTabs, partnerFace, partnerMapSize, partnerMapCols, partnerMapOffset, stanceLabel,
-  openPartnerRegion, openPartner });
+  partnerChannelCardsHTML, partnerInvestPreviewHTML, partnerInvestCardHTML, wirePartnerInvest, partnerInvestListHTML,
+  wirePartnerInvestList, openPartnerRegion, openPartner });

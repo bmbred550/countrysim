@@ -456,6 +456,35 @@
       assert(w.partnerDivest(by_, 10) && Math.abs(by_.share - (sh - 10)) < 1e-9, "Selling 10 points failed");
       return "🇩🇪 BY gov 50% cap · 🇨🇳 screen at 0, gov 25%, HK 50%, block −40, freeze when retaliating · returns, dev, pushback, supply, sell ok";
     } },
+    { name: "Invest screen and region sheets for China and Germany", run: function (w) {
+      var g = start(w, "D", "balanced"), d = w.document;
+      play(w, 30); w.ensurePartners();
+      g.G.treasury = 500; g.G.influence = 24; g.G.reserveFund = 100; g.G.privCap = 60; g.G.partners.cn.rel = 30;
+      w.investTab = "MX"; g.openScreen("invest");
+      d.querySelector('[data-invtab="cn"]').click();
+      assert(d.querySelectorAll("[data-pstate]").length === 33, "China invest list should have 33 rows");
+      d.querySelector('[data-sort="price"]').click();
+      d.querySelector('[data-pstate="cn:JS"]').click();
+      assert(/Jiangsu/.test(d.getElementById("sheetTitle").textContent), "Jiangsu sheet did not open from the list");
+      d.querySelector('[data-pinv="priv:5"]').click();
+      assert(d.getElementById("pInvConfirm"), "No preview after picking an amount");
+      d.getElementById("pInvConfirm").click();
+      var js = g.PR.cn.filter(function (s) { return s.a === "JS"; })[0];
+      assert(js.sharePriv > 0, "Private investment via the sheet did nothing");
+      d.querySelector('[data-pinv="gov:10"]').click();
+      d.querySelector('[data-pinvsrc="reserve"]').click();
+      d.getElementById("pInvConfirm").click();
+      assert(js.shareGov > 0 && g.G.reserveFund < 100, "Government investment from the reserve did nothing");
+      var sh = js.share; d.getElementById("pDivestBtn") ? 0 : 0;
+      if (js.share > 0.5) { d.getElementById("pDivestBtn").click(); assert(js.share < sh, "Sell button did nothing"); }
+      w.closeSheet(); g.openScreen("invest");
+      d.querySelector('[data-invtab="de"]').click();
+      assert(d.querySelectorAll("[data-pstate]").length === 16, "Germany invest list should have 16 rows");
+      d.querySelector('[data-invtab="MX"]').click();
+      assert(d.querySelectorAll("[data-state]").length === 32, "Mexico invest list broken");
+      w.closeSheet();
+      return "🇨🇳 33 rows · JS 🏢 + 🏛️ (🏦) + sell · 🇩🇪 16 rows · 🇲🇽 32 rows";
+    } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);
       if (!golden) return { rows: rows, info: "no recorded golden run to compare" };

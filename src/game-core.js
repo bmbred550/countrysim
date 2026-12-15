@@ -478,7 +478,7 @@ function loadGame(){
   setSpeed(0);restoreStates(US,d.US);restoreStates(MX,d.MX);
   resetPartnerRegions();partnerIds().forEach(function(pid){restoreStates(partnerRegions(pid),d.PR&&d.PR[pid]);});
   G=d.G;RNG.seed=d.rng.seed>>>0;RNG.s=d.rng.s|0;_evCache.key="";
-  pendingEvent=null;pendingReform=null;selected=null;closeSheet();
+  pendingEvent=null;pendingReform=null;pendingPInvest=null;selected=null;closeSheet();
   document.getElementById("start").style.display="none";
   toast("💾 ✓ loaded · "+dateStr());renderAll();return true;}
 
@@ -492,7 +492,7 @@ function setSpeed(s){
 
 document.getElementById("startBtn").onclick=function(){
   var stance=STANCES.filter(function(s){return s.id===pendingStance;})[0];
-  G=freshGame(stance,pendingParty);G.seed=RNG.seed;G.world=Engine.initWorld();ensureCandidates();initElectionMapTracking();pendingEvent=null;pendingReform=null;selected=null;mapMode="political";mapView="NA";
+  G=freshGame(stance,pendingParty);G.seed=RNG.seed;G.world=Engine.initWorld();ensureCandidates();initElectionMapTracking();pendingEvent=null;pendingReform=null;pendingPInvest=null;selected=null;mapMode="political";mapView="NA";
   G.immigration=immigrationCalc().flow;
   document.getElementById("start").style.display="none";
   news("🏛️ "+PARTIES[G.party].icon+" "+PARTIES[G.party].short+" · "+stance.icon+" "+stance.name+

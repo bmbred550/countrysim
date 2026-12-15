@@ -10,8 +10,11 @@ function openInvest(){
       '/mo) · 🧾 room '+fmt(budgetRoom(),1)+' · 💳 fee '+debtFeePct().toFixed(1)+'%</div></div>'+
     '<div class="tabs" role="tablist" aria-label="Invest where">'+
     '<button data-invtab="MX" class="'+(investTab==="MX"?"sel":"")+'">🇲🇽 Share</button>'+
+    partnerIds().map(function(pid){var d=partnerData(pid);   // 🇨🇳🇩🇪 src/ui/partners.js
+      return '<button data-invtab="'+pid+'" class="'+(investTab===pid?"sel":"")+'">'+d.flag+' Share</button>';}).join("")+
     '<button data-invtab="US" class="'+(investTab==="US"?"sel":"")+'">🇺🇸 Home</button></div>';
-  if(investTab==="MX"){
+  if(partnerIds().indexOf(investTab)>=0){h+=partnerInvestListHTML(investTab);}
+  else if(investTab==="MX"){
     var sorts=[["share","🇺🇸 share"],["ret","💵 return"],["price","🏷️ price"],["name","🔤 name"]];
     var list=MX.slice();
     if(sortMode==="share")list.sort(function(a,b){return b.share-a.share;});
@@ -61,6 +64,7 @@ function openInvest(){
     b.onclick=function(){openState(MX[+b.getAttribute("data-state")]);};});
   Array.prototype.forEach.call(document.querySelectorAll("[data-ustate]"),function(b){
     b.onclick=function(){openState(US[+b.getAttribute("data-ustate")]);};});
+  wirePartnerInvestList();
 }
 
 Object.assign(window, { openInvest });
