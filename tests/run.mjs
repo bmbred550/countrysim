@@ -110,6 +110,19 @@ for (const [w, h] of [[320, 640], [390, 844], [844, 390], [1280, 800]]) {
       window.closeSheet();
     }
     window.mapView = "NA"; window.renderMap();
+    // invest tab lists and a region sheet with an investment preview open
+    for (const pid of ["cn", "de"]) {
+      window.investTab = pid; window.openScreen("invest");
+      let b = document.getElementById("sheetBody");
+      worst = Math.max(worst, b.scrollWidth - b.clientWidth);
+      const r = window.partnerRegions(pid)[0];
+      window.pendingPInvest = { pid, a: r.a, channel: "gov", amt: 5, source: null };
+      window.openPartnerRegion(r);
+      b = document.getElementById("sheetBody");
+      worst = Math.max(worst, b.scrollWidth - b.clientWidth, document.documentElement.scrollWidth - window.innerWidth);
+      window.pendingPInvest = null; window.closeSheet();
+    }
+    window.investTab = "MX";
     return worst;
   });
   report(over <= 0 && errors.length === 0, `No sideways overflow at ${w}×${h}`, over > 0 ? `${over}px too wide` : errors.join(" | "));
