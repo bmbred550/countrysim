@@ -40,7 +40,7 @@ A year is 360 days (12 × 30). Game length, election cycle and votes needed come
 | `data/schema.js` | `validateCountry` | ES module |
 | `src/gov/` | Government types → rules | ES modules |
 | `src/sim/tiers.js` | World update (majors monthly, blocs quarterly) | ES module, deterministic |
-| `src/systems/` | Game rules, one file per system | Classic style, globals on `window` |
+| `src/systems/` | Game rules, one file per system (`war.js` runs on the clock as `onDay("war")`) | Classic style, globals on `window` |
 | `src/ui/` | HUD, map, sheets, one file per screen | Classic style, globals on `window` |
 | `src/game-core.js` | State, data adapter, daily turn, save wiring, start-up | Classic script |
 | `tests/` | Checks, runner, golden runs | Node + Playwright, or any browser at `/tests/` |

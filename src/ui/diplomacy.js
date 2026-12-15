@@ -142,7 +142,10 @@ function openDiplomacy(){
         Math.round(o.unrest)+'</b> ('+sgn(unrestRate(s),1)+'/mo)<br>≈ '+
         fmt(s.out*0.062*(1-o.unrest/160)-o.garrison*0.85-o.civic*0.75,1)+'/mo</span></button>';}).join("");
   }
-  if(occupied().length||G.relation<-50){
+  if(atWar()){
+    h+='<div class="btnrow"><button id="warPanelBtn" class="dangerbtn">⚔ War panel · '+sgn(Math.round(G.war.score))+
+      ' · 😩 '+Math.round(G.war.weariness)+'</button></div>';
+  }else if(occupied().length||G.relation<-50){
     h+='<div class="btnrow"><button id="ceaseBtn" class="primary" '+
       ((G.cooldowns.ceasefire||0)>0||G.influence<4||G.treasury<10?"disabled":"")+
       '>🕊️ Ceasefire ◆4 · $10bn — 🤝+12 · 😠−15 · 🔥▼ · ⏳8mo'+
@@ -163,6 +166,7 @@ function openDiplomacy(){
   var ig=document.getElementById("invGo");
   if(ig)ig.onclick=function(){invade(MX[+document.getElementById("invTarget").value]);};
   var cf=document.getElementById("ceaseBtn");if(cf)cf.onclick=doCeasefire;
+  var wp=document.getElementById("warPanelBtn");if(wp)wp.onclick=openWar;
   wireIncursionButtons(openDiplomacy);
   wireDiploTabs();
 }

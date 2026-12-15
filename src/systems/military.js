@@ -196,7 +196,9 @@ function invade(s){
   news("⚔ Occupy "+s.n+" ("+fmt(c.usd)+" · ◆"+c.inf+"). 🤝 → "+Math.round(G.relation)+
     (G.relation<=-60?" — 🚫 BANNED":"")+". 🔥 "+Math.round(s.occ.unrest)+".");
   hint("⚔ "+s.n+": 🪖+🏛️ civic hold 🔥▼; ⛏️ → revolt.");
-  G.immigration=immigrationCalc().flow;renderAll();openState(s);
+  var newWar=startWar(s); // ⚔ war panel: src/systems/war.js, src/ui/war.js
+  G.immigration=immigrationCalc().flow;renderAll();
+  if(newWar){setSpeed(0);openWar();}else openState(s);
 }
 
 function occAction(s,kind){

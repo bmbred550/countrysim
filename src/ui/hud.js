@@ -86,6 +86,8 @@ function renderHUD(){
      Math.round(impeachmentRisk().risk)+'/100</span></span>':"")+
    (crisisSectors().length?'<span class="stat" title="Sector crisis — open Budget, restore at/above minimum"><small>🚨 CRISIS</small><span class="down">'+
      crisisSectors().map(function(c){return c.icon;}).join(" ")+'</span></span>':"")+
+   (atWar()?'<button class="stat" id="hudWar" title="War with Mexico — open the war panel"><small>⚔ WAR</small><span class="'+
+     (G.war.score>=0?"up":"down")+'">'+sgn(Math.round(G.war.score))+'</span> 😩'+Math.round(G.war.weariness)+'</button>':"")+
    (G.incursion?'<span class="stat" title="Mexico incursion — open Diplomacy"><small>🇲🇽⚔</small><span class="down">'+
      G.incursion.a+(G.incursion.stage==="contested"?" "+Math.round(G.incursion.severity):" ⚠️")+'</span></span>':"")+
    '<span class="stat goldstat" title="Treasury"><small>💰</small><span class="v '+(G.treasury<0?"down":"")+'">'+fmt(G.treasury)+
@@ -109,6 +111,7 @@ function renderHUD(){
    '<button data-speed="1" class="'+(speed===1?"sel":"")+'" title="Play: days tick by">▶</button>'+
    '<button data-speed="2" class="'+(speed===2?"sel":"")+'" title="Faster">▶▶</button>'+
    '<button data-speed="3" class="'+(speed===3?"sel":"")+'" title="Fastest">⏩</button></span>';
+  var hw=document.getElementById("hudWar");if(hw)hw.onclick=function(){openWar();};
   document.getElementById("btnDay").onclick=function(){setSpeed(0);tickDay();};
   document.getElementById("btnPause").onclick=function(){setSpeed(0);};
   Array.prototype.forEach.call(document.querySelectorAll("[data-speed]"),function(b){
