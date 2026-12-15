@@ -36,6 +36,11 @@ export function validateCountry(c) {
     if (!c.values || typeof c.values !== "object") err(".values", "must be an object");
     else for (const k in c.values) if (c.values[k] !== 0 && c.values[k] !== 1) err(".values." + k, "must be 0 or 1");
   }
+  if (c.invest !== undefined) {
+    const v = c.invest;
+    if (!v || !isNum(v.maxShare) || !isNum(v.maxGov) || !isNum(v.govNeedRel) || !isNum(v.banAt) || !isNum(v.ideoPull)) err(".invest", "needs maxShare, maxGov, govNeedRel, banAt and ideoPull");
+    else if (v.maxGov > v.maxShare || v.maxShare > 100) err(".invest", "caps must satisfy maxGov ≤ maxShare ≤ 100");
+  }
   if (c.national !== undefined) {
     const n = c.national;
     if (!n || !isNum(n.pop) || n.pop <= 0 || !isNum(n.gdp) || n.gdp <= 0 || !isNum(n.growth)) err(".national", "needs pop > 0, gdp > 0 and growth");

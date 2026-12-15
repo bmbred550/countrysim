@@ -28,7 +28,7 @@ function econCalc(){
   var usRes=0;US.forEach(function(st){if(isResourceState(st))usRes+=(st.invPriv||0)+(st.invGov||0);});
   var mxRes=0;MX.forEach(function(st){if(isResourceState(st)&&!st.occ)mxRes+=st.share||0;});
   var energySupply=G.greenDev?G.greenStock*0.35:effShare("energy")*1.3;
-  var supplyTarget=clamp(energySupply+Math.sqrt(usRes)*1.5+Math.sqrt(mxRes)*2.0,0,100);
+  var supplyTarget=clamp(energySupply+Math.sqrt(usRes)*1.5+Math.sqrt(mxRes)*2.0+pf.supply,0,100); // 🇨🇳🇩🇪 resource shares
   var transCost=G.greenDev?clamp((45-G.greenStock)*0.16,0,7):0; // 🌱 transition cost first
   var rawTarget=clamp(100+transCost-e.rawSupply*0.42+(G.tariff>0?11:0)
     +38*crisisScale("energy") // ⚡🚨 blackouts → supply shock
