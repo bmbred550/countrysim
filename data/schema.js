@@ -24,6 +24,10 @@ export function validateCountry(c) {
     if (!GOVERNMENT_TYPES.includes(g.type)) err(".government.type", `must be one of ${GOVERNMENT_TYPES.join(", ")}`);
     if (!STRUCTURES.includes(g.structure)) err(".government.structure", `must be one of ${STRUCTURES.join(", ")}`);
     if (!g.leader || !isStr(g.leader.selection)) err(".government.leader.selection", "missing");
+    else {
+      if (!isNum(g.leader.electionEveryYears) || g.leader.electionEveryYears <= 0) err(".government.leader.electionEveryYears", "must be a positive number");
+      if (g.leader.electionsToWin !== undefined && (!isInt(g.leader.electionsToWin) || g.leader.electionsToWin < 1)) err(".government.leader.electionsToWin", "must be a whole number ≥ 1");
+    }
   }
   if (!c.legislature || !Array.isArray(c.legislature.chambers)) err(".legislature.chambers", "must be a list");
   if (!c.monetary || !isStr(c.monetary.currency) || typeof c.monetary.sovereign !== "boolean") err(".monetary", "needs currency and sovereign");

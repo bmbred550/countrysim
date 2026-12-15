@@ -52,7 +52,7 @@ function openHelp(){
    '🔀 debuff −12 run / −5 endorse: base▼ 📣▼ ◆▼ 👍cap▼, decays ~3/yr<br>'+
    'Other party accepts? 👍·electability·⚖️·years·debuff — shown first. Rejected → other path, 👍−3<br>'+
    'Successor platform → 🇺🇸 ⚖️ drift · endorsement = part 👍</div>'+
-   '<div class="diagram"><b>🗺️ Election map</b><br>50+DC · 538 EV · 270 wins · state-by-state<br>'+
+   '<div class="diagram"><b>🗺️ Election map</b><br>50+DC · '+TOTAL_EV+' EV · '+WIN_EV+' wins · state-by-state<br>'+
    '🌱 helps CA/NV/AZ/CO, hurts TX/PA/WV/ND/WY (⛏️ reverse) · welfare FL/AZ/WV/MS<br>'+
    '🛡️/🚧 TX/AZ/NM/CA/VA/NC · 🛣️/🎓/📦 manuf./tech/🚧 states · ⚖️ reform flips liberal/conservative oppositely<br>'+
    'Policy sustained → structural lean drifts → 🟨 swing (≤5) set moves. 📣 ◆ in swing states</div>'+
@@ -71,7 +71,7 @@ function openHelp(){
    'Lit ribbon = pole · bar+pill = lean · flag = other 🇺🇸/🇲🇽<br>'+
    '✓/✗ × ★ salience → 🤝 drift + cap · tap banner = effects<br>'+
    'Reform 🇺🇸 ◆5 (preview, lean 0.18→consolidates) · 🇲🇽 shifts 🗳️/convergence</div>'+
-   '<div class="diagram"><b>🗺️ Map</b><br>🗳️ 🔵 Dem / 🔴 Rep · pale=close, deep=safe · EV 538, 270 wins · 🟨 swing ≤5 (→ 🗳️ Politics)<br>'+
+   '<div class="diagram"><b>🗺️ Map</b><br>🗳️ 🔵 Dem / 🔴 Rep · pale=close, deep=safe · EV '+TOTAL_EV+', '+WIN_EV+' wins · 🟨 swing ≤5 (→ 🗳️ Politics)<br>'+
    '🇲🇽 dashed = 🚧 border · ⚔ occupied · 🟣/🟠 ideology · 🇲🇽⚔ contested 🇺🇸 state<br>'+
    'Modes: 🗳️ political · 🧭 ideology · 🇺🇸% share · 🏭 dev · 😊 sentiment/🔥 unrest · tap tile = details</div>'+
    '<div class="diagram"><b>🏛️ Budget × ⚖️</b><br>💳 🛣️ 🎓 🧑‍🤝‍🧑 🛡️ ⚡ — int./growth/🎓/👍/🚧/⚡<br>'+

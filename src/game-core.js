@@ -19,15 +19,17 @@ if(window.visualViewport)window.visualViewport.addEventListener("resize",fitView
 /* ================= DATA (game approximations) ================= */
 // MX: n name,a abbr,cap,pop M,ideo,out $bn/mo,dev,unemp,ind,res,geo,border,mig,ret,vol,x,y tile pos
 function M(n,a,cap,pop,ideo,out,dev,unemp,ind,res,geo,border,mig,ret,vol,x,y){
-  return{country:"MX",n:n,a:a,cap:cap,pop:pop,ideo:ideo,out:out,dev:dev,unemp:unemp,ind:ind,res:res,geo:geo,
+  return{country:FOREIGN,n:n,a:a,cap:cap,pop:pop,ideo:ideo,out:out,dev:dev,unemp:unemp,ind:ind,res:res,geo:geo,
   border:!!border,mig:mig,ret:ret,vol:vol,x:x,y:y,share:0,sharePriv:0,shareGov:0,sent:8,occ:null};}
 // Country data lives in data/countries/*.js (loaded and checked by src/main.js into window.GameData).
-var US_DATA=window.GameData.countries.us,MX_DATA=window.GameData.countries.mx;
+var US_DATA=window.GameData.countries[window.GameData.home],MX_DATA=window.GameData.countries[window.GameData.foreign];
+// HOME = the player's country, FOREIGN = the neighbour; region objects carry these as .country.
+var HOME=US_DATA.id.toUpperCase(),FOREIGN=MX_DATA.id.toUpperCase();
 var MX=MX_DATA.regions.map(function(r){
   return M(r.n,r.a,r.cap,r.pop,r.ideo,r.out,r.dev,r.unemp,r.ind,r.res,r.geo,r.border,r.mig,r.ret,r.vol,r.x,r.y);});
 /* US tiles: [abbr,x,y,2024 winner R/D,swing,name,capital,industry,geo/resource,pop M,ideo], built from data/countries/us.js */
 var US_RAW=US_DATA.regions.map(function(r){return[r.a,r.x,r.y,r.winner,r.swing?1:0,r.n,r.cap,r.ind,r.geo,r.pop,r.ideo];});
-var US=US_RAW.map(function(r){return{country:"US",a:r[0],x:r[1],y:r[2],winner:r[3],swing:!!r[4],n:r[5],cap:r[6],
+var US=US_RAW.map(function(r){return{country:HOME,a:r[0],x:r[1],y:r[2],winner:r[3],swing:!!r[4],n:r[5],cap:r[6],
   ind:r[7],geo:r[8],pop:r[9],ideo:r[10],border:["CA","AZ","NM","TX"].indexOf(r[0])>=0,
   res:r[8],dev:r[3]==="D"?82:74,unemp:4.2,out:Math.round(r[9]*3.2),mig:0,ret:1,vol:.4,share:0,sharePriv:0,shareGov:0,invPriv:0,invGov:0,sent:60,occ:null};});
 
@@ -78,7 +80,9 @@ var STANCES=[
 /* ================= POLITICS: parties, elections, impeachment =================
    10-year game (120 months of 30 days). Five must-win presidential elections
    at the end of Years 2/4/6/8/10; winning the 5th wins the game. */
-var TOTAL_DAYS=3600, ELECTION_EVERY=720;
+// Game length and election cycle come from the government rules (src/gov/), built from data/countries/us.js:
+// 5 must-win elections every 2 years = 3,600 days; WIN_EV of TOTAL_EV electoral votes wins (270 of 538).
+var GOV=Engine.gov,TOTAL_DAYS=GOV.totalDays,ELECTION_EVERY=GOV.electionEveryDays,WIN_EV=GOV.winTarget,TOTAL_EV=GOV.seats;
 
 /* ================= SEEDED RNG ================= */
 // All game randomness goes through rnd(), backed by src/engine/rng.js. Same seed + same actions = same game.

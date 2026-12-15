@@ -52,7 +52,7 @@ function ensureCandidates(){
   return G.candidates;
 }
 
-function electionNumber(){return Math.min(5,Math.round(G.nextElectionDay/ELECTION_EVERY));}
+function electionNumber(){return Math.min(GOV.electionsToWin,Math.round(G.nextElectionDay/ELECTION_EVERY));}
 
 function daysToElection(){return Math.max(0,G.nextElectionDay-G.day);}
 
@@ -159,15 +159,15 @@ function resolveElection(){
     "<br>🎲 night swing <b class='"+(natSwing>=0?"up":"down")+"'>"+sgn(natSwing,1)+"</b> (Dem)";
   var resultHTML=resultsMapHTML(results)+
     "<p><b>"+PARTIES[info.party].icon+" "+info.candidateName+": "+candEV+" EV</b> · opponent: <b>"+oppEV+
-    " EV</b> (270 wins) · 🔵 "+demEV+" · 🔴 "+repEV+"<br>"+
+    " EV</b> ("+WIN_EV+" wins) · 🔵 "+demEV+" · 🔴 "+repEV+"<br>"+
     "📍 Closest: "+closest.slice(0,6).map(function(c){
       return c.st.n+" ("+c.st.ev+" EV, "+(c.margin>=0?"D+":"R+")+Math.abs(c.margin).toFixed(1)+")";}).join(" · ")+
     "<br>🔀 Flips: "+(flips.length?flips.join(" · "):"—")+"</p>";
   US.forEach(function(st){G.lastElectionWinners[st.a]=results[st.a].winner;});
   setSpeed(0);
-  if(candEV<270){
+  if(candEV<WIN_EV){
     gameOver("election","🗳️ "+num+"/5 lost: "+info.label+" <b>"+candEV+
-      " EV</b> (270 needed; proj. "+poll.ev.candEV+"+"+poll.ev.tossEV+" toss-up, "+
+      " EV</b> ("+WIN_EV+" needed; proj. "+poll.ev.candEV+"+"+poll.ev.tossEV+" toss-up, "+
       poll.winChance+"% win).<br><br>"+resultHTML+"<br>"+breakdown);
     return;
   }

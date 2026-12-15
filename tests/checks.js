@@ -157,6 +157,16 @@
       var ids = Object.keys(D.countries).map(function (k) { return D.countries[k].id + ":" + D.countries[k].regions.length; });
       return ids.join(" · ") + " · planted mistakes caught: " + found.length;
     } },
+    { name: "Government rules come from the country data", run: function (w) {
+      var gov = w.Engine.gov, us = w.GameData.countries.us;
+      assert(gov && gov.type === us.government.type, "Engine.gov missing or wrong type");
+      assert(gov.seats === 538 && gov.winTarget === 270, "US needs 270 of 538, got " + gov.winTarget + " of " + gov.seats);
+      assert(gov.electionEveryDays === 720 && gov.electionsToWin === 5 && gov.totalDays === 3600, "US cycle should be 5 elections every 720 days");
+      assert(w.__game.TOTAL_DAYS === gov.totalDays, "Game length does not use the government rules");
+      var threw = "";
+      try { w.Engine.createGovernment && w.Engine.createGovernment({ government: { type: "parliamentary" } }); } catch (e) { threw = e.message; }
+      return gov.type + " · " + gov.winTarget + "/" + gov.seats + " EV · " + gov.electionsToWin + " elections × " + gov.electionEveryDays + " days" + (threw ? " · parliamentary: not yet" : "");
+    } },
     { name: "Same seed gives the same game", run: function (w) {
       start(w, "R", "market"); play(w, 400); var a = snapshot(w);
       start(w, "R", "market"); play(w, 400); var b = snapshot(w);
