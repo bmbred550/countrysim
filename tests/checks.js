@@ -167,6 +167,32 @@
       try { w.Engine.createGovernment && w.Engine.createGovernment({ government: { type: "parliamentary" } }); } catch (e) { threw = e.message; }
       return gov.type + " · " + gov.winTarget + "/" + gov.seats + " EV · " + gov.electionsToWin + " elections × " + gov.electionEveryDays + " days" + (threw ? " · parliamentary: not yet" : "");
     } },
+    { name: "World tiers: majors monthly, blocs quarterly, old saves upgrade", run: function (w) {
+      var data = w.GameData.world, g = start(w, "D", "balanced");
+      assert(g.G.world && g.G.world.majors.cn, "New game has no G.world");
+      data.majors.concat(data.blocs).forEach(function (c) {
+        assert(c.id && c.name && c.pop > 0 && c.gdp > 0 && typeof c.growth === "number", "Bad world entry " + JSON.stringify(c));
+      });
+      var t0 = Date.now();
+      play(w, 360, 0);
+      var ms = Date.now() - t0, W = g.G.world, cn = data.majors[0];
+      assert(W.month === 12, "World ran " + W.month + " months in a year");
+      var want = cn.gdp * (1 + cn.growth / 100);
+      assert(Math.abs(W.majors.cn.gdp - want) < 1e-9, "China gdp " + W.majors.cn.gdp + ", expected " + want);
+      var bloc = data.blocs[0], wantB = bloc.gdp * (1 + bloc.growth / 100);
+      assert(Math.abs(W.blocs[bloc.id].gdp - wantB) < 1e-9, "Bloc gdp " + W.blocs[bloc.id].gdp + ", expected " + wantB);
+      // a version 1 save (before step 11) still loads, and gets a world at the next month end
+      var ls = w.localStorage, key = "countrysim.save", backup = ls.getItem(key);
+      try {
+        var d = JSON.parse(JSON.stringify({ saveVersion: 1, savedAt: 0, rng: { seed: g.RNG.seed, s: g.RNG.s }, G: g.G, US: g.US, MX: g.MX }));
+        delete d.G.world; ls.setItem(key, JSON.stringify(d));
+        assert(g.loadGame(), "Version 1 save did not load");
+        assert(!g.G.world, "World should be empty right after loading a version 1 save");
+        play(w, g.G.day + 30, 0);
+        assert(g.G.world && g.G.world.month === 1, "World was not created after loading a version 1 save");
+      } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
+      return data.majors.length + " majors, " + data.blocs.length + " blocs · 1 game year in " + ms + " ms · v1 save upgraded";
+    } },
     { name: "Same seed gives the same game", run: function (w) {
       start(w, "R", "market"); play(w, 400); var a = snapshot(w);
       start(w, "R", "market"); play(w, 400); var b = snapshot(w);
