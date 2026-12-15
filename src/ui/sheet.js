@@ -18,6 +18,7 @@ function openSheet(title,html,kind){
 function closeSheet(){document.getElementById("overlay").classList.remove("open");sheetKind="";renderDock();}
 
 function openScreen(k){
+  if(G&&G.mode==="cn"&&k!=="map"&&k!=="news"&&cnOpenScreen(k))return; // 🇨🇳 China mode screens (src/ui/china.js)
   if(k==="map"){closeSheet();return;}
   if(k==="budget")openBudget(); else if(k==="economy")openEconomy();
   else if(k==="politics")openPolitics(); else if(k==="invest")openInvest();

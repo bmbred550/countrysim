@@ -73,6 +73,7 @@ function tileHTML(s){
 }
 
 function renderHUD(){
+  if(G.mode==="cn")return cnRenderHUD(); // 🇨🇳 China mode: src/ui/china.js
   var imm=G.immigration;
   document.getElementById("hud").innerHTML=
    '<div class="stat" id="clockbox"><span class="date">📅 '+dateStr()+'</span>'+
@@ -122,6 +123,7 @@ function renderHUD(){
 }
 
 function renderMap(){
+  if(G.mode==="cn")return cnRenderMap();
   var modes=[["political","🗳️","Political / election map"],["ideo","🧭","Ideology"],
     ["share","🇺🇸 %","Share / control"],["econ","🏭","Development"],["sent","😊","Sentiment / unrest"]];
   var pv=mapView!=="NA"?mapView:null,pd=pv?partnerData(pv):null;
@@ -159,6 +161,7 @@ window.DOCK=[["map","🗺️","Map"],["budget","🏛️","Budget"],["economy","�
   ["invest","💼","Invest"],["diplo","🤝","Diplo"],["menu","☰","Menu"]];
 
 function renderDock(){
+  if(G&&G.mode==="cn")return cnRenderDock();
   document.getElementById("dock").innerHTML=DOCK.map(function(d){
     var badge=(d[0]==="budget"&&warnSectors().length)?
         '<span class="badge">'+(crisisSectors().length?"🚨":"!")+'</span>'

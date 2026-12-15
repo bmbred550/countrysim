@@ -123,6 +123,19 @@ for (const [w, h] of [[320, 640], [390, 844], [844, 390], [1280, 800]]) {
       window.pendingPInvest = null; window.closeSheet();
     }
     window.investTab = "MX";
+    // China mode: the start screen, the map and every China sheet, with a province sheet open
+    window.closeSheet();
+    document.querySelector('[data-country="cn"]').click();
+    worst = Math.max(worst, document.documentElement.scrollWidth - window.innerWidth);
+    document.getElementById("startBtn").click();
+    for (const k of ["budget", "economy", "politics", "invest", "diplo", "menu", "help"]) {
+      window.openScreen(k);
+      const b = document.getElementById("sheetBody");
+      worst = Math.max(worst, b.scrollWidth - b.clientWidth, document.documentElement.scrollWidth - window.innerWidth);
+    }
+    window.closeSheet(); document.querySelector('[data-cntile="HK"]').click();
+    const b = document.getElementById("sheetBody");
+    worst = Math.max(worst, b.scrollWidth - b.clientWidth, document.documentElement.scrollWidth - window.innerWidth);
     return worst;
   });
   report(over <= 0 && errors.length === 0, `No sideways overflow at ${w}×${h}`, over > 0 ? `${over}px too wide` : errors.join(" | "));

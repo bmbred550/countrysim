@@ -181,10 +181,16 @@ function ensurePartners() {
     if (!p) p = G.partners[pid] = newPartnerState(pid);
     if (!p.init) {
       p.rel = partnerBaseline(pid); p.init = true;
-      partnerRegions(pid).forEach(function (s) { s.sent = Math.round(p.rel * 0.5); });
+      partnerRegions(pid).forEach(function (s) { s.sent = Math.round(p.rel * 0.5 + partnerSentBase(s)); });
     }
   });
   return G.partners;
+}
+
+// 😊 How a region feels about the US on top of half the national relation: market-leaning, richer regions and
+// the SARs are warmer, state-led and poorer ones cooler (−12…+15). Before this every region showed the same number.
+function partnerSentBase(s) {
+  return clamp(s.ideo * 0.15 + (s.dev - 70) * 0.2 + (s.sar ? 6 : 0), -12, 15);
 }
 
 function partnerBaseline(pid) {
@@ -284,10 +290,10 @@ function tickPartners(G) {
         var ctrl = s.shareGov * 1.15 + s.sharePriv * 0.55;
         var rate = (ctrl < 10 ? 0.004 : ctrl < 30 ? 0.028 : 0.045) * r.ideoPull, resist = s.sent < 0 ? 0.45 : 1;
         s.ideo = clamp(s.ideo + (G.usIdeo - s.ideo) * rate * (ctrl / 30) * resist * D, -95, 95);
-        s.sent = clamp(s.sent + (p.rel * 0.5 - (s.shareGov * 0.75 + s.sharePriv * 0.35) - s.sent) * 0.06 * D, -90, 90);
+        s.sent = clamp(s.sent + (p.rel * 0.5 + partnerSentBase(s) - (s.shareGov * 0.75 + s.sharePriv * 0.35) - s.sent) * 0.06 * D, -90, 90);
       } else {
         s.ideo = clamp(s.ideo + (s.ideo0 - s.ideo) * 0.01 * D, -95, 95);
-        s.sent = clamp(s.sent + (p.rel * 0.5 - s.sent) * 0.04 * D, -90, 90);
+        s.sent = clamp(s.sent + (p.rel * 0.5 + partnerSentBase(s) - s.sent) * 0.04 * D, -90, 90);
       }
     });
     if (div) { G.treasury += div; p.cumDiv = (p.cumDiv || 0) + div; }
@@ -317,7 +323,7 @@ function registerPartners(clock) {
   clock.onMonth("partners", monthlyPartners);
 }
 
-Object.assign(window, { makePartnerRegion, resetPartnerRegion, partnerRegions, resetPartnerRegions, isPartnerRegion,
+Object.assign(window, { partnerSentBase, makePartnerRegion, resetPartnerRegion, partnerRegions, resetPartnerRegions, isPartnerRegion,
   partnerIdeo, partnerGap, partnerRules, partnerShareW, partnerWeightedShare, partnerMaxGov, partnerRet, partnerVol,
   partnerPriceParts, partnerInvestPreview, partnerInvest, partnerDivestPreview, partnerDivest, partnerResShare, partnerAction, partnerIds, partnerData, partnerValueMatches, ensurePartners, partnerBaseline,
   partnerActive, partnerFx, partnerLeanEffect, canPartnerAction, doPartnerAction, tickPartners, monthlyPartners, registerPartners });

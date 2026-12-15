@@ -13,7 +13,32 @@ function renderPartyPick(){
     b.onclick=function(){pendingParty=b.getAttribute("data-party");renderPartyPick();};});
 }
 
+// 🌍 Country picker: the United States (the classic game) or China (China mode, src/systems/china.js).
+function renderCountryPick(){
+  var opts=[["us","🇺🇸 United States","🗳️ 5 elections · 🇲🇽 neighbour · Congress"],
+    ["cn","🇨🇳 China","🏟️ Party Congress Y5 · Y10 · 😊 33 provinces"]];
+  document.getElementById("countryPick").innerHTML=opts.map(function(o){
+    return '<button class="partybtn card'+(pendingCountry===o[0]?" sel":"")+'" data-country="'+o[0]+'" aria-pressed="'+(pendingCountry===o[0])+'"><h3>'+o[1]+
+      '</h3><div class="sm mut" style="line-height:1.6">'+o[2]+'</div></button>';}).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-country]"),function(b){
+    b.onclick=function(){pendingCountry=b.getAttribute("data-country");renderStances();};});
+  var cn=pendingCountry==="cn";
+  document.getElementById("usIntro").style.display=cn?"none":"";
+  document.getElementById("cnIntro").style.display=cn?"":"none";
+  document.getElementById("startBtn").textContent=cn?"▶ Start — Year 1 of 10 🇨🇳":"▶ Start — Year 1 of 10";
+}
+
+function renderCnLines(){
+  document.getElementById("cnLines").innerHTML=GameData.chinaPlay.lines.map(function(l){
+    return '<button class="stance card'+(pendingLine===l.id?" sel":"")+'" data-cnline="'+l.id+'"><h3>'+l.icon+' '+l.name+
+      ' <span class="sm mut">🧭 '+sgn(l.ideo)+' · ⭐ '+l.conf+'</span></h3><div class="sm" style="line-height:1.6">'+l.desc+
+      '<br><span class="mut">'+l.fx+'</span></div></button>';}).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-cnline]"),function(b){
+    b.onclick=function(){pendingLine=b.getAttribute("data-cnline");renderCnLines();};});
+}
+
 function renderStances(){
+  renderCountryPick();renderCnLines();
   renderPartyPick();
   document.getElementById("stances").innerHTML=STANCES.map(function(s){
     var vals=VALUES.map(function(v){return v.icon+" "+(v.us[s.id]===0?v.a:v.b);}).join(" · ");
@@ -27,6 +52,6 @@ function renderStances(){
 
 function refreshLoadBtn(){var d=readSave(),b=document.getElementById("loadBtn");
   b.style.display=d?"block":"none";
-  if(d){var m=Math.floor(d.G.day/30);b.textContent="💾 Continue — "+MONTHS[m%12]+" Y"+(1+Math.floor(m/12));}}
+  if(d){var m=Math.floor(d.G.day/30);b.textContent="💾 Continue — "+(d.G.mode==="cn"?"🇨🇳 ":"")+MONTHS[m%12]+" Y"+(1+Math.floor(m/12));}}
 
-Object.assign(window, { renderPartyPick, renderStances, refreshLoadBtn });
+Object.assign(window, { renderCountryPick, renderCnLines, renderPartyPick, renderStances, refreshLoadBtn });

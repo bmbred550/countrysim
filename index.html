@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
 <title>America and Mexico President Game</title>
-<link rel="stylesheet" href="styles/game.css?v=31">
+<link rel="stylesheet" href="styles/game.css?v=32">
 </head>
 <body>
 <div id="hud" aria-label="Status"></div>
@@ -22,6 +22,9 @@
 <div class="toast" id="toast"></div>
 
 <div id="start"><div class="wrap">
+  <h2 style="font-size:16px">🌍 Country</h2>
+  <div class="partygrid" id="countryPick"></div>
+  <div id="usIntro">
   <div style="font-size:34px">🇺🇸🤝🇲🇽</div>
   <h1>President: America <em>&amp;</em> Mexico</h1>
   <p class="mut" style="font-size:15px;line-height:1.7">
@@ -36,12 +39,24 @@
   <div class="partygrid" id="partyPick"></div>
   <h2 style="font-size:16px">🏛️ Stance <span class="sm mut">→ starting ⚖️ values</span></h2>
   <div class="stances" id="stances"></div>
+  </div>
+  <div id="cnIntro" style="display:none">
+  <div style="font-size:34px">🇨🇳</div>
+  <h1>General Secretary: China</h1>
+  <p class="mut" style="font-size:15px;line-height:1.7">
+  🏟️ <b>No elections</b> · the Party Congress meets in Year 5 and Year 10 · ⭐ Party confidence 50+ re-confirms you<br>
+  ⭐ follows 📈 growth · 😊 happiness in 33 provinces · 🔥 calm streets<br>
+  🏛️ Budget · 🌱 green / ⛏️ coal · 🏞️ invest in provinces · 📜 policies<br>
+  📢 protests: concede or crack down · 🏚️ property bubble · 🤝 🇺🇸🇩🇪🇲🇽 trade</p>
+  <h2 style="font-size:16px">🧭 Line <span class="sm mut">→ starting ⭐, growth and who is happy</span></h2>
+  <div class="stances" id="cnLines"></div>
+  </div>
 </div><div class="startfoot">
   <button id="loadBtn" style="display:none;width:100%;min-height:48px;margin-bottom:8px">💾 Continue saved game</button>
   <button id="startBtn">▶ Start — Year 1 of 10</button>
   <p class="sm mut">Game approx. · 💾 autosave monthly (this browser).</p>
 </div></div>
 
-<script type="module" src="src/main.js?v=31"></script>
+<script type="module" src="src/main.js?v=32"></script>
 </body>
 </html>

@@ -98,7 +98,8 @@ rngSeed(nextSeed());
 var G=null,speed=0,timer=null,mapMode="political",mapView="NA",sortMode="share",
   dossierCountry="US",dossierTab="overview",pendingStance="balanced",pendingEvent=null,
   sheetKind="",selected=null,pendingReform=null,valuesCountry="US",selectedValue=null,pendingParty="D",
-  pendingInvest=null,investTab="MX";
+  pendingInvest=null,investTab="MX",
+  pendingCountry="us",pendingLine="prosperity"; // 🌍 start screen: "us" or "cn" (China mode, src/systems/china.js)
 function freshGame(stance,party){ party=party||"D";rngSeed(nextSeed());
   resetPartnerRegions(); // 🇨🇳🇩🇪 regions back to their data values
   US.forEach(function(s){s.structLean=s.lean0;s.invPriv=0;s.invGov=0;
@@ -166,6 +167,7 @@ function totalScore(){var s=scoreParts(),t=0;s.forEach(function(x){t+=x[1];});re
    exposure, sabotage, random events) settle at month boundaries.
    30 × +Day ≈ one old monthly tick. */
 function tickDay(){
+  if(G&&G.mode==="cn"){chinaTickDay();return;} // 🇨🇳 China mode has its own day (src/systems/china.js)
   if(!G||G.over||pendingEvent)return;
   G.day++;G.month=Math.floor(G.day/30);
   var D=1/30;
@@ -464,6 +466,7 @@ function chooseEvent(i){
   var ev=pendingEvent;
   var r=ev.choices[i].fn();if(r===false)return;
   if(pendingEvent===ev){pendingEvent=null;closeSheet();}
+  if(G.mode==="cn"){renderAll();return;} // 🇨🇳 no US follow-ups
   G.immigration=immigrationCalc().flow;renderAll();
   if(!pendingEvent&&!G.over&&(G.impeachDue||G.day>=G.nextElectionDay))checkPoliticalMilestones();
 }
@@ -501,6 +504,13 @@ function setSpeed(s){
 }
 
 document.getElementById("startBtn").onclick=function(){
+  if(pendingCountry==="cn"){ // 🇨🇳 China mode
+    resetPartnerRegions();G=chinaFreshGame(pendingLine);G.seed=RNG.seed;chinaSettle();
+    pendingEvent=null;pendingReform=null;pendingPInvest=null;selected=null;
+    document.getElementById("start").style.display="none";
+    news("🇨🇳 "+cnLine().icon+" "+cnLine().name+". 🏟️ Party Congress Y5 · Y10 — ⭐ 50+ = 🏆.");
+    hint("Tap a province: 🏛️/🏢 invest · 🚶 tour · ⭐ Party: policies · +Day/▶.");
+    setSpeed(0);renderAll();return;}
   var stance=STANCES.filter(function(s){return s.id===pendingStance;})[0];
   G=freshGame(stance,pendingParty);G.seed=RNG.seed;G.world=Engine.initWorld();ensureCandidates();initElectionMapTracking();pendingEvent=null;pendingReform=null;pendingPInvest=null;selected=null;mapMode="political";mapView="NA";
   G.immigration=immigrationCalc().flow;
@@ -526,7 +536,10 @@ window.__game={get G(){return G;},tickDay:tickDay,MX:MX,US:US,PR:PR,VALUES:VALUE
   pollFor:pollFor,acceptanceFor:acceptanceFor,choosePath:choosePath,resolveElection:resolveElection,
   impeachmentRisk:impeachmentRisk,whipVotes:whipVotes,campaignAction:campaignAction,
   setGreenDev:setGreenDev,openPolitics:openPolitics,openBudget:openBudget,gameOver:gameOver,
-  checkPoliticalMilestones:checkPoliticalMilestones,ensureCandidates:ensureCandidates,
+  checkPoliticalMilestones:checkPoliticalMilestones,
+  chinaFreshGame:chinaFreshGame,chinaTickDay:chinaTickDay,cnHappyTarget:cnHappyTarget,cnConfidenceTarget:cnConfidenceTarget,
+  cnInvest:cnInvest,cnTour:cnTour,cnTogglePolicy:cnTogglePolicy,cnRally:cnRally,cnPurge:cnPurge,cnDiplo:cnDiplo,
+  cnBudgetShift:cnBudgetShift,cnCrackdown:cnCrackdown,cnConcede:cnConcede,ensureCandidates:ensureCandidates,
   demMargin:demMargin,evProjection:evProjection,swingStates:swingStates,campaignInState:campaignInState,
   classifyMargin:classifyMargin,policyEffectRaw:policyEffectRaw,
   investPreview:investPreview,investLocal:investLocal,divest:divest,divestPreview:divestPreview,
