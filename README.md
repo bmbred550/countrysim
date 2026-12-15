@@ -77,6 +77,13 @@ Each country sits on one side of eight binary value pairs, shown as stacked bann
 
 Matching values pull the US–Mexico relationship up; clashes drag it down — and some values matter much more to Mexico than others. That salience is hidden until surveillance or spies reveal it. You can reform a US value for ◆, with a preview of the relation gain, approval cost, and how sector efficiencies will move. Mexico's values shift over time through elections and convergence, and each value also has a small mechanical effect: trade values move investment prices, immigration values move the flow, green/resource values move resource states, and so on.
 
+## Journal
+
+Open **☰ Menu → 📔 Journal** for goals and special events, with a tab for each country.
+
+- **Goals** (🎯): pick the ones you want to chase and pay ◆1 to pursue them. Each shows live ✓/✗ progress. Meet it in time for a reward (influence, business confidence, a better relationship, or goodwill in a few states); miss it and you pay a small penalty. Goals you never pursue cost nothing.
+- **Special events** (❗) appear as the years pass, such as a Gulf Coast hurricane, a co-hosted football tournament with Mexico, Europe's energy crunch, a chip plant for Arizona, and for China the Taiwan question, which can lead to a crisis in the Taiwan Strait. Each waits about three months for your answer without pausing the game. If you never answer, it lapses with no effect. The Menu button shows ❗ while a decision is waiting.
+
 ## Intelligence
 
 - **Surveillance** (90 days) reveals hidden numbers — grievance and demand previews, unrest risk, exposure odds, and Mexico's value salience — and produces an **Intel Report**: ranked recommendations computed from the current game state.

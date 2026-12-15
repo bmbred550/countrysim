@@ -326,3 +326,11 @@ button.dangerbtn{background:linear-gradient(180deg,#a83a32,#7d2a24);border-color
 .ptabs button{flex:1;min-width:0}
 .infpill{display:block;width:fit-content;max-width:100%;margin:0 0 10px;padding:6px 12px;border-radius:999px;border:1px solid var(--gold-deep);background:var(--gold-bg);color:var(--gold);font-size:15px}
 .infpill b{color:var(--ink)}
+/* 📔 Journal */
+.jcard h3{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.jpill{font-size:11.5px;font-weight:800;padding:2px 7px;border-radius:999px;border:1px solid var(--line);background:rgba(10,18,34,.6)}
+.jline{font-size:13px;line-height:1.6}
+.jbar{height:7px;border-radius:5px;background:rgba(10,18,34,.7);border:1px solid var(--line);overflow:hidden;margin:6px 0 3px}
+.jbar i{display:block;height:100%;background:linear-gradient(90deg,#c9932f,#f2c96b)}
+.jchoice{width:100%;text-align:left;margin:6px 0;min-height:44px;line-height:1.45}
+.jdot{display:inline-block;min-width:16px;padding:0 4px;border-radius:9px;background:#b8432f;color:#fff;font-size:11px;line-height:16px;text-align:center}

@@ -417,7 +417,7 @@
       var g = start(w, "D", "balanced"), opened = [];
       play(w, 200, 0);
       g.invade && g.G.treasury > 0 && (g.G.treasury += 300, g.G.influence = 24, g.invade(g.MX[5]));
-      var screens = ["budget", "economy", "politics", "invest", "diplo", "dossier", "news", "help", "menu", "education", "map"];
+      var screens = ["budget", "economy", "politics", "invest", "diplo", "dossier", "news", "help", "menu", "education", "journal", "map"];
       screens.forEach(function (k) { g.openScreen(k); opened.push(k); });
       [g.US[0], g.US[43], g.MX[0], g.MX[5]].forEach(function (s) { g.openState(s); opened.push(s.a); });
       w.closeSheet();
@@ -638,6 +638,63 @@
       } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
       return "50/30/20 · shift limits ok · 🛠️ " + tr0.toFixed(1) + "→" + e.trades.toFixed(1) + " in a year · 🏫 waits · v5 save upgraded";
       } },
+    { name: "Journal: goals, special events, Taiwan question chain, old saves", run: function (w) {
+      var g = start(w, "D", "balanced"), d = w.document;
+      play(w, 1);
+      var j = w.ensureJournal();
+      assert(w.journalEntries().length >= 30, "Journal has too few entries");
+      // nothing happens on its own: a passive year opens events but applies no effect and pursues no goal
+      var inf0 = g.G.influence;
+      play(w, 30 * 16);
+      assert(Object.keys(j.goals).length === 0, "A goal started without the player");
+      assert(j.events.us_jubilee && j.events.us_jubilee.state !== "done", "Jubilee should have opened and not been answered");
+      assert(j.events.us_jubilee.state === "lapsed", "Unanswered event did not lapse after 90 days");
+      assert(j.events.cn_taiwan && j.events.cn_taiwan.state === "open", "The Taiwan question did not open in month 14");
+      assert(!j.events.cn_strait, "Strait crisis opened without its flag");
+      // answer the Taiwan question: reassure Taipei → flag → strait crisis at the next month end after month 18
+      var cn0 = g.G.partners.cn.rel;
+      assert(w.chooseJournal("cn_taiwan", 1), "Could not answer the Taiwan question");
+      assert(Math.abs(g.G.partners.cn.rel - (cn0 - 10)) < 1e-9 && j.flags.strait, "Reassure Taipei: China −10 and the strait flag");
+      play(w, 30 * 19);
+      assert(j.events.cn_strait && j.events.cn_strait.state === "open", "Strait crisis did not follow");
+      j.events.cn_strait.until = g.G.day + 900; // keep it open for the screen check below
+      g.G.influence = 2;
+      assert(!w.canChooseJournal("cn_strait", 1).ok, "A ◆3 choice was allowed with ◆2");
+      // goals: pursue, succeed after N months in a row; pursue another and miss it
+      g.G.influence = 10;
+      assert(w.pursueGoal("us_skills") && g.G.influence === 9 && j.goals.us_skills.state === "active", "Pursue did not start the goal");
+      assert(!w.pursueGoal("us_skills"), "Pursued the same goal twice");
+      j.goals.us_skills.base.hc = g.G.humanCap - 10; // already met → done at the next month end
+      var infB = g.G.influence;
+      play(w, (Math.floor(g.G.day / 30) + 1) * 30);
+      assert(j.goals.us_skills.state === "done" && g.G.influence >= Math.min(24, infB + 3) - 0.01, "Met goal did not pay its reward");
+      assert(w.pursueGoal("mx_south"), "Could not pursue Lift the south");
+      j.goals.mx_south.until = g.G.day + 1;
+      var rel0 = g.G.relation;
+      play(w, (Math.floor(g.G.day / 30) + 1) * 30);
+      assert(j.goals.mx_south.state === "failed", "Missed goal did not fail");
+      // screen: tabs, cards and buttons
+      w.journalCountry = "cn"; w.openScreen("journal");
+      var body = d.getElementById("sheetBody");
+      assert(body.querySelectorAll("[data-jtab]").length >= 4 && body.querySelector('[data-jevent="cn_strait"]'), "Journal screen is missing tabs or the strait card");
+      w.journalCountry = "us"; w.openScreen("journal");
+      assert(body.querySelector('[data-jgoal="us_books"]'), "Journal screen has no Pursue button");
+      body.querySelector('[data-jgoal="us_books"]').click();
+      assert(j.goals.us_books && j.goals.us_books.state === "active", "Pursue button did not work");
+      w.openScreen("menu");
+      assert(d.querySelector('[data-menu="journal"]'), "Menu has no Journal entry");
+      // a save without G.journal (made before the Journal) still loads and gets one
+      var ls = w.localStorage, key = "countrysim.save", backup = ls.getItem(key);
+      try {
+        w.closeSheet();
+        var raw = JSON.parse(g.Engine.save.encode({ rng: { seed: g.RNG.seed, s: g.RNG.s }, G: g.G, US: g.US, MX: g.MX, PR: g.PR }));
+        delete raw.G.journal; ls.setItem(key, JSON.stringify(raw));
+        assert(g.loadGame(), "Save without a journal did not load");
+        play(w, (Math.floor(g.G.day / 30) + 1) * 30);
+        assert(g.G.journal && g.G.journal.events, "Old save did not get a journal");
+      } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
+      return w.journalEntries().length + " entries · passive: lapse, no effects · Taiwan → strait chain · goal ✅/❌ · screen + menu · old save ok";
+    } },
     { name: "A card that waits for an answer cannot be closed into a frozen game", run: function (w) {
       var g = start(w, "D", "balanced"), d = w.document, G = g.G;
       play(w, 1);

@@ -1,0 +1,220 @@
+// Journal: goals and special events for each country (src/systems/journal.js, screen src/ui/journal.js).
+// Game approximations and invented scenarios, written to stay neutral between parties and countries.
+//
+// Every entry: id · c = journal tab ("us", "mx", "cn", "de", "tw") · icon · name · text.
+//   req: partner id the entry needs (hidden while that country is not in the game).
+//   mode: "cn" for entries shown only in a China game (G.mode === "cn"); default = US games.
+//
+// kind "goal": the player chooses to pursue it (costs ◆ cost). From then on, at each month end, every line
+//   of `need` must hold for `months` month ends in a row before `days` run out → `reward`, else `fail`.
+//   need lines: { m: metric, min, max } or { m, up } = at least `up` above the value when pursued.
+//   A goal that is not pursued shows its progress and does nothing.
+// kind "event": opens at a month end once the game month is ≥ `from`, every `need` line holds and the
+//   `after` flag is set (if any). The player has `days` (default 90) to pick a choice; unanswered, it lapses
+//   with no effect. A choice may set a `flag` that opens later events.
+//
+// Metrics (src/systems/journal.js journalMetric): net ($bn/mo budget balance) · infl · unemp · growth ·
+//   raw (raw-material price index) · flow (immigration index) · hc (human capital) · uni (🎓 Universities stock) ·
+//   green (green stock) · approval · mxRel · south (avg US share % in Chiapas, Oaxaca, Guerrero) ·
+//   mxMatch (social values shared with Mexico, 0–8) · sec (Security budget %) · infra (Infrastructure %) ·
+//   rel_<pid> (partner relation) · deal_<pid>_<action> (1 while that partner deal/tariff/control runs).
+//
+// Effects (fx): inf ◆ · cash $bn · approval · conf (business confidence) · heat (scandal) · griev (Mexican
+//   grievance) · mxRel · green · rel {pid: pts} · goodwill {pid: pts, baseline, capped at 15 like summits} ·
+//   lean {state: pts} toward the president's party (slow structural lean).
+// China-game effects (mode "cn"): confidence (⭐ Party confidence) · happy (national happiness).
+
+export default [
+  // ---------------------------------------------------------------- 🇺🇸 United States
+  { id: "us_books", c: "us", kind: "goal", icon: "⚖️", name: "Balance the books",
+    text: "Run a budget surplus for six months in a row.",
+    need: [{ m: "net", min: 0 }], months: 6, days: 720, cost: 1,
+    reward: { inf: 3, conf: 8 }, fail: { inf: -2 } },
+  { id: "us_prices", c: "us", kind: "goal", icon: "🔥", name: "Steady prices",
+    text: "Hold inflation between 1.5% and 3% for six months in a row.",
+    need: [{ m: "infl", min: 1.5, max: 3 }], months: 6, days: 720, cost: 1,
+    reward: { inf: 3, conf: 6 }, fail: { inf: -2 } },
+  { id: "us_jobs", c: "us", kind: "goal", icon: "👷", name: "Full employment",
+    text: "Keep unemployment at 4.2% or lower for four months in a row.",
+    need: [{ m: "unemp", max: 4.2 }], months: 4, days: 720, cost: 1,
+    reward: { inf: 2, lean: { MI: 1, PA: 1, WI: 1, OH: 1 } }, fail: { inf: -2 } },
+  { id: "us_border", c: "us", kind: "goal", icon: "🚧", name: "Orderly border",
+    text: "Bring the immigration flow to 75 or below for six months in a row.",
+    need: [{ m: "flow", max: 75 }], months: 6, days: 720, cost: 1,
+    reward: { inf: 3, heat: -5 }, fail: { inf: -2, heat: 4 } },
+  { id: "us_skills", c: "us", kind: "goal", icon: "🎓", name: "Skills nation",
+    text: "Raise human capital 5 points above where it is when you start.",
+    need: [{ m: "hc", up: 5 }], months: 1, days: 1080, cost: 1,
+    reward: { inf: 3, conf: 6 }, fail: { inf: -2 } },
+  { id: "us_green", c: "us", kind: "goal", icon: "🌱", name: "Clean-energy build-out",
+    text: "Build the green-industry stock to 45.",
+    need: [{ m: "green", min: 45 }], months: 1, days: 1080, cost: 1,
+    reward: { inf: 2, lean: { CA: 1, NV: 1, AZ: 1, CO: 1 } }, fail: { inf: -2 } },
+  { id: "us_energy", c: "us", kind: "goal", icon: "⛽", name: "Cheap energy",
+    text: "Push the raw-material price index to 92 or below for four months in a row.",
+    need: [{ m: "raw", max: 92 }], months: 4, days: 720, cost: 1,
+    reward: { inf: 2, lean: { TX: 1, PA: 1, WV: 1, ND: 1 } }, fail: { inf: -2 } },
+
+  { id: "us_jubilee", c: "us", kind: "event", icon: "🎆", name: "National jubilee", from: 5,
+    text: "The country marks a round-number anniversary of its founding. How big a party?",
+    choices: [
+      { label: "🎆 Grand celebration", fx: { cash: -6, approval: 4, inf: 1 } },
+      { label: "🏛️ Modest ceremony", fx: { heat: -2 } }] },
+  { id: "us_storm", c: "us", kind: "event", icon: "🌀", name: "Gulf Coast hurricane", from: 20,
+    text: "A major hurricane hits Florida, Louisiana and Texas. Governors ask for federal help.",
+    choices: [
+      { label: "🚑 Full federal relief", fx: { cash: -10, approval: 2, lean: { FL: 1.5, LA: 1.5, TX: 1 } } },
+      { label: "🤝 Share the cost with the states", fx: { cash: -4, lean: { FL: 0.5, LA: 0.5 } } },
+      { label: "📋 States handle it", fx: { heat: 4, lean: { FL: -1, LA: -1, TX: -0.5 } } }] },
+  { id: "us_bridge", c: "us", kind: "event", icon: "🌉", name: "Bridge collapse", from: 12,
+    need: [{ m: "infra", max: 10 }],
+    text: "An old interstate bridge fails. Critics point at thin infrastructure spending.",
+    choices: [
+      { label: "💸 Emergency rebuild", fx: { cash: -8, heat: -4 } },
+      { label: "📋 Order a review", fx: { heat: 3 } }] },
+  { id: "us_tech", c: "us", kind: "event", icon: "🖥️", name: "Big Tech antitrust case", from: 30,
+    text: "Regulators finish a long case against the largest tech platforms. What now?",
+    choices: [
+      { label: "⚖️ Break them up", fx: { conf: -8, heat: -6, inf: 1 } },
+      { label: "🤝 Settle for fines", fx: { cash: 12, conf: -2 } },
+      { label: "🕊️ Drop the case", fx: { conf: 6, heat: 4 } }] },
+  { id: "us_strike", c: "us", kind: "event", icon: "🚆", name: "National rail strike", from: 40,
+    text: "Rail workers walk out over pay and schedules. Freight is piling up.",
+    choices: [
+      { label: "🤝 Broker a deal", cost: { inf: 2 }, fx: { conf: 4, lean: { MI: 0.5, PA: 0.5, OH: 0.5 } } },
+      { label: "⚖️ Order them back to work", fx: { conf: 6, lean: { MI: -1, PA: -1, OH: -1 } } }] },
+
+  // ---------------------------------------------------------------- 🇲🇽 Mexico
+  { id: "mx_partner", c: "mx", kind: "goal", icon: "🤝", name: "North American partnership",
+    text: "Keep the relation with Mexico at 40 or more for six months in a row.",
+    need: [{ m: "mxRel", min: 40 }], months: 6, days: 720, cost: 1,
+    reward: { griev: -15, inf: 2 }, fail: { mxRel: -5 } },
+  { id: "mx_south", c: "mx", kind: "goal", icon: "🌴", name: "Lift the south",
+    text: "Own an average of 10% in Chiapas, Oaxaca and Guerrero.",
+    need: [{ m: "south", min: 10 }], months: 1, days: 1080, cost: 1,
+    reward: { mxRel: 10, inf: 2 }, fail: { mxRel: -6 } },
+  { id: "mx_values", c: "mx", kind: "goal", icon: "⚖️", name: "Shared values",
+    text: "Share at least 6 of the 8 social values with Mexico for three months in a row.",
+    need: [{ m: "mxMatch", min: 6 }], months: 3, days: 1080, cost: 1,
+    reward: { mxRel: 8, inf: 2 }, fail: { mxRel: -4 } },
+
+  { id: "mx_cup", c: "mx", kind: "event", icon: "⚽", name: "Co-hosted football tournament", from: 6,
+    text: "The US and Mexico co-host a world football tournament. Matches sell out on both sides of the border.",
+    choices: [
+      { label: "🏟️ Joint opening gala", fx: { cash: -3, mxRel: 6, approval: 2 } },
+      { label: "🎟️ Keep it low-key", fx: { mxRel: 2 } }] },
+  { id: "mx_cartel", c: "mx", kind: "event", icon: "🚨", name: "Cartel violence in the north", from: 10,
+    need: [{ m: "flow", min: 95 }],
+    text: "Fighting between cartels spreads in Mexico's border states, and more people head north.",
+    choices: [
+      { label: "🤝 Joint task force", cost: { inf: 2 }, fx: { cash: -6, mxRel: 6, heat: -3 } },
+      { label: "🎯 Unilateral strike", fx: { mxRel: -18, griev: 10, heat: 4, lean: { TX: 1, AZ: 1 } } },
+      { label: "💵 Development aid", fx: { cash: -8, mxRel: 8, griev: -10 } }] },
+  { id: "mx_remit", c: "mx", kind: "event", icon: "💸", name: "Remittance tax", from: 26,
+    text: "Congress floats a tax on money sent home by workers from Mexico.",
+    choices: [
+      { label: "✅ Back the tax", fx: { cash: 6, mxRel: -10, griev: 8 } },
+      { label: "❌ Oppose it", cost: { inf: 1 }, fx: { mxRel: 4 } }] },
+  { id: "mx_water", c: "mx", kind: "event", icon: "💧", name: "Rio Grande water dispute", from: 44,
+    text: "Drought leaves Mexico behind on water deliveries owed under the border water treaty.",
+    choices: [
+      { label: "🤝 Share the drought burden", fx: { mxRel: 6, lean: { TX: -1 } } },
+      { label: "📜 Hold Mexico to the treaty", fx: { mxRel: -6, lean: { TX: 1 } } }] },
+
+  // ---------------------------------------------------------------- 🇨🇳 China (seen from Washington)
+  { id: "cn_truce", c: "cn", req: "cn", kind: "goal", icon: "🕊️", name: "Trade truce",
+    text: "Run a trade deal with China while the relation is 15 or more, for three months in a row.",
+    need: [{ m: "deal_cn_trade", min: 1 }, { m: "rel_cn", min: 15 }], months: 3, days: 720, cost: 1,
+    reward: { goodwill: { cn: 3 }, conf: 6, inf: 2 }, fail: { rel: { cn: -5 } } },
+  { id: "cn_tech", c: "cn", req: "cn", kind: "goal", icon: "🔬", name: "Win the tech race",
+    text: "Raise the 🎓 Universities stock 8 points above where it is when you start.",
+    need: [{ m: "uni", up: 8 }], months: 1, days: 1080, cost: 1,
+    reward: { conf: 8, inf: 2 }, fail: { inf: -2 } },
+
+  { id: "cn_taiwan", c: "cn", req: "cn", kind: "event", icon: "🌊", name: "The Taiwan question", from: 14,
+    text: "Reports of new arms sales to Taiwan reach Beijing, which asks Washington to restate its long-standing position on Taiwan.",
+    choices: [
+      { label: "🌫️ Keep strategic ambiguity", fx: { rel: { cn: 2, tw: -1 } } },
+      { label: "🛡️ Reassure Taipei", fx: { rel: { cn: -10, tw: 8 } }, flag: "strait" },
+      { label: "🤝 Reassure Beijing", cost: { inf: 2 }, fx: { rel: { cn: 8, tw: -8 }, goodwill: { cn: 2 } } }] },
+  { id: "cn_strait", c: "cn", req: "cn", kind: "event", icon: "⚓", name: "Crisis in the Taiwan Strait", from: 18,
+    after: "strait",
+    text: "China holds large military exercises around Taiwan. Shipping slows and markets wobble.",
+    choices: [
+      { label: "🚢 Send a carrier group", fx: { cash: -6, rel: { cn: -15, tw: 10 }, approval: 3, conf: -4 } },
+      { label: "🕊️ Back-channel talks", cost: { inf: 3 }, fx: { rel: { cn: 6, tw: -3 }, conf: 2 } },
+      { label: "🚫 Sanction Chinese firms", fx: { rel: { cn: -20 }, conf: -5, inf: 1 } }] },
+  { id: "cn_strait2", c: "cn", req: "cn", kind: "event", icon: "⚓", name: "Strait standoff", from: 30,
+    need: [{ m: "rel_cn", max: -45 }],
+    text: "With relations this low, Chinese and US ships shadow each other near Taiwan. One wrong move could escalate.",
+    choices: [
+      { label: "📞 Open a military hotline", cost: { inf: 2 }, fx: { rel: { cn: 8 }, conf: 3 } },
+      { label: "🛡️ Hold firm", fx: { rel: { cn: -5, tw: 4 }, approval: 2 } }] },
+  { id: "cn_rare", c: "cn", req: "cn", kind: "event", icon: "⛏️", name: "Rare-earth export curbs", from: 6,
+    need: [{ m: "rel_cn", max: -25 }],
+    text: "China restricts exports of rare earths used in electronics and wind turbines.",
+    choices: [
+      { label: "🤝 Negotiate", cost: { inf: 2 }, fx: { rel: { cn: 6 } } },
+      { label: "🏗️ Build supply at home", fx: { cash: -8, conf: 4 } },
+      { label: "🇲🇽 Source from Mexico", fx: { cash: -4, mxRel: 4 } }] },
+  { id: "cn_panda", c: "cn", req: "cn", kind: "event", icon: "🐼", name: "Panda diplomacy", from: 8,
+    need: [{ m: "rel_cn", min: 20 }],
+    text: "Beijing offers to lend a pair of giant pandas to a US zoo.",
+    choices: [
+      { label: "🐼 Welcome them", fx: { rel: { cn: 4 }, approval: 1 } },
+      { label: "🙅 Politely decline", fx: { rel: { cn: -3 } } }] },
+  { id: "cn_students", c: "cn", req: "cn", kind: "event", icon: "🎓", name: "Student visas", from: 34,
+    text: "Universities and security agencies disagree on visas for students from China.",
+    choices: [
+      { label: "✅ Keep the doors open", fx: { rel: { cn: 5 }, conf: 2 } },
+      { label: "🔒 Tighten screening", fx: { rel: { cn: -6 }, heat: -2 } }] },
+
+  // ---------------------------------------------------------------- 🇩🇪 Germany
+  { id: "de_climate", c: "de", req: "de", kind: "goal", icon: "🌍", name: "Transatlantic climate alliance",
+    text: "Run the climate pact with Germany while the green stock is 30 or more.",
+    need: [{ m: "deal_de_climate", min: 1 }, { m: "green", min: 30 }], months: 1, days: 1080, cost: 1,
+    reward: { goodwill: { de: 3 }, inf: 2 }, fail: { rel: { de: -5 } } },
+  { id: "de_nato", c: "de", req: "de", kind: "goal", icon: "🛡️", name: "Burden sharing",
+    text: "Run defence cooperation with Germany while Security gets 10% or more of the budget.",
+    need: [{ m: "deal_de_defence", min: 1 }, { m: "sec", min: 10 }], months: 1, days: 720, cost: 1,
+    reward: { goodwill: { de: 2 }, inf: 2, heat: -2 }, fail: { rel: { de: -4 } } },
+
+  { id: "de_gas", c: "de", req: "de", kind: "event", icon: "🔥", name: "Europe's energy crunch", from: 22,
+    text: "A cold winter and tight supply push up gas prices across Europe. Berlin asks for help.",
+    choices: [
+      { label: "⛽ Ship more LNG to Europe", fx: { rel: { de: 8 }, conf: 2, lean: { TX: 1, LA: 1 } } },
+      { label: "🏠 Keep gas at home", fx: { rel: { de: -4 }, approval: 1 } }] },
+  { id: "de_auto", c: "de", req: "de", kind: "event", icon: "🚗", name: "A German carmaker eyes the US", from: 16,
+    need: [{ m: "rel_de", min: 10 }],
+    text: "A big German carmaker plans a new plant in the American South and asks what support is on offer.",
+    choices: [
+      { label: "💵 Offer incentives", fx: { cash: -4, conf: 3, rel: { de: 3 }, lean: { SC: 1.5, TN: 1.5, GA: 1 } } },
+      { label: "🙅 No subsidies", fx: { heat: -1 } }] },
+  { id: "de_chancellor", c: "de", req: "de", kind: "event", icon: "🗳️", name: "A new chancellor", from: 38,
+    text: "Germany's coalition talks end and a new chancellor takes office.",
+    choices: [
+      { label: "📞 Call early", cost: { inf: 1 }, fx: { rel: { de: 5 } } },
+      { label: "✉️ Send a letter", fx: { rel: { de: 1 } } }] },
+
+  // ---------------------------------------------------------------- 🇹🇼 Taiwan
+  { id: "tw_shield", c: "tw", req: "tw", kind: "goal", icon: "💾", name: "Silicon shield",
+    text: "Run the chip supply deal while the relation with Taiwan is 30 or more, for three months in a row.",
+    need: [{ m: "deal_tw_chips", min: 1 }, { m: "rel_tw", min: 30 }], months: 3, days: 720, cost: 1,
+    reward: { conf: 8, inf: 2, rel: { cn: -3 } }, fail: { rel: { tw: -5 } } },
+  { id: "tw_fab", c: "tw", req: "tw", kind: "event", icon: "🏭", name: "A chip plant for Arizona", from: 12,
+    need: [{ m: "rel_tw", min: 10 }],
+    text: "A Taiwanese chipmaker offers to build an advanced plant in Arizona if the government helps.",
+    choices: [
+      { label: "💵 Co-fund the plant", fx: { cash: -8, conf: 5, lean: { AZ: 2 }, rel: { tw: 4, cn: -3 } } },
+      { label: "🙅 Let the market decide", fx: {} }] },
+  { id: "tw_typhoon", c: "tw", req: "tw", kind: "event", icon: "🌀", name: "Typhoon hits Taiwan", from: 31,
+    text: "A strong typhoon floods towns on Taiwan's east coast.",
+    choices: [
+      { label: "📦 Send relief", fx: { cash: -2, rel: { tw: 6, cn: -2 } } },
+      { label: "💬 Send condolences", fx: { rel: { tw: 1 } } }] },
+  { id: "tw_vote", c: "tw", req: "tw", kind: "event", icon: "🗳️", name: "Taiwan votes", from: 50,
+    text: "Taiwan holds its presidential election. Beijing watches how Washington reacts.",
+    choices: [
+      { label: "📣 Congratulate publicly", fx: { rel: { tw: 5, cn: -5 } } },
+      { label: "🤐 Keep it low-key", fx: { rel: { cn: 1 } } }] },
+];
