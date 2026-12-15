@@ -2,18 +2,22 @@
 // lives in src/legacy-main.js. The legacy script is a classic script and reaches the engine through
 // window.Engine and the data through window.GameData.
 // Keep every ?v= number in index.html and src/ the same; bump it in each PR that changes a file.
-import { createRng, seedFromUrl } from "./engine/rng.js?v=8";
-import * as save from "./engine/save.js?v=8";
-import { createBus } from "./engine/events.js?v=8";
-import { createClock } from "./engine/clock.js?v=8";
-import { validateCountry } from "../data/schema.js?v=8";
-import us from "../data/countries/us.js?v=8";
-import mx from "../data/countries/mx.js?v=8";
+import { createRng, seedFromUrl } from "./engine/rng.js?v=9";
+import * as save from "./engine/save.js?v=9";
+import { createBus } from "./engine/events.js?v=9";
+import { createClock } from "./engine/clock.js?v=9";
+import { validateCountry } from "../data/schema.js?v=9";
+import us from "../data/countries/us.js?v=9";
+import mx from "../data/countries/mx.js?v=9";
 // Game systems moved out of src/legacy-main.js. Each publishes its functions on window.
-import "./systems/influence.js?v=8";
-import "./systems/economy.js?v=8";
-import "./systems/budget.js?v=8";
-import "./systems/investment.js?v=8";
+import "./systems/influence.js?v=9";
+import "./systems/economy.js?v=9";
+import "./systems/budget.js?v=9";
+import "./systems/investment.js?v=9";
+import "./systems/values.js?v=9";
+import "./systems/lean.js?v=9";
+import "./systems/elections.js?v=9";
+import "./systems/impeachment.js?v=9";
 
 const bus = createBus();
 window.Engine = {
@@ -38,6 +42,6 @@ if (problems.length) {
 }
 
 const legacy = document.createElement("script");
-legacy.src = "src/legacy-main.js?v=8";
+legacy.src = "src/legacy-main.js?v=9";
 legacy.async = false;
 document.body.appendChild(legacy);

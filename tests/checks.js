@@ -203,6 +203,27 @@
         assert(rows[i][k] === golden[i][k], "Day " + golden[i].day + ": " + k + " is " + rows[i][k] + ", recorded " + golden[i][k]);
       return { rows: rows, info: out.log.length + " actions, " + rows.length + " snapshots match" };
     } },
+    { name: "Every election path and an impeachment vote work", run: function (w) {
+      var out = [];
+      ["selfOwn", "succOwn", "selfOpp", "succOpp"].forEach(function (path, i) {
+        var g = start(w, i % 2 ? "R" : "D", "balanced");
+        g.G.approval = 70; g.G.influence = 24;
+        var r = g.choosePath(path);
+        play(w, 760, 0);
+        out.push(path + (r === false ? " (refused)" : "") + "→" + (g.G.over ? g.G.endKind : "d" + g.G.day));
+      });
+      var g = start(w, "D", "market"), whips = 0, maxRisk = 0;
+      play(w, 30, 0);
+      for (var d = 31; d <= 700 && !g.G.over; d++) {
+        g.G.approval = 3; g.G.influence = 24; g.G.scandalHeat = 40; g.G.debt = 1100;
+        play(w, d, 0);
+        var risk = g.impeachmentRisk().risk; maxRisk = Math.max(maxRisk, risk);
+        if (!g.G.over && risk > 70 && whips < 2) { g.whipVotes(); whips++; }
+      }
+      assert(maxRisk >= 85, "Impeachment risk never reached the vote threshold (max " + maxRisk + ")");
+      out.push("approval 3%, scandal, debt: risk " + Math.round(maxRisk) + ", " + whips + " whip votes → " + (g.G.endKind || "survived d" + g.G.day));
+      return out.join(" · ");
+    } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);
       if (!golden) return { rows: rows, info: "no recorded golden run to compare" };
