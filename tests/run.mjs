@@ -101,6 +101,15 @@ for (const [w, h] of [[320, 640], [390, 844], [844, 390], [1280, 800]]) {
       worst = Math.max(worst, b.scrollWidth - b.clientWidth, document.documentElement.scrollWidth - window.innerWidth);
     }
     window.diploCountry = "MX"; window.closeSheet();
+    // the partner maps on the Map tab, with a region sheet open
+    for (const pid of ["cn", "de"]) {
+      window.mapView = pid; window.renderMap();
+      document.querySelector('[data-tile^="' + pid.toUpperCase() + ':"]').click();
+      const b = document.getElementById("sheetBody");
+      worst = Math.max(worst, b.scrollWidth - b.clientWidth, document.documentElement.scrollWidth - window.innerWidth);
+      window.closeSheet();
+    }
+    window.mapView = "NA"; window.renderMap();
     return worst;
   });
   report(over <= 0 && errors.length === 0, `No sideways overflow at ${w}×${h}`, over > 0 ? `${over}px too wide` : errors.join(" | "));

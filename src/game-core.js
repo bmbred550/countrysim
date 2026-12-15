@@ -95,11 +95,12 @@ function rnd(){return Engine.rng.next();}
 rngSeed(nextSeed());
 
 /* ================= STATE ================= */
-var G=null,speed=0,timer=null,mapMode="political",sortMode="share",
+var G=null,speed=0,timer=null,mapMode="political",mapView="NA",sortMode="share",
   dossierCountry="US",dossierTab="overview",pendingStance="balanced",pendingEvent=null,
   sheetKind="",selected=null,pendingReform=null,valuesCountry="US",selectedValue=null,pendingParty="D",
   pendingInvest=null,investTab="MX";
 function freshGame(stance,party){ party=party||"D";rngSeed(nextSeed());
+  resetPartnerRegions(); // 🇨🇳🇩🇪 regions back to their data values
   US.forEach(function(s){s.structLean=s.lean0;s.invPriv=0;s.invGov=0;
     s.dev=s.dev0;s.unemp=s.unemp0;s.out=s.out0;s.ideo=s.ideo0;});
   MX.forEach(function(s){s.share=0;s.sharePriv=0;s.shareGov=0;s.sent=8;s.occ=null;s.extractCd=0;
@@ -462,7 +463,7 @@ function chooseEvent(i){
 var SAVE_VERSION=Engine.save.SAVE_VERSION;
 function saveData(){
   return{rng:{seed:RNG.seed,s:RNG.s},G:G,
-    US:US.map(function(s){return s;}),MX:MX.map(function(s){return s;})};}
+    US:US.map(function(s){return s;}),MX:MX.map(function(s){return s;}),PR:PR};}
 function saveGame(silent){
   if(!G||G.over||pendingEvent){if(!silent)toast("💾 ✗ finish the current event first");return false;}
   if(!Engine.save.write(localStorage,saveData())){if(!silent)toast("💾 ✗ could not save in this browser");return false;}
@@ -475,6 +476,7 @@ function restoreStates(list,saved){
 function loadGame(){
   var d=readSave();if(!d){toast("💾 ✗ no usable save");return false;}
   setSpeed(0);restoreStates(US,d.US);restoreStates(MX,d.MX);
+  resetPartnerRegions();partnerIds().forEach(function(pid){restoreStates(partnerRegions(pid),d.PR&&d.PR[pid]);});
   G=d.G;RNG.seed=d.rng.seed>>>0;RNG.s=d.rng.s|0;_evCache.key="";
   pendingEvent=null;pendingReform=null;selected=null;closeSheet();
   document.getElementById("start").style.display="none";
@@ -490,7 +492,7 @@ function setSpeed(s){
 
 document.getElementById("startBtn").onclick=function(){
   var stance=STANCES.filter(function(s){return s.id===pendingStance;})[0];
-  G=freshGame(stance,pendingParty);G.seed=RNG.seed;G.world=Engine.initWorld();ensureCandidates();initElectionMapTracking();pendingEvent=null;pendingReform=null;selected=null;mapMode="political";
+  G=freshGame(stance,pendingParty);G.seed=RNG.seed;G.world=Engine.initWorld();ensureCandidates();initElectionMapTracking();pendingEvent=null;pendingReform=null;selected=null;mapMode="political";mapView="NA";
   G.immigration=immigrationCalc().flow;
   document.getElementById("start").style.display="none";
   news("🏛️ "+PARTIES[G.party].icon+" "+PARTIES[G.party].short+" · "+stance.icon+" "+stance.name+
@@ -504,7 +506,7 @@ renderStances();
 document.getElementById("loadBtn").onclick=function(){loadGame();};
 refreshLoadBtn();
 // expose for automated logic checks
-window.__game={get G(){return G;},tickDay:tickDay,MX:MX,US:US,VALUES:VALUES,invest:invest,invade:invade,
+window.__game={get G(){return G;},tickDay:tickDay,MX:MX,US:US,PR:PR,VALUES:VALUES,invest:invest,invade:invade,
   occAction:occAction,covertOp:covertOp,doSurveillance:doSurveillance,upgradeSpy:upgradeSpy,
   immigrationCalc:immigrationCalc,weightedShare:weightedShare,borderShare:borderShare,priceParts:priceParts,
   chooseEvent:chooseEvent,diplomacy:doDiplomacy,doReform:doReform,reformPreview:reformPreview,
