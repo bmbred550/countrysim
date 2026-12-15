@@ -1,4 +1,4 @@
-// Partner countries: China and Germany (data/countries/cn.js, de.js). The US player deals with them but does
+// Partner countries: China, Germany and Taiwan (data/countries/cn.js, de.js, tw.js). The US player deals with them but does
 // not play them. Each partner has its own relation (−100…+100), timed deals, tariffs and cooldowns in
 // G.partners, saved with the game. Classic-script style like the other systems: reads G by name and
 // publishes its functions on window.
@@ -12,23 +12,28 @@
 //   used, so seeded games replay as before.
 // - Retaliation: at a month end, if the relation is below −40 while US tariffs or export controls on that
 //   partner are active, the partner answers with its own tariffs for 6 months.
+// - Rivals: a partner's data may name a rival (Taiwan names China). Friendly US moves with that partner cut the
+//   rival's relation a little at once (rival.onAction) and, while deals run, its monthly drift (rival.perDeal,
+//   at most rival.maxDrift). Only relations move; the US side is untouched until the player acts.
 
 var PARTNER_DAYS_PER_MONTH = 30;
 
 window.PARTNER_ACTIONS = [
-  { id: "trade", icon: "📦", name: "Trade deal", who: ["cn", "de"], inf: 4, cash: 5, cd: 420, dur: 360, rel: 6,
+  { id: "trade", icon: "📦", name: "Trade deal", who: ["cn", "de", "tw"], inf: 4, cash: 5, cd: 420, dur: 360, rel: 6,
     fx: "🤝+6 · 📈▲ · ⛏️ prices▼ · 📦 trade states▲ · ⏳12mo" },
-  { id: "summit", icon: "🤝", name: "Summit", who: ["cn", "de"], inf: 3, cash: 0, cd: 240, dur: 0, rel: 5, goodwill: 3,
+  { id: "summit", icon: "🤝", name: "Summit", who: ["cn", "de", "tw"], inf: 3, cash: 0, cd: 240, dur: 0, rel: 5, goodwill: 3,
     fx: "🤝+5 · 🧭 baseline +3 (max +15) · ⏳8mo" },
-  { id: "research", icon: "🔬", name: "Research partnership", who: ["cn", "de"], inf: 3, cash: 6, cd: 420, dur: 360, rel: 4,
+  { id: "research", icon: "🔬", name: "Research partnership", who: ["cn", "de", "tw"], inf: 3, cash: 6, cd: 420, dur: 360, rel: 4,
     fx: "🤝+4 · 🎓 human capital▲ · 🎓 university states▲ · ⏳12mo", needRel: -20 },
   { id: "climate", icon: "🌱", name: "Climate & energy pact", who: ["de"], inf: 3, cash: 4, cd: 420, dur: 360, rel: 4,
     fx: "🤝+4 · 🌱 green stock builds faster (green ON) · ☀️ states▲ 🛢️ states▼ · ⏳12mo" },
-  { id: "defence", icon: "🛡️", name: "Defence cooperation", who: ["de"], inf: 3, cash: 0, cd: 420, dur: 360, rel: 4,
+  { id: "defence", icon: "🛡️", name: "Defence cooperation", who: ["de", "tw"], inf: 3, cash: 0, cd: 420, dur: 360, rel: 4,
     fx: "🤝+4 · 🛡️ security spending +6% effect · ⏳12mo", needRel: 0 },
   { id: "supply", icon: "🔗", name: "Supply-chain deal", who: ["cn"], inf: 4, cash: 5, cd: 420, dur: 360, rel: 5,
     fx: "🤝+5 · ⛏️ prices▼▼ → 🔥▼ · 🏭 factory states▼ · ⏳12mo", needRel: -30 },
-  { id: "tariff", icon: "🧾", name: "Tariffs", who: ["cn", "de"], inf: 2, cash: 0, cd: 300, dur: 240, rel: -12,
+  { id: "chips", icon: "💾", name: "Chip supply deal", who: ["tw"], inf: 4, cash: 6, cd: 420, dur: 360, rel: 5,
+    fx: "🤝+5 · 📈▲ · ⛏️ prices▼ · 🎓 tech states▲ · 🏭 factory states▲ · ⏳12mo", needRel: -20 },
+  { id: "tariff", icon: "🧾", name: "Tariffs", who: ["cn", "de", "tw"], inf: 2, cash: 0, cd: 300, dur: 240, rel: -12,
     fx: "💰+$4bn · 👍+2 · 🤝−12 · ⛏️ prices▲ · 📈▼ · retaliation risk · ⏳8mo" },
   { id: "controls", icon: "🚫", name: "Export controls", who: ["cn"], inf: 2, cash: 0, cd: 300, dur: 300, rel: -15,
     fx: "🤝−15 · 🛡️ security states▲ · 🎓 tech states▼ · 📈▼ · retaliation risk · ⏳10mo" },
@@ -192,6 +197,22 @@ function partnerBaseline(pid) {
   return clamp((d.relationBase || 0) + (partnerValueMatches(pid) - 4) * 6 + (p ? p.goodwill : 0), -80, 85);
 }
 
+// Rival link (data `rival`, e.g. Taiwan → China). Returns null when the partner has none.
+function partnerRival(pid) { var r = partnerData(pid).rival; return r && partnerIds().indexOf(r.id) >= 0 ? r : null; }
+// Instant change to the rival's relation when the US takes action `id` with partner pid (0 if none).
+function rivalHit(pid, id) { var r = partnerRival(pid); return r && r.onAction && r.onAction[id] ? r.onAction[id] : 0; }
+// Monthly drift on partner `target` from US deals with partners that name it as their rival, itemised.
+function rivalDriftParts(target) {
+  var out = [];
+  partnerIds().forEach(function (pid) {
+    var r = partnerRival(pid), p = G.partners && G.partners[pid];
+    if (!r || r.id !== target || !p) return;
+    var n = 0; for (var k in p.deals) if (p.deals[k] > 0 && r.onAction && r.onAction[k]) n++;
+    if (n) out.push([partnerData(pid).flag + " US–" + partnerData(pid).name + " ties ×" + n, Math.max(r.maxDrift, n * r.perDeal)]);
+  });
+  return out;
+}
+
 function partnerActive(pid, id) { var p = G && G.partners && G.partners[pid]; return !!(p && p.deals[id] > 0); }
 
 // Every US-side effect of partner deals, tariffs and retaliation, summed over partners.
@@ -203,13 +224,14 @@ function partnerFx() {
   var rs = partnerResShare(); if (rs > 0) fx.supply = Math.sqrt(rs) * 1.5;
   partnerIds().forEach(function (pid) {
     var p = G.partners[pid]; if (!p) return;
-    var big = pid === "cn" ? 1 : 0.6; // China is the larger trade partner in this game
+    var big = partnerData(pid).tradeWeight; if (big === undefined) big = 0.6; // data: China 1, Germany 0.6, Taiwan 0.4
     var on = function (id) { return p.deals[id] > 0; };
     if (on("trade")) { fx.growth += 0.15 * big; fx.raw -= 3 * big; fx.lean.trade += 0.3 * big; fx.lean.agriculture += 0.1 * big; }
     if (on("research")) { fx.hc += 2; fx.lean.education += 0.2; }
     if (on("climate")) { fx.green += 6; fx.lean.green += 0.3; fx.lean.fossil -= 0.3; }
     if (on("defence")) { fx.secEff += 0.06; }
     if (on("supply")) { fx.raw -= 6; fx.lean.manufacturing -= 0.15; }
+    if (on("chips")) { fx.growth += 0.05; fx.raw -= 2; fx.lean.education += 0.15; fx.lean.manufacturing += 0.1; }
     if (on("tariff")) { fx.raw += 6 * big; fx.growth -= 0.2 * big; fx.lean.trade -= 0.3 * big; }
     if (on("controls")) { fx.growth -= 0.1; fx.lean.security += 0.2; fx.lean.education -= 0.15; }
     if (p.retaliation > 0) { fx.growth -= 0.25 * big; fx.lean.agriculture -= 0.5 * big; fx.lean.manufacturing -= 0.2 * big; }
@@ -245,7 +267,12 @@ function doPartnerAction(pid, id) {
   if (a.goodwill) p.goodwill = Math.min(15, p.goodwill + a.goodwill);
   if (id === "tariff") { G.treasury += 4; G.approval = clamp(G.approval + 2, 2, 96); }
   p.cd[id] = a.cd;
-  news(a.icon + " " + d.flag + " " + a.name + " · 🤝 " + Math.round(p.rel) + ".");
+  var hit = rivalHit(pid, id), rv = partnerRival(pid), rtxt = "";
+  if (hit) {
+    var rp = ensurePartners()[rv.id]; rp.rel = clamp(rp.rel + hit, -100, 100);
+    rtxt = " · " + partnerData(rv.id).flag + " 🤝 " + hit + " → " + Math.round(rp.rel);
+  }
+  news(a.icon + " " + d.flag + " " + a.name + " · 🤝 " + Math.round(p.rel) + rtxt + ".");
   return true;
 }
 
@@ -262,12 +289,13 @@ function tickPartners(G) {
     parts.push(["⚖️ values " + partnerValueMatches(pid) + "✓ → baseline " + Math.round(base), bp]);
     var gp = clamp((40 - partnerGap(pid)) / 40, -1, 0.5); rd += gp;
     parts.push(["🧭 gap " + Math.round(partnerGap(pid)), gp]);
-    ["trade", "research", "climate", "defence", "supply"].forEach(function (id) {
+    ["trade", "research", "climate", "defence", "supply", "chips"].forEach(function (id) {
       if (p.deals[id] > 0) { rd += 0.5; parts.push([partnerAction(id).icon + " " + partnerAction(id).name, 0.5]); }
     });
     if (p.deals.tariff > 0) { rd -= 1.2; parts.push(["🧾 US tariffs", -1.2]); }
     if (p.deals.controls > 0) { rd -= 1.0; parts.push(["🚫 export controls", -1.0]); }
     if (p.retaliation > 0) { rd -= 0.5; parts.push(["↩️ their tariffs", -0.5]); }
+    rivalDriftParts(pid).forEach(function (x) { rd += x[1]; parts.push(x); });
     if ((p.pushback || 0) > 55) { var pb = -(p.pushback - 55) * 0.18; rd += pb; parts.push(["😠 pushback " + Math.round(p.pushback), pb]); }
     p.rel = clamp(p.rel + rd * D, -100, 100);
     p.parts = parts;
@@ -320,4 +348,4 @@ function registerPartners(clock) {
 Object.assign(window, { makePartnerRegion, resetPartnerRegion, partnerRegions, resetPartnerRegions, isPartnerRegion,
   partnerIdeo, partnerGap, partnerRules, partnerShareW, partnerWeightedShare, partnerMaxGov, partnerRet, partnerVol,
   partnerPriceParts, partnerInvestPreview, partnerInvest, partnerDivestPreview, partnerDivest, partnerResShare, partnerAction, partnerIds, partnerData, partnerValueMatches, ensurePartners, partnerBaseline,
-  partnerActive, partnerFx, partnerLeanEffect, canPartnerAction, doPartnerAction, tickPartners, monthlyPartners, registerPartners });
+  partnerActive, partnerRival, rivalHit, rivalDriftParts, partnerFx, partnerLeanEffect, canPartnerAction, doPartnerAction, tickPartners, monthlyPartners, registerPartners });

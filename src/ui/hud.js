@@ -66,7 +66,7 @@ function tileHTML(s){
     (selected===s?" selected":"");
   var flag=s.sar?"SAR":s.occ?(s.occ.unrest>=65&&!s.occ.integrated?"🔥":"⚔")
     :(G.incursion&&G.incursion.a===s.a?(G.incursion.stage==="contested"?"🇲🇽⚔":"🇲🇽⚠️"):"");
-  var dx=s.pid?partnerMapOffset(s.pid):0; // 🇨🇳🇩🇪 maps are centred in their grid
+  var dx=s.pid?partnerMapOffset(s.pid):0; // 🇨🇳🇩🇪🇹🇼 maps are centred in their grid
   return '<button class="'+cls+'" data-tile="'+s.country+":"+s.a+'" style="grid-column:'+(s.x+1+dx)+
     ';grid-row:'+(s.y+1)+';'+tileBg(s)+'" aria-label="'+s.n+(s.kind?" ("+s.kind+")":"")+'" title="'+s.n+'">'+
     (flag?'<span class="flag">'+flag+'</span>':"")+'<b>'+s.a+'</b><span>'+tileVal(s)+'</span></button>';
@@ -135,7 +135,7 @@ function renderMap(){
      return '<button data-mode="'+m[0]+'" class="'+(mapMode===m[0]?"sel":"")+'" title="'+m[2]+'" aria-label="'+m[2]+'">'+m[1]+'</button>';}).join("")+'</span></div>'+
    (pd?'<div class="tilegrid" style="grid-template-columns:repeat('+partnerMapCols(pv)+',1fr)" aria-label="'+pd.name+' tile map">'+
        partnerRegions(pv).map(tileHTML).join("")+'</div>'+
-       '<div class="sm mut" style="text-align:center;margin-top:6px">'+(pv==="cn"?"22 provinces · 5 autonomous regions · 4 municipalities · 2 SARs":"16 Länder · 3 city-states")+'</div>'
+       '<div class="sm mut" style="text-align:center;margin-top:6px">'+(pd.mapNote||"")+'</div>'
      :'<div class="tilegrid" aria-label="United States tile map">'+US.map(tileHTML).join("")+'</div>'+
    '<div class="borderline">🚧 US–MEXICO BORDER 🚧</div>'+
    '<div class="tilegrid" aria-label="Mexico tile map">'+MX.map(tileHTML).join("")+'</div>')+

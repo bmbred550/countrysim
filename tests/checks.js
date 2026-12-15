@@ -160,7 +160,7 @@
     { name: "China and Germany: every region, Hong Kong and Macau in, Taiwan out", run: function (w) {
       var D = w.GameData, cn = D.countries.cn, de = D.countries.de;
       assert(cn && de, "China or Germany data missing");
-      assert(JSON.stringify(D.partners) === '["cn","de"]', "Partners should be China and Germany, got " + JSON.stringify(D.partners));
+      assert(JSON.stringify(D.partners) === '["cn","de","tw"]', "Partners should be China, Germany and Taiwan, got " + JSON.stringify(D.partners));
       assert(cn.playable === false && de.playable === false, "China and Germany are not playable yet");
       assert(de.regions.length === 16, "Germany should have 16 Länder, has " + de.regions.length);
       assert(cn.regions.length === 33, "China should have 33 regions, has " + cn.regions.length);
@@ -178,6 +178,53 @@
         assert(m.length === 1 && m[0].gdp === D.countries[id].national.gdp, id + " should be in the world tier once, from its country file");
       });
       return "🇨🇳 " + cn.regions.length + " (22 prov · 5 AR · 4 mun · 2 SAR) · 🇩🇪 " + de.regions.length + " Länder · world majors " + D.world.majors.length;
+    } },
+    { name: "Taiwan: 22 counties and cities, own partner panel, modest China link", run: function (w) {
+      var D = w.GameData, tw = D.countries.tw;
+      assert(tw && tw.playable === false && tw.regions.length === 22, "Taiwan should be a partner with 22 regions");
+      var count = function (k) { return tw.regions.filter(function (r) { return r.kind === k; }).length; };
+      assert(count("special municipality") === 6 && count("provincial city") === 3 && count("county") === 13,
+        "Taiwan kinds: " + ["special municipality", "provincial city", "county"].map(count).join("/"));
+      assert(D.world.majors.filter(function (x) { return x.id === "tw"; }).length === 1, "Taiwan should be in the world tier once");
+      var g = start(w, "D", "balanced"), d = w.document;
+      w.ensurePartners();
+      var P = g.G.partners;
+      assert(P.tw && Math.round(P.tw.rel) === w.partnerBaseline("tw"), "Taiwan relation should start at its baseline");
+      play(w, 30, 0); g.G.influence = 24; g.G.treasury = 200;
+      assert(JSON.stringify(w.rivalDriftParts("cn")) === "[]", "China drift moved with no US–Taiwan deal");
+      var cn0 = P.cn.rel, tw0 = P.tw.rel;
+      assert(!w.canPartnerAction("de", "chips").ok && !w.canPartnerAction("tw", "supply").ok && !w.canPartnerAction("tw", "controls").ok, "Wrong actions offered to Taiwan");
+      assert(w.doPartnerAction("tw", "chips") && P.tw.deals.chips === 360 && P.tw.rel > tw0, "Chip deal did not apply");
+      assert(Math.abs(P.cn.rel - (cn0 - 3)) < 1e-9, "Chip deal should cost 3 China relation, got " + (P.cn.rel - cn0));
+      assert(w.partnerFx().raw < 0 && w.partnerFx().lean.education > 0, "Chip deal has no US effect");
+      var rd = w.rivalDriftParts("cn");
+      assert(rd.length === 1 && rd[0][1] === -0.3, "China drift should show one Taiwan deal at −0.3, got " + JSON.stringify(rd));
+      assert(w.doPartnerAction("tw", "defence") && Math.abs(w.rivalDriftParts("cn")[0][1] + 0.6) < 1e-9, "Two deals should drift −0.6");
+      assert(w.rivalDriftParts("tw").length === 0, "China deals should not move Taiwan");
+      g.G.influence = 24; var tw1 = P.tw.rel, cn1 = P.cn.rel;
+      assert(w.doPartnerAction("cn", "trade") && P.tw.rel === tw1 && P.cn.rel > cn1, "China trade deal should not touch Taiwan");
+      // screens: Diplo tab, actions, map with 22 tiles, region sheet, invest tab
+      w.diploCountry = "tw"; g.openScreen("diplo");
+      assert(d.getElementById("sheetTitle").textContent.indexOf("🇹🇼") >= 0 && d.querySelector('[data-partner="chips"]'), "Taiwan panel missing");
+      assert(/watches US ties/.test(d.getElementById("sheetBody").textContent), "Taiwan panel does not explain the China link");
+      d.getElementById("partnerMapBtn").click();
+      assert(w.mapView === "tw" && d.querySelectorAll('[data-tile^="TW:"]').length === 22, "Taiwan map did not open with 22 tiles");
+      d.querySelector('[data-tile="TW:HC"]').click();
+      assert(/Hsinchu City/.test(d.getElementById("sheetTitle").textContent) && d.querySelector("[data-pinv]"), "Hsinchu sheet missing or no invest buttons");
+      w.closeSheet(); w.mapView = "NA"; w.renderMap(); w.diploCountry = "MX";
+      w.investTab = "tw"; g.openScreen("invest");
+      assert(d.querySelectorAll('[data-pstate^="tw:"]').length === 22, "Taiwan invest tab should list 22 rows");
+      w.investTab = "MX"; w.closeSheet();
+      // a save from before Taiwan still loads and gains Taiwan
+      var ls = w.localStorage, key = "countrysim.save", backup = ls.getItem(key);
+      try {
+        var raw = JSON.parse(JSON.stringify({ saveVersion: w.Engine.save.SAVE_VERSION, savedAt: 0, rng: { seed: g.RNG.seed, s: g.RNG.s }, G: g.G, US: g.US, MX: g.MX, PR: g.PR }));
+        delete raw.G.partners.tw; delete raw.PR.tw; ls.setItem(key, JSON.stringify(raw));
+        assert(g.loadGame(), "Save without Taiwan did not load");
+        play(w, g.G.day + 1, 0);
+        assert(g.G.partners.tw && g.G.partners.tw.init && w.partnerRegions("tw")[0].share === 0, "Taiwan missing after loading an older save");
+      } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
+      return "🇹🇼 22 (6 mun · 3 city · 13 cty) · 💾 chips −3 🇨🇳 · drift −0.3/deal · 🗺️ 22 tiles · invest tab · old save ok";
     } },
     { name: "Partners: relations, deals, tariffs, retaliation, old saves", run: function (w) {
       var g = start(w, "D", "balanced");
@@ -430,10 +477,11 @@
       play(w, 30, 0); g.G.influence = 24; g.G.treasury = 200;
       w.diploCountry = "MX"; g.openScreen("diplo");
       var tabs = d.querySelectorAll("[data-diplotab]");
-      assert(tabs.length === 3, "Expected 3 country tabs, got " + tabs.length);
+      assert(tabs.length === 4, "Expected 4 country tabs, got " + tabs.length);
       d.querySelector('[data-diplotab="cn"]').click();
       assert(d.getElementById("sheetTitle").textContent.indexOf("🇨🇳") >= 0, "China tab did not open");
-      assert(!/Taiwan/.test(d.getElementById("sheetBody").textContent), "China panel mentions Taiwan");
+      var cnBody = d.getElementById("sheetBody").cloneNode(true), tl = cnBody.querySelector('[role="tablist"]'); if (tl) tl.remove();
+      assert(!/Taiwan/.test(cnBody.textContent), "China panel mentions Taiwan with no US–Taiwan deal running");
       d.querySelector('[data-partner="supply"]').click();
       assert(g.G.partners.cn.deals.supply === 360, "Supply-chain button did nothing");
       d.querySelector('[data-diplotab="de"]').click();
@@ -450,7 +498,7 @@
     { name: "Map tab shows China and Germany, with region stances and sentiment", run: function (w) {
       var g = start(w, "D", "market"), d = w.document;
       w.renderMap();
-      assert(d.querySelectorAll("[data-mapview]").length === 3, "Map should offer 3 views");
+      assert(d.querySelectorAll("[data-mapview]").length === 4, "Map should offer 4 views");
       d.querySelector('[data-mapview="cn"]').click();
       var cnTiles = d.querySelectorAll('[data-tile^="CN:"]');
       assert(cnTiles.length === 33 && !d.querySelector('[data-tile^="US:"]'), "China view should show 33 Chinese tiles only, got " + cnTiles.length);

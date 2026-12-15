@@ -19,11 +19,16 @@ export default {
   // Partner rules (src/systems/partners.js): starting relation before value matches, and the side of each
   // social-values pair (0 = first pole, 1 = second, as in VALUES) the government leans to. Game approximations.
   relationBase: 14,
+  // How much its trade deals and tariffs move the US economy (China = 1).
+  tradeWeight: 1,
   // Investment rules (src/systems/partners.js): caps in % per region (sarMaxGov for Hong Kong and Macau),
   // relation thresholds, and how strongly US ownership pulls a region's stance (Mexico = 1). Game approximations.
   invest: { maxShare: 80, maxGov: 25, sarMaxGov: 50, govNeedRel: 0, banAt: -40, banWhileRetaliating: true, ideoPull: 0.4 },
   values: { trade: 1, econ: 1, imm: 1, fed: 1, secular: 0, media: 1, civil: 1, green: 0 },
+  ideoAxis: "state-market",
   regionLabel: "province",
+  regionPlural: "regions",
+  mapNote: "22 provinces · 5 autonomous regions · 4 municipalities · 2 SARs",
   regions: [
     {"a":"XJ","n":"Xinjiang","cap":"Ürümqi","kind":"autonomous region","x":0,"y":0,"pop":26,"ideo":-34,"out":22,"dev":62,"unemp":5.5,"ind":"🛢️ oil & gas · 🧵 cotton · ☀️ solar materials","res":"🛢️ oil · 🔥 gas · ⚫ coal","geo":"🏜️ deserts · ⛰️ Tian Shan · largest region"},
     {"a":"NM","n":"Inner Mongolia","cap":"Hohhot","kind":"autonomous region","x":4,"y":0,"pop":24,"ideo":-26,"out":30,"dev":72,"unemp":5.4,"ind":"⚫ coal · 🐄 dairy · 🧲 rare earths","res":"🧲 rare earths · ⚫ coal · 🌬️ wind","geo":"🌾 grasslands · 🇲🇳 Mongolia border"},

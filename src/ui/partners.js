@@ -1,9 +1,9 @@
-// Partner screens: China and Germany panels in the Diplo sheet (country row 🇲🇽 · 🇨🇳 · 🇩🇪) and the region sheet
-// opened from their maps on the Map tab (switcher 🇺🇸🇲🇽 · 🇨🇳 · 🇩🇪 in src/ui/hud.js).
+// Partner screens: China, Germany and Taiwan panels in the Diplo sheet (country row 🇲🇽 · 🇨🇳 · 🇩🇪 · 🇹🇼) and the region sheet
+// opened from their maps on the Map tab (switcher 🇺🇸🇲🇽 · 🇨🇳 · 🇩🇪 · 🇹🇼 in src/ui/hud.js).
 // Mexico keeps its own panel (src/ui/diplomacy.js). Classic-script style like the other screens: builds
 // HTML from the game globals and publishes its functions on window. Rules live in src/systems/partners.js.
 
-window.diploCountry = "MX";     // which country the Diplo sheet shows: "MX" or a partner id ("cn", "de")
+window.diploCountry = "MX";     // which country the Diplo sheet shows: "MX" or a partner id ("cn", "de", "tw")
 
 function diploTabsHTML() {
   var tabs = [["MX", MX_DATA.flag + " " + MX_DATA.name]].concat(partnerIds().map(function (pid) {
@@ -37,7 +37,7 @@ function partnerMapCols(pid) { return Math.max(8, partnerMapSize(pid) + 2); }
 function partnerMapOffset(pid) { return Math.floor((partnerMapCols(pid) - partnerMapSize(pid)) / 2); }
 
 function stanceLabel(s) {
-  if (s.pid === "de") return s.ideo > 20 ? "🟠 right-leaning" : s.ideo < -15 ? "🟣 left-leaning" : "⚪ centre";
+  if (partnerData(s.pid).ideoAxis === "left-right") return s.ideo > 20 ? "🟠 right-leaning" : s.ideo < -15 ? "🟣 left-leaning" : "⚪ centre";
   return s.ideo > 20 ? "🟠 market-led" : s.ideo < -20 ? "🟣 state-led" : "⚪ mixed";
 }
 
@@ -170,7 +170,7 @@ function openPartnerRegion(s) {
       s.shareGov.toFixed(1) + '% · ' + (s.sent >= 0 ? "😊 " : "😟 ") + Math.round(s.sent) + '</div></div>';
   h += '<h3 style="margin:14px 0 2px">🧭</h3>' + spectrumHTML([["📍", s.ideo], ["🇺🇸", G.usIdeo], [d.flag, partnerIdeo(s.pid)]]) +
     '<div class="sm mut">📍 here · 🇺🇸 ' + sgn(G.usIdeo) + ' · ' + d.flag + ' avg ' + Math.round(partnerIdeo(s.pid)) +
-    (s.pid === "cn" ? ' · 🟣 state-led … 🟠 market-led' : ' · 🟣 left … 🟠 right') + '</div>' +
+    (d.ideoAxis === "state-market" ? ' · 🟣 state-led … 🟠 market-led' : ' · 🟣 left … 🟠 right') + '</div>' +
     '<p class="sm mut">😊 follows 🤝 ' + Math.round(p.rel) + ' with ' + d.flag + ', minus 🏛️ US ownership. Game approximations.</p>';
   if (pendingPInvest && (pendingPInvest.pid !== s.pid || pendingPInvest.a !== s.a)) pendingPInvest = null;
   h += partnerInvestCardHTML(s);
@@ -206,18 +206,23 @@ function openPartner(pid) {
   h += '<div class="sect">🎬 Actions</div><div class="cards">' + PARTNER_ACTIONS.filter(function (a) { return a.who.indexOf(pid) >= 0; }).map(function (a) {
     var chk = canPartnerAction(pid, a.id);
     return '<div class="card"><h3>' + a.icon + ' ' + a.name + '</h3><div class="sm mut" style="line-height:1.6">' + a.fx +
+      (rivalHit(pid, a.id) ? '<br>' + partnerData(partnerRival(pid).id).flag + ' 🤝 ' + rivalHit(pid, a.id) : "") +
       '<br>◆' + a.inf + (a.cash ? ' · $' + a.cash + 'bn' : "") + (a.needRel !== undefined ? ' · needs 🤝>' + a.needRel : "") +
       (p.cd[a.id] > 0 ? ' · ⏳ ' + durStr(p.cd[a.id]) : "") + '</div>' +
       '<button data-partner="' + a.id + '" ' + (chk.ok ? "" : "disabled") + ' style="width:100%;margin-top:8px" aria-label="' + a.name + '">' +
       a.icon + ' ▶</button></div>';
   }).join("") + '</div>';
+  var rv = partnerRival(pid);
+  if (rv) h += '<p class="sm mut">' + partnerData(rv.id).flag + ' ' + partnerData(rv.id).name + ' watches US ties with ' + d.name +
+    ': friendly moves cool 🤝 with ' + partnerData(rv.id).flag + ' a little, and each running deal adds ' + rv.perDeal +
+    '/mo to its drift (max ' + rv.maxDrift + '). Game approximations.</p>';
   var active = [];
   for (var k in p.deals) if (p.deals[k] > 0) active.push(partnerAction(k).icon + " " + partnerAction(k).name + " " + durStr(p.deals[k]));
   if (p.retaliation > 0) active.push("↩️ their tariffs " + durStr(p.retaliation));
   if (active.length) h += '<p class="sm mut">⏳ ' + active.join(" · ") + '</p>';
   // regions live on the Map tab
   h += '<div class="btnrow" style="margin-top:12px"><button id="partnerMapBtn" class="primary">🗺️ ' + d.regions.length + ' ' +
-    (pid === "de" ? "Länder" : "regions") + ' on the map</button></div>';
+    (d.regionPlural || "regions") + ' on the map</button></div>';
   openSheet("🤝 Diplomacy " + d.flag, h, "diplo");
   wireDiploTabs();
   Array.prototype.forEach.call(document.querySelectorAll("[data-partner]"), function (b) {
