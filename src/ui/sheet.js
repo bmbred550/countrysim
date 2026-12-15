@@ -1,0 +1,39 @@
+// Call-out sheets: open, close, refresh, event pop-ups.
+// Moved verbatim from the game script (restructure step 9). Classic-script style on purpose: builds HTML
+// from the game globals (G, US, MX, …) and publishes its functions on window, so callers did not change.
+
+
+/* ================= SHEETS ================= */
+function openSheet(title,html,kind){
+  var body=document.getElementById("sheetBody");
+  var keep=sheetKind===(kind||"")&&document.getElementById("overlay").classList.contains("open");
+  var st=keep?body.scrollTop:0;
+  sheetKind=kind||"";
+  document.getElementById("sheetTitle").textContent=title;
+  body.innerHTML=html;body.scrollTop=st;
+  document.getElementById("overlay").classList.add("open");
+  renderDock();
+}
+
+function closeSheet(){document.getElementById("overlay").classList.remove("open");sheetKind="";renderDock();}
+
+function openScreen(k){
+  if(k==="map"){closeSheet();return;}
+  if(k==="budget")openBudget(); else if(k==="economy")openEconomy();
+  else if(k==="politics")openPolitics(); else if(k==="invest")openInvest();
+  else if(k==="diplo")openDiplomacy(); else if(k==="dossier")openDossier();
+  else if(k==="news")openNews(); else if(k==="help")openHelp(); else if(k==="menu")openMenu();
+}
+
+function refreshSheet(){if(sheetKind&&sheetKind!=="state")openScreen(sheetKind);}
+
+function showEvent(){
+  var ev=pendingEvent;
+  openSheet(ev.title,'<p style="line-height:1.65">'+ev.body+'</p>'+ev.choices.map(function(c,i){
+    return '<button data-choice="'+i+'" style="width:100%;margin-bottom:8px;text-align:left">'+c.label+'</button>';
+  }).join(""),"event");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-choice]"),function(b){
+    b.onclick=function(){chooseEvent(+b.getAttribute("data-choice"));};});
+}
+
+Object.assign(window, { openSheet, closeSheet, openScreen, refreshSheet, showEvent });

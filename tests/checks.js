@@ -250,6 +250,18 @@
       play(w, g.G.day + 90, 0);
       return done.length + " events · ended " + (g.G.endKind || "running d" + g.G.day);
     } },
+    { name: "Every screen opens without errors", run: function (w) {
+      var g = start(w, "D", "balanced"), opened = [];
+      play(w, 200, 0);
+      g.invade && g.G.treasury > 0 && (g.G.treasury += 300, g.G.influence = 24, g.invade(g.MX[5]));
+      var screens = ["budget", "economy", "politics", "invest", "diplo", "dossier", "news", "help", "menu", "map"];
+      screens.forEach(function (k) { g.openScreen(k); opened.push(k); });
+      [g.US[0], g.US[43], g.MX[0], g.MX[5]].forEach(function (s) { g.openState(s); opened.push(s.a); });
+      w.closeSheet();
+      var body = w.document.getElementById("sheetBody");
+      assert(body, "sheet body missing");
+      return opened.length + " screens: " + opened.join(", ");
+    } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);
       if (!golden) return { rows: rows, info: "no recorded golden run to compare" };

@@ -1,28 +1,41 @@
-// Boot: build the engine, load and check the country data, then load the game script that still
-// lives in src/legacy-main.js. The legacy script is a classic script and reaches the engine through
-// window.Engine and the data through window.GameData.
+// Boot: build the engine, load and check the country data, load the systems and screens, then load the
+// game core (src/game-core.js), a classic script that reaches the engine through window.Engine and the
+// data through window.GameData.
 // Keep every ?v= number in index.html and src/ the same; bump it in each PR that changes a file.
-import { createRng, seedFromUrl } from "./engine/rng.js?v=10";
-import * as save from "./engine/save.js?v=10";
-import { createBus } from "./engine/events.js?v=10";
-import { createClock } from "./engine/clock.js?v=10";
-import { validateCountry } from "../data/schema.js?v=10";
-import us from "../data/countries/us.js?v=10";
-import mx from "../data/countries/mx.js?v=10";
-// Game systems moved out of src/legacy-main.js. Each publishes its functions on window.
-import "./systems/influence.js?v=10";
-import "./systems/economy.js?v=10";
-import "./systems/budget.js?v=10";
-import "./systems/investment.js?v=10";
-import "./systems/values.js?v=10";
-import "./systems/lean.js?v=10";
-import "./systems/elections.js?v=10";
-import "./systems/impeachment.js?v=10";
-import "./systems/immigration.js?v=10";
-import "./systems/equity.js?v=10";
-import "./systems/diplomacy.js?v=10";
-import "./systems/intel.js?v=10";
-import "./systems/military.js?v=10";
+import { createRng, seedFromUrl } from "./engine/rng.js?v=11";
+import * as save from "./engine/save.js?v=11";
+import { createBus } from "./engine/events.js?v=11";
+import { createClock } from "./engine/clock.js?v=11";
+import { validateCountry } from "../data/schema.js?v=11";
+import us from "../data/countries/us.js?v=11";
+import mx from "../data/countries/mx.js?v=11";
+// Game systems (rules). Each publishes its functions on window.
+import "./systems/influence.js?v=11";
+import "./systems/economy.js?v=11";
+import "./systems/budget.js?v=11";
+import "./systems/investment.js?v=11";
+import "./systems/values.js?v=11";
+import "./systems/lean.js?v=11";
+import "./systems/elections.js?v=11";
+import "./systems/impeachment.js?v=11";
+import "./systems/immigration.js?v=11";
+import "./systems/equity.js?v=11";
+import "./systems/diplomacy.js?v=11";
+import "./systems/intel.js?v=11";
+import "./systems/military.js?v=11";
+// Screens. Each publishes its functions on window.
+import "./ui/hud.js?v=11";
+import "./ui/sheet.js?v=11";
+import "./ui/values.js?v=11";
+import "./ui/state.js?v=11";
+import "./ui/budget.js?v=11";
+import "./ui/economy.js?v=11";
+import "./ui/menu.js?v=11";
+import "./ui/invest.js?v=11";
+import "./ui/diplomacy.js?v=11";
+import "./ui/dossier.js?v=11";
+import "./ui/politics.js?v=11";
+import "./ui/start.js?v=11";
 
 const bus = createBus();
 window.Engine = {
@@ -46,7 +59,7 @@ if (problems.length) {
   throw new Error("Country data problems: " + problems.join("; "));
 }
 
-const legacy = document.createElement("script");
-legacy.src = "src/legacy-main.js?v=10";
-legacy.async = false;
-document.body.appendChild(legacy);
+const core = document.createElement("script");
+core.src = "src/game-core.js?v=11";
+core.async = false;
+document.body.appendChild(core);

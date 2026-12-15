@@ -1,0 +1,170 @@
+// HUD, tile map, dock and shared widgets (meters, spectrum, split bars).
+// Moved verbatim from the game script (restructure step 9). Classic-script style on purpose: builds HTML
+// from the game globals (G, US, MX, …) and publishes its functions on window, so callers did not change.
+
+
+ // $bn/mo from idle %
+ // current-budget room $bn
+
+ // 🏦 real rate → 🏢 capacity
+
+function splitBarHTML(priv,gov,totalLabel){
+  var tot=priv+gov;
+  return '<div class="splitbar" aria-label="'+totalLabel+'"><i class="sp-priv" style="width:'+
+    (tot>0?priv/tot*100:0).toFixed(1)+'%"></i><i class="sp-gov" style="width:'+
+    (tot>0?gov/tot*100:0).toFixed(1)+'%"></i></div>';}
+
+/* ================= RENDER ================= */
+function projRow(s){
+  var rows=evProjection().rows;
+  for(var i=0;i<rows.length;i++)if(rows[i].st===s)return rows[i];
+  return null;
+}
+
+function tileStyle(s){
+  if(mapMode==="political"){
+    if(s.country==="US"){var r=projRow(s);return r&&r.demMargin<0?"red":"blue";}
+    return s.ideo>=0?"ideoR":"ideoL";
+  }
+  return"";
+}
+
+function tileBg(s){
+  if(mapMode==="political"){
+    if(s.country!=="US")return"";
+    var r=projRow(s),m=r?r.demMargin:s.lean0,a=Math.min(Math.abs(m),30);
+    var hue=m>=0?212:4,light=72-a*1.15,sat=45+a*1.1;
+    return "background:linear-gradient(180deg,hsl("+hue+","+sat+"%,"+(light+7)+"%),hsl("+hue+","+sat+"%,"+light+"%));color:"+(a<7?"#16233c":"#fff");
+  }
+  if(mapMode==="ideo"){var a=Math.abs(s.ideo),hue=s.ideo<0?272:30,dk=s.ideo<0?0:6;
+    return "background:linear-gradient(180deg,hsl("+hue+","+Math.round(42+a*0.45)+"%,"+
+      Math.round(56-a*0.24-dk)+"%),hsl("+hue+","+Math.round(52+a*0.45)+"%,"+Math.round(42-a*0.2-dk)+"%))";}
+  if(mapMode==="share"){var v=s.country==="MX"?(s.occ?100:s.share):Math.min(100,((s.invPriv||0)+(s.invGov||0))*2);
+    return "background:linear-gradient(180deg,hsl(45,85%,"+Math.round(62-clamp(v,0,100)*0.3)+
+      "%),hsl(38,80%,"+Math.round(46-clamp(v,0,100)*0.24)+"%));color:"+(v>55?"#2c1e04":"#fff");}
+  if(mapMode==="econ")return "background:linear-gradient(180deg,hsl(140,50%,"+Math.round(58-s.dev*0.26)+
+    "%),hsl(150,55%,"+Math.round(42-s.dev*0.2)+"%))";
+  var st=s.country==="MX"?(s.occ?-s.occ.unrest:s.sent):G.approval-50;
+  return "background:linear-gradient(180deg,hsl("+Math.round(clamp((st+60)/1.6,0,130))+",55%,52%),hsl("+
+    Math.round(clamp((st+60)/1.6,0,130))+",60%,38%))";
+}
+
+function tileVal(s){
+  if(mapMode==="political")return s.country==="US"?s.ev+" EV":"";
+  if(mapMode==="ideo")return Math.round(s.ideo);
+  if(mapMode==="share")return s.country==="MX"?(s.occ?(s.occ.integrated?"🇺🇸✓":"⚔100%"):s.share.toFixed(0)+"%"):
+    (((s.invPriv||0)+(s.invGov||0))>0.5?fmt((s.invPriv||0)+(s.invGov||0)):"");
+  if(mapMode==="econ")return Math.round(s.dev);
+  return s.country==="MX"?(s.occ?"🔥"+Math.round(s.occ.unrest):Math.round(s.sent)):Math.round(G.approval)+"%";
+}
+
+function tileHTML(s){
+  var cls="tile "+tileStyle(s)+(s.a.length>=4?" long":"")+
+    (s.country==="US"&&mapMode==="political"&&projRow(s)&&projRow(s).swing?" swing":"")+
+    (s.country==="MX"&&s.border?" bordertile":"")+
+    (s.occ?(s.occ.integrated?" integrated":" occupied"):"")+
+    (selected===s?" selected":"");
+  var flag=s.occ?(s.occ.unrest>=65&&!s.occ.integrated?"🔥":"⚔")
+    :(G.incursion&&G.incursion.a===s.a?(G.incursion.stage==="contested"?"🇲🇽⚔":"🇲🇽⚠️"):"");
+  return '<button class="'+cls+'" data-tile="'+s.country+":"+s.a+'" style="grid-column:'+(s.x+1)+
+    ';grid-row:'+(s.y+1)+';'+tileBg(s)+'" aria-label="'+s.n+'" title="'+s.n+'">'+
+    (flag?'<span class="flag">'+flag+'</span>':"")+'<b>'+s.a+'</b><span>'+tileVal(s)+'</span></button>';
+}
+
+function renderHUD(){
+  var imm=G.immigration;
+  document.getElementById("hud").innerHTML=
+   '<div class="stat" id="clockbox"><span class="date">📅 '+dateStr()+'</span>'+
+   '<span class="sm mut">Y'+(1+Math.floor(G.month/12))+'/10 · M'+(G.month+1)+'/120</span>'+
+   '<div id="termbar"><div id="termfill" style="width:'+Math.min(100,G.day/TOTAL_DAYS*100)+'%"></div></div></div>'+
+   '<span class="stat" title="President and party"><small>🏛️ PRES.</small>'+PARTIES[G.party].icon+' '+
+     G.presidentName+' · '+PARTIES[G.party].short+'</span>'+
+   '<span class="stat" title="Five must-win elections: end of Years 2, 4, 6, 8, 10"><small>🗳️ '+
+     Math.min(5,G.electionsWon+1)+'/5</small>'+(G.over?"—":daysToElection()+"d")+'</span>'+
+   (impeachmentRisk().risk>=50?'<span class="stat" title="Impeachment risk — open Politics"><small>🏛️⚠️ IMPEACH</small><span class="down">'+
+     Math.round(impeachmentRisk().risk)+'/100</span></span>':"")+
+   (crisisSectors().length?'<span class="stat" title="Sector crisis — open Budget, restore at/above minimum"><small>🚨 CRISIS</small><span class="down">'+
+     crisisSectors().map(function(c){return c.icon;}).join(" ")+'</span></span>':"")+
+   (G.incursion?'<span class="stat" title="Mexico incursion — open Diplomacy"><small>🇲🇽⚔</small><span class="down">'+
+     G.incursion.a+(G.incursion.stage==="contested"?" "+Math.round(G.incursion.severity):" ⚠️")+'</span></span>':"")+
+   '<span class="stat goldstat" title="Treasury"><small>💰</small><span class="v '+(G.treasury<0?"down":"")+'">'+fmt(G.treasury)+
+     '</span> <span class="sm '+(G.lastNet>=0?"up":"down")+'">'+sgn(G.lastNet,1)+'/mo</span></span>'+
+   '<span class="stat" title="◆ influence — 👍25%→+0.2/mo · 50%→+1.0 · 75%→+1.5 · max ~1.6 ⚖️ (cap ◆24)'+(G.defectorDebuff>0.5?' · 🔀 debuff cuts gain':"")+'"><small>◆</small>'+Math.floor(G.influence)+' <span class="sm mut">+'+influenceRate().toFixed(1)+'/mo</span></span>'+
+   '<span class="stat" title="Approval — higher 👍 = faster ◆ growth"><small>👍</small><span class="'+(G.approval<35?"down":"")+'">'+Math.round(G.approval)+'%</span></span>'+
+   '<span class="stat" title="Economy: GDP growth / inflation / Fed rate — tap 📈 Economy"><small>📈 ECON</small>'+
+     G.econ.growth.toFixed(1)+'% · 🔥<span class="'+(G.econ.infl>4?"down":"")+'">'+G.econ.infl.toFixed(1)+
+     '%</span> · 🏦'+G.econ.fed.toFixed(2)+'%</span>'+
+   '<span class="stat" title="Relation with Mexico"><small>🤝</small>'+relFace()+' '+Math.round(G.relation)+
+     (G.relation<=-60?' <span class="down">🚫</span>':"")+'</span>'+
+   '<span class="stat" title="Illegal immigration flow index (100 = start)"><small>🚧</small><span class="'+
+     (imm>110?"down":imm<75?"up":"")+'">'+Math.round(imm)+'</span></span>'+
+   '<span class="stat" title="Dividends"><small>💵</small>'+fmt(G.lastDiv,1)+'/mo</span>'+
+   '<span class="stat" title="Investment Reserve: idle budget % saved up for 🏛️ government investment"><small>🏦</small>'+
+     fmt(G.reserveFund)+' <span class="sm mut">+'+fmt(reserveInflow(),1)+'/mo</span></span>'+
+   '<span class="stat" title="Private capital you can steer with ◆ influence; regenerates with confidence"><small>🏢 CAP</small>'+
+     fmt(G.privCap)+' <span class="sm mut">😊'+Math.round(G.privConf)+'</span></span>'+
+   '<span class="speed"><button id="btnDay" title="Advance one day">+Day ▸</button>'+
+   '<button id="btnPause" aria-label="Pause" class="'+(speed===0?"sel":"")+'">⏸</button>'+
+   '<button data-speed="1" class="'+(speed===1?"sel":"")+'" title="Play: days tick by">▶</button>'+
+   '<button data-speed="2" class="'+(speed===2?"sel":"")+'" title="Faster">▶▶</button>'+
+   '<button data-speed="3" class="'+(speed===3?"sel":"")+'" title="Fastest">⏩</button></span>';
+  document.getElementById("btnDay").onclick=function(){setSpeed(0);tickDay();};
+  document.getElementById("btnPause").onclick=function(){setSpeed(0);};
+  Array.prototype.forEach.call(document.querySelectorAll("[data-speed]"),function(b){
+    b.onclick=function(){setSpeed(+b.getAttribute("data-speed"));};});
+}
+
+function renderMap(){
+  var modes=[["political","🗳️","Political / election map"],["ideo","🧭","Ideology"],
+    ["share","🇺🇸 %","Share / control"],["econ","🏭","Development"],["sent","😊","Sentiment / unrest"]];
+  var h='<div class="mapwrap"><div class="panel">'+
+   '<div class="maphead"><h2>🇺🇸 America <span class="amp">&amp;</span> 🇲🇽 Mexico</h2>'+
+   '<span class="modes">'+modes.map(function(m){
+     return '<button data-mode="'+m[0]+'" class="'+(mapMode===m[0]?"sel":"")+'" title="'+m[2]+'" aria-label="'+m[2]+'">'+m[1]+'</button>';}).join("")+'</span></div>'+
+   '<div class="tilegrid" aria-label="United States tile map">'+US.map(tileHTML).join("")+'</div>'+
+   '<div class="borderline">🚧 US–MEXICO BORDER 🚧</div>'+
+   '<div class="tilegrid" aria-label="Mexico tile map">'+MX.map(tileHTML).join("")+'</div>'+
+   '</div></div>';
+  var _main=document.getElementById("main"),_st=_main.scrollTop;
+  _main.innerHTML=h;_main.scrollTop=_st;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-mode]"),function(b){
+    b.onclick=function(){mapMode=b.getAttribute("data-mode");renderMap();};});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-tile]"),function(b){
+    b.onclick=function(){var p=b.getAttribute("data-tile").split(":");
+      var s=(p[0]==="MX"?MX:US).filter(function(x){return x.a===p[1];})[0];
+      selected=s;renderMap();openState(s);};});
+}
+
+window.DOCK=[["map","🗺️","Map"],["budget","🏛️","Budget"],["economy","📈","Economy"],["politics","🗳️","Politics"],
+  ["invest","💼","Invest"],["diplo","🤝","Diplo"],["menu","☰","Menu"]];
+
+function renderDock(){
+  document.getElementById("dock").innerHTML=DOCK.map(function(d){
+    var badge=(d[0]==="budget"&&warnSectors().length)?
+        '<span class="badge">'+(crisisSectors().length?"🚨":"!")+'</span>'
+      :(d[0]==="diplo"&&(G.grievance>=55||occupied().length>0||G.incursion))||
+      (d[0]==="politics"&&(daysToElection()<=180||impeachmentRisk().risk>=50))||
+      (d[0]==="economy"&&(G.econ.infl>=5||G.econ.infl<0))?'<span class="badge">!</span>':"";
+    var sel=sheetKind===d[0]||(d[0]==="menu"&&["dossier","news","help"].indexOf(sheetKind)>=0);
+    return '<button data-dock="'+d[0]+'" class="'+(sel?"sel":"")+'" aria-label="'+d[2]+'"><span class="ic">'+d[1]+'</span><span class="lbl">'+d[2]+'</span>'+badge+'</button>';}).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-dock]"),function(b){
+    b.onclick=function(){openScreen(b.getAttribute("data-dock"));};});
+  fitViewport();
+}
+
+function renderAll(){renderHUD();renderMap();renderDock();}
+
+function meterHTML(label,val,min,max,color,note,zoneFrom){
+  var pct=clamp((val-min)/(max-min)*100,0,100);
+  var zone=zoneFrom!=null?'<span class="zone" style="left:'+clamp((zoneFrom-min)/(max-min)*100,0,100)+'%;right:0"></span>':"";
+  return '<div class="sm"><b>'+label+'</b> '+note+'</div><div class="meter">'+zone+
+    '<i style="width:'+pct+'%;background:'+color+'"></i></div>';
+}
+
+function spectrumHTML(markers){
+  return '<div class="spectrum">'+markers.map(function(m){
+    return '<span class="mk" style="left:calc('+clamp((m[1]+100)/2,0,100)+'% - 1px)"><em>'+m[0]+'</em></span>';}).join("")+'</div>'+
+    '<div class="sm mut" style="display:flex;justify-content:space-between"><span>🟣 −100 statist</span><span>0</span><span>🟠 +100 market</span></div>';
+}
+
+Object.assign(window, { splitBarHTML, projRow, tileStyle, tileBg, tileVal, tileHTML, renderHUD, renderMap, renderDock, renderAll, meterHTML, spectrumHTML });

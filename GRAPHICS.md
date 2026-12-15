@@ -1,6 +1,6 @@
 # GRAPHICS.md — President: America & Mexico
 
-Visual notes for anyone restyling the game. There are no image files: the tile maps, banners, meters, and icons are all drawn with CSS, emoji/symbols, and inline SVG in the game's own files. To change the look, edit `styles/game.css` (and the inline SVG in `src/legacy-main.js`) — there is nothing to swap in or replace.
+Visual notes for anyone restyling the game. There are no image files: the tile maps, banners, meters, and icons are all drawn with CSS, emoji/symbols, and inline SVG in the game's own files. To change the look, edit `styles/game.css` (and the inline SVG and HTML in `src/ui/`) — there is nothing to swap in or replace.
 
 ## Current look
 
