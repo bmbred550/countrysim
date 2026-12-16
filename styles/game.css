@@ -116,6 +116,8 @@ h1,h2,h3{font-family:Georgia,"Times New Roman",serif;margin:0;line-height:1.12;l
 #sheetHead{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:11px 14px;background:linear-gradient(180deg,rgba(26,42,71,.97),rgba(15,26,48,.97));border-bottom:1px solid var(--line)}
 #sheetHead h2{font-size:18px;flex:1;min-width:0;overflow-wrap:break-word}
 #sheetClose{flex:0 0 auto;min-width:44px}
+#sheetDay{flex:0 0 auto;min-width:44px;padding:0 10px;font-weight:800;color:#2c1e04;background:linear-gradient(180deg,#f3cd6e,#d9a63c);border-color:#f3cd6e}
+#sheetDay[hidden]{display:none}
 #sheetBody{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:13px 14px 20px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;scrollbar-width:thin;scrollbar-color:var(--gold-deep) transparent}
 .cards{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
 @media(min-width:640px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}

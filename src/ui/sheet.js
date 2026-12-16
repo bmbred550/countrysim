@@ -12,8 +12,13 @@ function openSheet(title,html,kind){
   document.getElementById("sheetTitle").textContent=title;
   body.innerHTML=html;body.scrollTop=st;
   document.getElementById("overlay").classList.add("open");
+  // +Day on open screens (not on cards that wait for an answer, nor the end card)
+  document.getElementById("sheetDay").hidden=sheetKind==="event"||sheetKind==="end";
   renderDock();
 }
+
+// +Day in the sheet header does what the top bar's +Day does (that one is under the open sheet).
+document.getElementById("sheetDay").onclick=function(){var b=document.getElementById("btnDay");if(b)b.click();};
 
 function closeSheet(){document.getElementById("overlay").classList.remove("open");sheetKind="";renderDock();}
 
