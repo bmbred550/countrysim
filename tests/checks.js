@@ -990,6 +990,44 @@
       assert(t.steps.referendum === 1 && g.G.confidence <= c0 - 3 + 1e-9, "China game: a step should cost ⭐3");
       return "wish 50 → +1.5/yr · TN > avg > KM · referendum → recognitions · no UN seat under veto · Journal + Diplo card · China month end";
     } },
+    { name: "Taiwan policies: Washington's line, Beijing's choice, actions, talks and full independence", run: function (w) {
+      var g = start(w, "D", "balanced"), d = w.document, t = w.ensureTaiwan(), P = w.ensurePartners();
+      assert(w.taiwanPolicyId() === "ambiguity" && w.taiwanUsDriftParts("cn").length === 0, "US game should start on strategic ambiguity, no drift");
+      g.G.influence = 20; var cn0 = P.cn.rel, tw0 = P.tw.rel;
+      assert(!w.canUsRecognise().ok, "Recognition should need Back Taipei");
+      assert(w.setTaiwanPolicy("taipei") && P.cn.rel === cn0 - 6 && P.tw.rel === tw0 + 5 && g.G.influence === 19, "Back Taipei: ◆1, 🇨🇳 −6, 🇹🇼 +5");
+      assert(!w.canSetTaiwanPolicy("beijing").ok, "Policy should be locked for a year");
+      var w0 = w.taiwanWish(); w.tickTaiwan(g.G); assert(Math.abs(w.taiwanWish() - w0 - 0.225) < 1e-9, "Back Taipei should add 0.1 wish a month");
+      w.tickPartners(g.G); P = g.G.partners; assert(P.cn.parts.some(function (x) { return /Taiwan|🇹🇼/.test(x[0]) && x[1] < 0; }), "China drift should list the Taiwan policy");
+      var rc = w.canUsRecognise(); assert(w.usRecogniseTaiwan() && t.usRecognised && !w.canUsRecognise().ok, "US recognition failed: " + rc.why + " ◆" + g.G.influence);
+      w.journalApply({ wish: 3 }); assert(Math.abs(w.taiwanWish() - w0 - 3.225) < 1e-9, "Journal wish effect failed");
+      w.taiwanShift(80 - w.taiwanWish()); for (var i = 0; i < 8; i++) { t.last -= 360; w.tickTaiwan(g.G); }
+      assert(t.steps.usrecog && !t.steps.unseat && t.actual === 80, "US game: US recognition should happen, UN seat never (actual " + t.actual + ")");
+      g.openScreen("journal"); d.querySelector('[data-jtab="cn"]').click();
+      assert(d.querySelector('[data-twpol="ambiguity"]') && d.getElementById("twStatus"), "US Journal China tab should show the Taiwan policy");
+      // China game
+      g = startChina(w, "prosperity"); t = w.ensureTaiwan(); g.G.influence = 20;
+      assert(w.taiwanPolicyId() === "none" && !w.canTaiwanAction("drills").ok, "China starts on Do nothing, no actions");
+      var us0 = g.G.rel.us; assert(w.setTaiwanPolicy("claim") && g.G.rel.us === us0 - 6, "Claim it: 🇺🇸 −6");
+      assert(w.cnConfidenceTarget().parts.some(function (x) { return /🇹🇼/.test(x[0]) && x[1] === 3; }), "Claim it should add ⭐+3 to the target");
+      w0 = w.taiwanWish(); assert(w.doTaiwanAction("incentives") && Math.abs(w.taiwanWish() - w0 + 3) < 1e-9, "Incentives: wish −3");
+      assert(!w.canTaiwanAction("incentives").ok, "Incentives cooldown missing");
+      w.taiwanShift(70 - w.taiwanWish()); assert(w.doTaiwanAction("blockade"), "Blockade failed");
+      w.tickTaiwan(g.G); assert(!t.steps.referendum, "Blockade should delay Taiwan's next step a year");
+      // reunification talks
+      w.taiwanShift(20 - w.taiwanWish()); g.G.month = Math.max(g.G.month, 12); w.tickJournal(g.G);
+      var j = w.ensureJournal(); assert(j.events.cnm_tw_talks && j.events.cnm_tw_talks.state === "open", "Reunification talks did not open");
+      t.actual = 40; t.steps = { referendum: 1 }; var c0 = g.G.confidence; g.G.influence = 5;
+      assert(w.chooseJournal("cnm_tw_talks", 0) && t.actual === 20 && !t.steps.referendum && g.G.confidence === Math.min(100, c0 + 15), "Talks should reset independence, ⭐+15");
+      // support independence → steps every 6 months, no veto, full independence
+      t.polDay -= 360; assert(w.setTaiwanPolicy("support") && w.taiwanNeed("noVeto"), "Support should lift the veto");
+      g.G.rel.us = -50; w.taiwanShift(90 - w.taiwanWish()); c0 = g.G.confidence;
+      for (i = 0; i < 9; i++) { t.last -= 180; w.tickTaiwan(g.G); }
+      assert(t.actual === 100 && t.full && t.steps.unseat && g.G.confidence === c0, "Supported Taiwan should reach a UN seat with no ⭐ cost (" + t.actual + ")");
+      g.openScreen("menu"); d.querySelector('[data-menu="journal"]').click(); d.querySelector('[data-jtab="tw"]').click();
+      assert(d.querySelector('[data-twpol="claim"]') && d.querySelector('[data-twact="sponsor"]'), "China Journal Taiwan tab should show policy and actions");
+      return "US: Back Taipei, drift part, recognition, no UN seat · China: claim, incentives, blockade delay, talks reset, support → UN seat";
+    } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);
       if (!golden) return { rows: rows, info: "no recorded golden run to compare" };

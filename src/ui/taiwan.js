@@ -16,14 +16,57 @@ function taiwanBarsHTML() {
     return mark + ' ' + s.icon + ' ' + s.name + ' <span class="mut">+' + s.add + (times > 1 ? " each" : "") +
       (chk.done ? "" : " · " + (chk.ok ? "ready" : chk.why)) + '</span>';
   }).join("<br>") + '</div>';
-  var wait = D.stepGap - (G.day - t.last);
-  h += '<p class="sm mut" style="margin:6px 0 0">Taiwan takes at most one step a year' + (wait > 0 && t.last > 0 ? ' (next in ' + durStr(wait) + ')' : '') +
-    '. Game approximations.</p></div>';
+  var gap = (G.mode === "cn" && taiwanPolicy("cn").stepGap) || D.stepGap, wait = gap - (G.day - t.last);
+  h += '<p class="sm mut" style="margin:6px 0 0">Taiwan takes at most one step ' + (gap < 360 ? "every " + durStr(gap) : "a year") +
+    (wait > 0 && t.last > 0 ? ' (next in ' + durStr(wait) + ')' : '') + '. Game approximations.</p>';
+  if (t.full) h += '<p class="sm gold" style="margin:6px 0 0">🎉 Taiwan is fully independent.</p>';
+  return h + taiwanPolicyHTML() + '</div>';
+}
+
+// The home side's standing policy, plus its Taiwan actions.
+function taiwanPolicyHTML() {
+  var side = taiwanSide(), P = taiwanPolicyData(side), cur = taiwanPolicyId(side);
+  var h = '<div class="sect" style="margin-top:10px">' + (side === "cn" ? "🇨🇳 Beijing's" : "🇺🇸 Washington's") + ' Taiwan policy</div>';
+  h += P.options.map(function (o) {
+    var chk = canSetTaiwanPolicy(o.id), on = o.id === cur;
+    return '<button class="jchoice' + (on ? ' sel' : '') + '" data-twpol="' + o.id + '" ' + (on || !chk.ok ? "disabled" : "") + ' aria-pressed="' + on + '">' +
+      (on ? "✅ " : "") + o.icon + ' ' + o.name + (on ? "" : ' <span class="gold">◆' + P.cost + '</span>') +
+      '<br><span class="sm mut">' + o.text + (o.once ? ' · now: ' + journalFxText(o.once) : "") + '</span>' +
+      (!on && !chk.ok ? '<br><span class="sm down">' + chk.why + '</span>' : "") + '</button>';
+  }).join("");
+  h += '<div class="sm mut">Change at most once a year.</div>';
+  if (side === "cn") {
+    var acts = GameData.taiwan.cnActions.filter(function (a) { return a.policy === cur; });
+    if (acts.length) h += '<div class="btnrow" style="flex-wrap:wrap">' + acts.map(function (a) {
+      var chk = canTaiwanAction(a.id);
+      return '<button data-twact="' + a.id + '" ' + (chk.ok ? "" : "disabled") + ' title="' + a.name + '">' + a.icon + ' ' + a.name +
+        ' <span class="gold">◆' + a.inf + (a.cash ? ' $' + a.cash + 'bn' : "") + '</span><br><span class="sm mut">' +
+        (journalFxText(a.fx) + (a.delay ? " · next step waits a year" : "") + (a.now ? " · next step can come now" : "")) +
+        (chk.ok ? "" : ' · ' + chk.why) + '</span></button>';
+    }).join("") + '</div>';
+  } else {
+    var t = ensureTaiwan(), r = GameData.taiwan.usRecognise, rc = canUsRecognise();
+    if (t.usRecognised) h += '<p class="sm up">🇺🇸 Ready to recognise Taiwan — it takes the step at 💭 70+.</p>';
+    else if (cur === "taipei") h += '<div class="btnrow"><button data-twrecog="1" ' + (rc.ok ? "" : "disabled") + '>🇺🇸 Recognise Taiwan <span class="gold">◆' + r.inf +
+      '</span><br><span class="sm mut">' + journalFxText(r.fx) + (rc.ok ? "" : " · " + rc.why) + '</span></button></div>';
+  }
   return h;
+}
+
+function wireTaiwanCard(reopen) {
+  Array.prototype.forEach.call(document.querySelectorAll("[data-twpol]"), function (b) {
+    b.onclick = function () { if (setTaiwanPolicy(b.getAttribute("data-twpol"))) { renderAll(); reopen(); } };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-twact]"), function (b) {
+    b.onclick = function () { if (doTaiwanAction(b.getAttribute("data-twact"))) { renderAll(); reopen(); } };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-twrecog]"), function (b) {
+    b.onclick = function () { if (usRecogniseTaiwan()) { renderAll(); reopen(); } };
+  });
 }
 
 function taiwanRegionLine(abbr) {
   return '<div class="sm" style="margin-top:8px">💭 Independence wish here <b>' + Math.round(taiwanWish(abbr)) + '</b>/100 · 🇹🇼 avg ' + Math.round(taiwanWish()) + '</div>';
 }
 
-Object.assign(window, { taiwanBarsHTML, taiwanRegionLine });
+Object.assign(window, { taiwanBarsHTML, taiwanRegionLine, taiwanPolicyHTML, wireTaiwanCard });

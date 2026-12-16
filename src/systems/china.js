@@ -145,6 +145,7 @@ function cnConfidenceTarget() {
   if (G.crash > 0) add("🏚️ property crash", -5);
   var pf = cnPolicyFx().conf; if (pf) add("📜 policies", pf);
   if (G.purge > 0) add("🧹 anti-corruption", 4);
+  var tw = window.taiwanConfPart && taiwanConfPart(); if (tw) add(tw[0], tw[1]);
   var tar = 0; CP().partners.forEach(function (p) { if (G.dip[p.id].tariff > 0) tar++; }); if (tar) add("🧾 tough on tariffs", 2);
   return { total: clamp(t, 0, 100), parts: parts };
 }
@@ -335,6 +336,7 @@ function chinaTickDay() {
     if (d.deal > 0) { drift += 0.3; d.deal--; }
     if (d.tariff > 0) { drift -= 0.6; d.tariff--; }
     if (p.id === "us") drift += pf.relUs; else if (p.id === "de") drift += pf.relDe; else drift += (pf.relUs + pf.relDe) / 4;
+    if (window.taiwanCnRelPush) drift += taiwanCnRelPush(p.id); // 🇹🇼 China's Taiwan policy (src/systems/taiwan.js)
     G.rel[p.id] = clamp(G.rel[p.id] + drift * D, -100, 100);
     d.their = G.rel[p.id] <= P.diplomacy.theirTariffAt ? 1 : 0;
     if (d.cd > 0) d.cd--;

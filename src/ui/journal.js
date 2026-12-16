@@ -24,6 +24,9 @@ var JOURNAL_METRIC = {
   infra: ["🛣️", "Infrastructure budget", function (v) { return v + "%"; }],
   confidence: ["⭐", "Party confidence", function (v) { return Math.round(v); }],
   happy: ["😊", "happiness", function (v) { return Math.round(v); }],
+  tw_wish: ["🇹🇼💭", "Taiwan's independence wish", function (v) { return Math.round(v); }],
+  tw_actual: ["🇹🇼🏛️", "Taiwan's actual independence", function (v) { return Math.round(v); }],
+  tw_claim: ["🇨🇳", "policy: Claim it", function (v) { return v ? "yes" : "no"; }],
 };
 
 function journalFlag(c) { var d = GameData.countries && GameData.countries[c]; return d ? d.flag : c.toUpperCase(); }
@@ -35,6 +38,7 @@ function journalMetricInfo(m) {
     var s = m.split("_"), a = typeof partnerAction === "function" && partnerAction(s[2]);
     return [journalFlag(s[1]) + (a ? a.icon : "📜"), (a ? a.name : s[2]) + " with " + journalCName(s[1]), function (v) { return v ? "running" : "not running"; }];
   }
+  if (m.indexOf("tw_step_") === 0) return ["🇹🇼", "Taiwan step taken", function (v) { return v ? "taken" : "not yet"; }];
   return JOURNAL_METRIC[m] || ["•", m, function (v) { return v; }];
 }
 
@@ -122,7 +126,7 @@ function openJournal() {
   var open = mine.filter(function (e) { var s = journalEvent(e.id); return e.kind === "event" && s && s.state === "open"; });
   var goals = mine.filter(function (e) { return e.kind === "goal"; });
   var upcoming = mine.filter(function (e) { return e.kind === "event" && !journalEvent(e.id); }).length;
-  if (c === "tw" && window.taiwanBarsHTML) h += taiwanBarsHTML();
+  if ((c === "tw" || c === "cn") && window.taiwanBarsHTML) h += taiwanBarsHTML();
   if (open.length) h += '<p class="sm gold" style="margin:2px 0 6px"><b>❗ Decisions</b></p>' + open.map(journalEventCard).join("");
   if (goals.length) h += '<p class="sm gold" style="margin:8px 0 6px"><b>🎯 Goals</b></p>' + goals.map(journalGoalCard).join("");
   h += journalRecordHTML(c);
@@ -132,6 +136,7 @@ function openJournal() {
   Array.prototype.forEach.call(document.querySelectorAll("[data-jtab]"), function (b) {
     b.onclick = function () { journalCountry = b.getAttribute("data-jtab"); document.getElementById("sheetBody").scrollTop = 0; openJournal(); };
   });
+  if (window.wireTaiwanCard) wireTaiwanCard(openJournal);
   Array.prototype.forEach.call(document.querySelectorAll("[data-jgoal]"), function (b) {
     b.onclick = function () { if (pursueGoal(b.getAttribute("data-jgoal"))) { renderAll(); openJournal(); } };
   });

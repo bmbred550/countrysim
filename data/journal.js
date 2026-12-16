@@ -135,21 +135,28 @@ export default [
     text: "Reports of new arms sales to Taiwan reach Beijing, which asks Washington to restate its long-standing position on Taiwan.",
     choices: [
       { label: "🌫️ Keep strategic ambiguity", fx: { rel: { cn: 2, tw: -1 } } },
-      { label: "🛡️ Reassure Taipei", fx: { rel: { cn: -10, tw: 8 } }, flag: "strait" },
-      { label: "🤝 Reassure Beijing", cost: { inf: 2 }, fx: { rel: { cn: 8, tw: -8 }, goodwill: { cn: 2 } } }] },
+      { label: "🛡️ Reassure Taipei", fx: { rel: { cn: -10, tw: 8 }, wish: 3 }, flag: "strait" },
+      { label: "🤝 Reassure Beijing", cost: { inf: 2 }, fx: { rel: { cn: 8, tw: -8 }, goodwill: { cn: 2 }, wish: -3 } }] },
+  { id: "cn_warning", c: "cn", req: "cn", kind: "event", icon: "🚩", name: "Beijing's red line", from: 6,
+    need: [{ m: "tw_actual", min: 30 }],
+    text: "Taiwan has taken a step toward independence. Beijing calls it a red line and asks Washington to restrain Taipei.",
+    choices: [
+      { label: "✋ Urge Taipei to slow down", fx: { rel: { cn: 4, tw: -5 }, wish: -2 } },
+      { label: "🛡️ Defend Taiwan's choice", fx: { rel: { cn: -6, tw: 4 } }, flag: "strait" },
+      { label: "🤐 Say nothing", fx: { rel: { cn: -2 } } }] },
   { id: "cn_strait", c: "cn", req: "cn", kind: "event", icon: "⚓", name: "Crisis in the Taiwan Strait", from: 18,
     after: "strait",
     text: "China holds large military exercises around Taiwan. Shipping slows and markets wobble.",
     choices: [
-      { label: "🚢 Send a carrier group", fx: { cash: -6, rel: { cn: -15, tw: 10 }, approval: 3, conf: -4 } },
-      { label: "🕊️ Back-channel talks", cost: { inf: 3 }, fx: { rel: { cn: 6, tw: -3 }, conf: 2 } },
+      { label: "🚢 Send a carrier group", fx: { cash: -6, rel: { cn: -15, tw: 10 }, approval: 3, conf: -4, wish: 2 } },
+      { label: "🕊️ Back-channel talks", cost: { inf: 3 }, fx: { rel: { cn: 6, tw: -3 }, conf: 2, wish: -1 } },
       { label: "🚫 Sanction Chinese firms", fx: { rel: { cn: -20 }, conf: -5, inf: 1 } }] },
   { id: "cn_strait2", c: "cn", req: "cn", kind: "event", icon: "⚓", name: "Strait standoff", from: 30,
     need: [{ m: "rel_cn", max: -45 }],
     text: "With relations this low, Chinese and US ships shadow each other near Taiwan. One wrong move could escalate.",
     choices: [
       { label: "📞 Open a military hotline", cost: { inf: 2 }, fx: { rel: { cn: 8 }, conf: 3 } },
-      { label: "🛡️ Hold firm", fx: { rel: { cn: -5, tw: 4 }, approval: 2 } }] },
+      { label: "🛡️ Hold firm", fx: { rel: { cn: -5, tw: 4 }, approval: 2, wish: 1 } }] },
   { id: "cn_rare", c: "cn", req: "cn", kind: "event", icon: "⛏️", name: "Rare-earth export curbs", from: 6,
     need: [{ m: "rel_cn", max: -25 }],
     text: "China restricts exports of rare earths used in electronics and wind turbines.",
@@ -215,8 +222,22 @@ export default [
   { id: "tw_vote", c: "tw", req: "tw", kind: "event", icon: "🗳️", name: "Taiwan votes", from: 50,
     text: "Taiwan holds its presidential election. Beijing watches how Washington reacts.",
     choices: [
-      { label: "📣 Congratulate publicly", fx: { rel: { tw: 5, cn: -5 } } },
+      { label: "📣 Congratulate publicly", fx: { rel: { tw: 5, cn: -5 }, wish: 1 } },
       { label: "🤐 Keep it low-key", fx: { rel: { cn: 1 } } }] },
+
+  { id: "tw_referendum", c: "tw", req: "tw", kind: "event", icon: "🗳️", name: "Taiwan's referendum",
+    need: [{ m: "tw_step_referendum", min: 1 }],
+    text: "Taiwan has voted that its future is for its own people to decide. Beijing is furious and the world waits for Washington.",
+    choices: [
+      { label: "👏 Welcome the vote", fx: { rel: { tw: 5, cn: -6 }, wish: 1 } },
+      { label: "✋ Urge caution", fx: { rel: { tw: -3, cn: 3 }, wish: -1 } }] },
+  { id: "tw_unbid", c: "tw", req: "tw", kind: "event", icon: "🇺🇳", name: "Taiwan's UN bid",
+    need: [{ m: "tw_step_unobserver", min: 1 }],
+    text: "Taiwan applies for full UN membership. China says it will veto it in the Security Council. How does the US vote?",
+    choices: [
+      { label: "✅ Vote yes", fx: { rel: { cn: -10, tw: 8 }, approval: 1, wish: 2 } },
+      { label: "🤷 Abstain", fx: { rel: { tw: -3 } } },
+      { label: "❌ Vote no", fx: { rel: { tw: -8, cn: 5 }, wish: -2 } }] },
 
   // ================================================================ China game (G.mode === "cn"), seen from Beijing
   // ---------------------------------------------------------------- 🇨🇳 at home
@@ -263,26 +284,40 @@ export default [
   { id: "cnm_tw_vote", c: "tw", mode: "cn", kind: "event", icon: "🗳️", name: "Taiwan elects a new leader", from: 12,
     text: "Taiwan's election brings a new leader to office. The world watches how Beijing responds.",
     choices: [
-      { label: "🤝 Offer cross-strait talks", cost: { inf: 2 }, fx: { rel: { us: 4, de: 2 }, confidence: -1 } },
-      { label: "🚢 Hold military drills", fx: { rel: { us: -10, de: -4 }, confidence: 4 }, flag: "drills" },
+      { label: "🤝 Offer cross-strait talks", cost: { inf: 2 }, fx: { rel: { us: 4, de: 2 }, confidence: -1, wish: -2 } },
+      { label: "🚢 Hold military drills", fx: { rel: { us: -10, de: -4 }, confidence: 4, wish: 3 }, flag: "drills" },
       { label: "🤐 Say little", fx: {} }] },
   { id: "cnm_tw_arms", c: "tw", mode: "cn", kind: "event", icon: "🛩️", name: "US arms sale to Taiwan", from: 16,
     after: "drills",
     text: "After the drills, Washington approves a large arms sale to Taiwan.",
     choices: [
-      { label: "🧾 Sanction US arms makers", fx: { rel: { us: -6 }, confidence: 2 } },
+      { label: "🧾 Sanction US arms makers", fx: { rel: { us: -6 }, confidence: 2, wish: 1 } },
       { label: "📞 Protest through diplomats", fx: { rel: { us: 2 }, confidence: -1 } }] },
   { id: "cnm_tw_strait", c: "tw", mode: "cn", kind: "event", icon: "⚓", name: "Standoff in the Strait", from: 24,
     need: [{ m: "rel_us", max: -40 }],
     text: "With US relations this low, warships from both sides shadow each other near Taiwan.",
     choices: [
       { label: "📞 Open a military hotline", cost: { inf: 2 }, fx: { rel: { us: 8 }, confidence: -1 } },
-      { label: "🛡️ Stand firm", fx: { rel: { us: -5, de: -2 }, confidence: 3 } }] },
+      { label: "🛡️ Stand firm", fx: { rel: { us: -5, de: -2 }, confidence: 3, wish: 1 } }] },
   { id: "cnm_tw_trade", c: "tw", mode: "cn", kind: "event", icon: "📦", name: "Cross-strait trade", from: 36,
     text: "Taiwanese firms on the mainland ask whether their tariff breaks will continue.",
     choices: [
-      { label: "✍️ Keep the tariff breaks", fx: { cash: -4, confidence: 1, rel: { us: 2 } } },
-      { label: "🚫 Suspend some imports", fx: { cash: 2, confidence: 1, rel: { us: -3 } } }] },
+      { label: "✍️ Keep the tariff breaks", fx: { cash: -4, confidence: 1, rel: { us: 2 }, wish: -2 } },
+      { label: "🚫 Suspend some imports", fx: { cash: 2, confidence: 1, rel: { us: -3 }, wish: 1 } }] },
+
+  { id: "cnm_tw_ref", c: "tw", mode: "cn", kind: "event", icon: "🗳️", name: "Taiwan's referendum",
+    need: [{ m: "tw_step_referendum", min: 1 }],
+    text: "Taiwan has voted in a sovereignty referendum. The Party expects an answer from Beijing.",
+    choices: [
+      { label: "📣 Condemn it", fx: { confidence: 2, wish: 1 } },
+      { label: "🚢 Hold drills", fx: { confidence: 4, rel: { us: -8, de: -4 }, wish: 2 } },
+      { label: "🤐 Stay quiet", fx: { confidence: -2 } }] },
+  { id: "cnm_tw_talks", c: "tw", mode: "cn", kind: "event", icon: "🤝", name: "Reunification talks", from: 12,
+    need: [{ m: "tw_claim", min: 1 }, { m: "tw_wish", max: 25 }],
+    text: "With support for independence in Taiwan at a low, Taipei agrees to talks on a framework for reunification.",
+    choices: [
+      { label: "🤝 Open the talks", cost: { inf: 3 }, fx: { confidence: 15, rel: { us: -5 }, twTalks: 1 } },
+      { label: "⏳ Not yet", fx: {} }] },
 
   // ---------------------------------------------------------------- 🇺🇸 and 🇩🇪, from Beijing
   { id: "cnm_us_truce", c: "us", mode: "cn", kind: "goal", icon: "🕊️", name: "Steady ties with Washington",

@@ -227,6 +227,7 @@ function openPartner(pid) {
     (d.regionPlural || "regions") + ' on the map</button></div>';
   openSheet("🤝 Diplomacy " + d.flag, h, "diplo");
   wireDiploTabs();
+  if (pid === "tw" && window.wireTaiwanCard) wireTaiwanCard(openDiplomacy);
   Array.prototype.forEach.call(document.querySelectorAll("[data-partner]"), function (b) {
     b.onclick = function () { if (doPartnerAction(pid, b.getAttribute("data-partner"))) { renderAll(); openDiplomacy(); } };
   });

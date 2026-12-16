@@ -30,6 +30,36 @@ export default {
     { id: "unseat", icon: "🇺🇳", name: "Full UN seat", wish: 65, after: ["referendum", "constitution", "recognition", "usrecog", "unobserver"],
       need: "noVeto", add: 20, text: "Taiwan takes a seat in the UN General Assembly." },
   ],
+  // Standing policies on Taiwan, shown on the Journal 🇹🇼 tab (and 🇨🇳 tab). Switch at most once per `gap`
+  // days for ◆`cost`. once = applied on switching · relMo = monthly push on relations (partner drift, so it
+  // settles about 10× (US game) or 50× (China game) higher while the policy holds) · wishMo = extra wish a month ·
+  // conf = China game ⭐ target part while it holds · stepGap = days between Taiwan's steps while it holds.
+  policies: {
+    cn: { cost: 1, gap: 360, start: "none", options: [
+      { id: "none", icon: "🤐", name: "Do nothing", text: "The wish drifts up and Taiwan takes steps by itself; each step costs ⭐3." },
+      { id: "claim", icon: "🇨🇳", name: "Claim it", conf: 3, once: { rel: { us: -6, de: -4 } }, relMo: { us: -0.16, de: -0.1 },
+        text: "Unlocks incentives, drills and a blockade threat. China vetoes a UN seat. 🇺🇸🇩🇪 cool." },
+      { id: "support", icon: "🕊️", name: "Support independence", conf: -8, once: { rel: { us: 6, de: 5 }, confidence: -6 }, relMo: { us: 0.2, de: 0.16 },
+        stepGap: 180, text: "No veto, steps twice as often and cost no ⭐. A big ⭐ hit. 🇺🇸🇩🇪 warm." } ] },
+    us: { cost: 1, gap: 360, start: "ambiguity", options: [
+      { id: "ambiguity", icon: "🌫️", name: "Strategic ambiguity", text: "The bars move only with time." },
+      { id: "taipei", icon: "🛡️", name: "Back Taipei", wishMo: 0.1, once: { rel: { cn: -6, tw: 5 } }, relMo: { cn: -0.4, tw: 0.4 },
+        text: "Wish rises faster; you can recognise Taiwan. 🇨🇳 cools." },
+      { id: "beijing", icon: "🤝", name: "Back Beijing", wishMo: -0.1, once: { rel: { cn: 5, tw: -6 } }, relMo: { cn: 0.4, tw: -0.4 },
+        text: "Wish falls slowly. 🇨🇳 warms, 🇹🇼 cools." } ] },
+  },
+  // China-game actions on Taiwan (each with its own cooldown in days). `policy` = the policy it needs.
+  // fx uses the Journal's effect keys (src/systems/journal.js journalApply); delay = Taiwan's next step waits a year.
+  cnActions: [
+    { id: "incentives", icon: "🎁", name: "Cross-strait incentives", policy: "claim", inf: 2, cash: 4, cd: 180, fx: { wish: -3 } },
+    { id: "drills", icon: "🚢", name: "Military drills", policy: "claim", inf: 1, cd: 180, fx: { wish: 2, confidence: 3, rel: { us: -8, de: -4 } } },
+    { id: "blockade", icon: "⚓", name: "Blockade threat", policy: "claim", inf: 3, cd: 360, delay: true, fx: { wish: 4, confidence: 5, rel: { us: -15, de: -10 } } },
+    { id: "sponsor", icon: "🌐", name: "Sponsor recognitions", policy: "support", inf: 2, cd: 360, now: true, fx: { rel: { us: 3, de: 3 } } },
+  ],
+  // US game: formal recognition (needs the Back Taipei policy).
+  usRecognise: { inf: 4, fx: { rel: { cn: -25, tw: 10 } } },
+  // When actual independence reaches 100.
+  full: { cn: { confidence: -20 }, cnPart: -10, us: { rel: { cn: -10 } } },
   // What each step costs the side that does not want it.
   stepFx: {
     us: { rel: { cn: -4 } },   // US game: Beijing blames Washington a little
