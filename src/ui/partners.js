@@ -172,6 +172,7 @@ function openPartnerRegion(s) {
     '<div class="sm mut">📍 here · 🇺🇸 ' + sgn(G.usIdeo) + ' · ' + d.flag + ' avg ' + Math.round(partnerIdeo(s.pid)) +
     (d.ideoAxis === "state-market" ? ' · 🟣 state-led … 🟠 market-led' : ' · 🟣 left … 🟠 right') + '</div>' +
     '<p class="sm mut">😊 follows 🤝 ' + Math.round(p.rel) + ' with ' + d.flag + ', minus 🏛️ US ownership. Game approximations.</p>';
+  if (s.pid === "tw" && window.taiwanRegionLine) h += taiwanRegionLine(s.a);
   if (pendingPInvest && (pendingPInvest.pid !== s.pid || pendingPInvest.a !== s.a)) pendingPInvest = null;
   h += partnerInvestCardHTML(s);
   openSheet(d.flag + " " + s.n, h, "pregion");
@@ -192,6 +193,7 @@ function openPartner(pid) {
     meterHTML("🤝", p.rel, -100, 100, p.rel >= 0 ? "var(--up)" : "var(--down)",
       partnerFace(p.rel) + " <b>" + Math.round(p.rel) + "</b> · baseline " + Math.round(base) +
       (p.rel < -40 ? ' · <b class="down">↩️ retaliation risk</b>' : ""), -40);
+  if (pid === "tw" && window.taiwanBarsHTML) h += '<div class="sect">🇹🇼</div>' + taiwanBarsHTML();
   if (p.parts && p.parts.length) h += '<div class="card" style="margin-top:10px"><h3>🤝 drift/mo</h3><div class="why">' +
     p.parts.map(function (x) { return x[0] + ' <b class="' + (x[1] >= 0 ? "up" : "down") + '">' + sgn(x[1], 2) + '</b>'; }).join("<br>") + '</div></div>';
   // values: US vs partner, each match lifts the baseline

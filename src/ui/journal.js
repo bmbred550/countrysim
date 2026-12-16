@@ -122,6 +122,7 @@ function openJournal() {
   var open = mine.filter(function (e) { var s = journalEvent(e.id); return e.kind === "event" && s && s.state === "open"; });
   var goals = mine.filter(function (e) { return e.kind === "goal"; });
   var upcoming = mine.filter(function (e) { return e.kind === "event" && !journalEvent(e.id); }).length;
+  if (c === "tw" && window.taiwanBarsHTML) h += taiwanBarsHTML();
   if (open.length) h += '<p class="sm gold" style="margin:2px 0 6px"><b>❗ Decisions</b></p>' + open.map(journalEventCard).join("");
   if (goals.length) h += '<p class="sm gold" style="margin:8px 0 6px"><b>🎯 Goals</b></p>' + goals.map(journalGoalCard).join("");
   h += journalRecordHTML(c);

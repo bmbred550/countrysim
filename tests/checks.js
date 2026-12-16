@@ -964,6 +964,32 @@
         return "9 screens · invest, tour, budget, policy cooldown, summit, crackdown · save/load identical · US game after ok";
       } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
     } },
+    { name: "Taiwan status: independence wish drifts, actual independence moves by steps", run: function (w) {
+      var g = start(w, "D", "balanced"), d = w.document, t = w.ensureTaiwan();
+      assert(Math.abs(w.taiwanWish() - 50) < 1e-9 && t.actual === 20, "Taiwan should start at wish 50, actual 20");
+      assert(w.taiwanWish("TN") > w.taiwanWish() && w.taiwanWish("KM") < w.taiwanWish(), "Tainan should want independence more, Kinmen less");
+      var w0 = w.taiwanWish(); play(w, 360);
+      assert(Math.abs(w.taiwanWish() - w0 - 1.5) < 1e-6 && t.actual === 20, "Wish should drift +1.5 in a year with no step, got " + (w.taiwanWish() - w0));
+      // referendum at wish 60, then nothing for a year, then recognitions (constitution needs 70)
+      w.taiwanShift(60 - w.taiwanWish()); var cn0 = g.G.partners.cn.rel;
+      w.tickTaiwan(g.G);
+      assert(t.steps.referendum === 1 && t.actual === 30 && Math.abs(g.G.partners.cn.rel - (cn0 - 4)) < 1e-9, "Referendum: actual +10, China −4");
+      w.tickTaiwan(g.G); assert(t.actual === 30, "Two steps in one year");
+      t.last -= 360; w.tickTaiwan(g.G); assert(t.steps.recognition === 1 && t.actual === 35, "Recognition should come next at wish 60");
+      w.taiwanShift(40); for (var i = 0; i < 8; i++) { t.last -= 360; w.tickTaiwan(g.G); }
+      assert(!t.steps.usrecog && !t.steps.unseat && t.steps.constitution && t.steps.recognition === 3 && t.steps.unobserver,
+        "US game: no US recognition without the US, no UN seat under China's veto");
+      w.taiwanShift(-30, "KM"); assert(w.taiwanWish("KM") < w.taiwanWish("TN") - 30, "Region shift should move only that region");
+      // screens
+      g.openScreen("journal"); d.querySelector('[data-jtab="tw"]').click(); assert(d.getElementById("twStatus"), "Journal Taiwan tab has no status card");
+      w.diploCountry = "tw"; g.openScreen("diplo"); assert(d.getElementById("twStatus"), "Taiwan Diplo panel has no status card");
+      // China game: same drift at China's month end
+      g = startChina(w, "prosperity"); t = w.ensureTaiwan(); w0 = w.taiwanWish(); play(w, 60);
+      assert(Math.abs(w.taiwanWish() - w0 - 0.25) < 1e-6, "China game: wish should drift at month end");
+      w.taiwanShift(20); var c0 = g.G.confidence; g.G.lastParts = []; w.tickTaiwan(g.G);
+      assert(t.steps.referendum === 1 && g.G.confidence <= c0 - 3 + 1e-9, "China game: a step should cost ⭐3");
+      return "wish 50 → +1.5/yr · TN > avg > KM · referendum → recognitions · no UN seat under veto · Journal + Diplo card · China month end";
+    } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);
       if (!golden) return { rows: rows, info: "no recorded golden run to compare" };

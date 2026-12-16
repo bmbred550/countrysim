@@ -341,6 +341,7 @@ function chinaTickDay() {
   });
   if (G.day % 30 === 0) chinaMonthEnd();
   if (G.day % 30 === 0 && window.tickJournal) tickJournal(G); // 📔 Journal (src/systems/journal.js): month end, no random numbers
+  if (G.day % 30 === 0 && window.tickTaiwan) tickTaiwan(G); // 🇹🇼 Taiwan status (src/systems/taiwan.js): month end, no random numbers
   if (!G.over && !pendingEvent && G.day >= G.nextCongress) chinaCongress();
   if (G.day % 30 === 0 && !pendingEvent && !G.over) saveGame(true);
   renderAll();
