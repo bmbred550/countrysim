@@ -7,18 +7,6 @@ function openMenu(){
     ["dossier","📖","Docs","⚖️ values · 🇺🇸/🇲🇽 dossiers",""],
     ["news","📰","News","🔥 prints · 🏦 Fed · events",""],
     ["help","❓","Help","🔣 legend · rules",""],
-    ["budget","🏛️","Budget","💰 "+fmt(G.treasury)+" · "+sgn(G.lastNet,1)+"/mo · 🏦 "+fmt(G.reserveFund)+
-      (crisisSectors().length?" · 🚨 "+crisisSectors().map(function(c){return c.icon;}).join(""):""),
-      warnSectors().length?(crisisSectors().length?"🚨":"!"):""],
-    ["economy","📈","Economy","📈"+G.econ.growth.toFixed(1)+"% 🔥"+G.econ.infl.toFixed(1)+"% 🏦"+G.econ.fed.toFixed(2)+"%",
-      (G.econ.infl>=5||G.econ.infl<0)?"!":""],
-    ["politics","🗳️","Politics","🗳️ "+daysToElection()+"d · 🏛️⚠️ "+Math.round(impeachmentRisk().risk),
-      (daysToElection()<=180||impeachmentRisk().risk>=50)?"!":""],
-    ["invest","💼","Invest","🇲🇽 "+weightedShare().toFixed(1)+"% · 🚧 "+borderShare().toFixed(1)+
-      "% · 🏢 cap "+fmt(G.privCap)+" 😊"+Math.round(G.privConf),""],
-    ["diplo","🤝","Diplo","🤝 "+Math.round(G.relation)+" · 🚧 "+Math.round(G.immigration)+
-      " · 🧭 gap "+Math.round(gap())+" · 😠 "+Math.round(G.grievance),
-      (G.grievance>=55||occupied().length>0||G.incursion)?"!":""],
     ["education","🎓","Education","🎓 "+Math.round(G.humanCap)+" · 🏫"+Math.round(ensureEdu().school)+" 🛠️"+Math.round(G.edu.trades)+" 🎓"+Math.round(G.edu.uni),""],
     ["journal","📔","Journal",(function(){var n=journalCount();return n?"❗ "+n+" decision"+(n>1?"s":"")+" · 🎯 goals":"🎯 goals · ❗ events";})(),journalCount()?"❗":""]];
   if(G.war&&(G.war.active||G.war.weariness>0)||G.incursion)items.unshift(["war","⚔","War",G.war&&G.war.active?"⚔ "+sgn(Math.round(G.war.score))+
@@ -130,7 +118,11 @@ function saveRestartHTML(){
 }
 function wireSaveRestart(){
   document.getElementById("saveBtn").onclick=function(){saveGame(false);};
-  document.getElementById("restartBtn").onclick=function(){
+  var rb=document.getElementById("restartBtn"),armed=false;
+  rb.onclick=function(){
+    if(!armed){ // first tap only asks: a stray tap must not end the game
+      armed=true;rb.classList.add("dangerbtn");rb.textContent="⚠️ Sure? Tap again";
+      setTimeout(function(){armed=false;rb.classList.remove("dangerbtn");rb.textContent="🔄 Restart";},4000);return;}
     closeSheet();setSpeed(0);refreshLoadBtn();document.getElementById("start").style.display="flex";document.querySelector("#start .wrap").scrollTop=0;};
 }
 

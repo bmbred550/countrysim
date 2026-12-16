@@ -62,11 +62,7 @@ function openWar(){
           '<span class="sm mut">👥 '+s.pop+'M · 🧭 '+sgn(Math.round(s.ideo))+'</span></span>'+
           '<span class="sm">'+fmt(c.usd)+' · ◆'+c.inf+'</span></button>';}).join(""):
         '<p class="sm mut">— no neighbour left</p>');
-    h+='<div class="btnrow"><button id="warCeaseBtn" class="primary" '+
-      ((G.cooldowns.ceasefire||0)>0||G.influence<4||G.treasury<10?"disabled":"")+
-      '>🕊️ Ceasefire ◆4 · $10bn — 🤝+12 · 😠−15 · 🔥▼ · ⏳8mo'+
-      ((G.cooldowns.ceasefire||0)>0?' · ⏳ '+durStr(G.cooldowns.ceasefire):"")+'</button></div>'+
-      '<div class="btnrow"><button id="peaceBtn" class="primary" '+(w.days<PEACE_MIN_DAYS?"disabled":"")+
+    h+='<div class="btnrow"><button id="peaceBtn" class="primary" '+(w.days<PEACE_MIN_DAYS?"disabled":"")+
       '>🤝 Peace talks'+(w.days<PEACE_MIN_DAYS?' (⏳ '+(PEACE_MIN_DAYS-w.days)+'d)':'')+'</button></div>'+
       '<p class="sm mut" style="line-height:1.6">🕊️ War ends with a treaty, at ⚔ −100 (🇲🇽 forces peace), '+
       'or when no ⚔ state is held.</p>';
@@ -80,8 +76,6 @@ function openWar(){
   Array.prototype.forEach.call(document.querySelectorAll("[data-advance]"),function(b){
     b.onclick=function(){warAdvance(MX[+b.getAttribute("data-advance")]);};});
   var pb=document.getElementById("peaceBtn");if(pb)pb.onclick=function(){pendingTreaty=null;openPeace();};
-  var cf=document.getElementById("warCeaseBtn");
-  if(cf)cf.onclick=function(){doCeasefire();if(sheetKind==="diplo")openWar();};
   wireIncursionButtons(openWar);
 }
 

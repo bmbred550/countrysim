@@ -415,7 +415,9 @@
       assert(w.impeachmentRisk().parts.some(function (p) { return /weariness/.test(p[0]); }), "Weariness missing from impeachment risk");
       g.G.influence = 24; g.invade(mx("BC"));
       assert(g.G.war.firstState === "SON" && w.sheetKind === "state", "Second invasion should join the same war");
-      g.openScreen("war"); g.openScreen("diplo");
+      g.openScreen("war");
+      assert(!d.getElementById("warCeaseBtn") && d.getElementById("peaceBtn"), "War panel should offer peace talks, not a ceasefire");
+      g.openScreen("diplo");
       assert(d.getElementById("warPanelBtn"), "Diplo has no war panel button during the war");
       g.openScreen("menu"); assert(d.querySelector('[data-menu="war"]'), "Menu has no War entry");
       // advance: blocked under +20, works at +30 into a neighbour only
@@ -834,7 +836,14 @@
       assert(g.MX.some(function (s) { return s.schoolAid === 5; }), "School aid from the screen failed");
       g.openScreen("menu");
       assert(d.querySelector('[data-menu="education"]'), "Menu has no Education entry");
-      assert(!d.querySelector('[data-menu="map"]') && d.getElementById("saveBtn") && d.getElementById("restartBtn"), "Menu should hold Save/Restart and no Map duplicate");
+      assert(!d.querySelector('[data-menu="map"]') && !d.querySelector('[data-menu="budget"]') && !d.querySelector('[data-menu="diplo"]') &&
+        d.getElementById("saveBtn") && d.getElementById("restartBtn"), "Menu should hold Save/Restart and no dock duplicates");
+      // Restart asks first: one tap only arms it
+      d.getElementById("restartBtn").click();
+      assert(d.getElementById("start").style.display !== "flex" && /again/.test(d.getElementById("restartBtn").textContent), "One tap on Restart should only ask");
+      // +Day in the sheet header moves the day on without closing the screen
+      var day0 = G.day; d.getElementById("sheetDay").click();
+      assert(G.day === day0 + 1 && d.getElementById("overlay").classList.contains("open"), "+Day on an open screen did not advance the day");
       d.querySelector('[data-menu="education"]').click();
       assert(/Education/.test(d.getElementById("sheetTitle") ? d.getElementById("sheetTitle").textContent : d.body.textContent), "Menu did not open Education");
       w.closeSheet();

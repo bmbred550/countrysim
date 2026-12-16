@@ -105,10 +105,7 @@ function renderHUD(){
    '<span class="stat" title="Illegal immigration flow index (100 = start)"><small>🚧</small><span class="'+
      (imm>110?"down":imm<75?"up":"")+'">'+Math.round(imm)+'</span></span>'+
    (G.lastDiv>=0.05?'<span class="stat" title="Dividends"><small>💵</small>'+fmt(G.lastDiv,1)+'/mo</span>':"")+
-   '<span class="stat" title="Investment Reserve: idle budget % saved up for 🏛️ government investment"><small>🏦</small>'+
-     fmt(G.reserveFund)+' <span class="sm mut">+'+fmt(reserveInflow(),1)+'/mo</span></span>'+
-   '<span class="stat" title="Private capital you can steer with ◆ influence; regenerates with confidence"><small>🏢 CAP</small>'+
-     fmt(G.privCap)+' <span class="sm mut">😊'+Math.round(G.privConf)+'</span></span>'+
+
    '<span class="speed"><button id="btnDay" title="Advance one day">+Day ▸</button>'+
    '<button id="btnPause" aria-label="Pause" class="'+(speed===0?"sel":"")+'">⏸</button>'+
    '<button data-speed="1" class="'+(speed===1?"sel":"")+'" title="Play: days tick by">▶</button>'+

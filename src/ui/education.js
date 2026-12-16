@@ -31,8 +31,7 @@ function openEducation(){
       meterHTML("",e[l.id],0,100,"var(--teal)","→ "+Math.round(eduTarget(l.id))+" now · "+Math.round(eduLongRunTarget(l.id))+" long-run")+
       (arr.length?'<div class="impact">📅 arriving: '+arr.map(function(v,i){return (i+1)+'y <b>'+Math.round(v)+'</b>';}).join(" · ")+'</div>':
         '<div class="impact">📅 arriving within '+l.lag+'mo: <b>'+Math.round(e.pipe[l.id][0])+'</b></div>')+
-      '<div class="stepper"><span class="grow"><b>'+e.split[l.id]+'%</b> <span class="sm mut">of Education · '+
-        EDU_MIN+'–'+EDU_MAX+'%</span></span>'+
+      '<div class="stepper"><span class="grow sm mut">share of Education · '+EDU_MIN+'–'+EDU_MAX+'%</span>'+
       '<button data-edushift="'+l.id+':-1" aria-label="Move 5 percent away from '+l.name+'">−</button>'+
       '<span class="val">'+e.split[l.id]+'%</span>'+
       '<button data-edushift="'+l.id+':1" aria-label="Move 5 percent to '+l.name+'">+</button></div></div>';
