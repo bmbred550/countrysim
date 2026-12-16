@@ -69,4 +69,54 @@ function taiwanRegionLine(abbr) {
   return '<div class="sm" style="margin-top:8px">💭 Independence wish here <b>' + Math.round(taiwanWish(abbr)) + '</b>/100 · 🇹🇼 avg ' + Math.round(taiwanWish()) + '</div>';
 }
 
-Object.assign(window, { taiwanBarsHTML, taiwanRegionLine, taiwanPolicyHTML, wireTaiwanCard });
+// ---------- China game: Taiwan on the Map, in Provinces, and a region sheet ----------
+function twTileBg(v) { // 💭 wish: below 50 blue, 50 grey, above 50 gold (deeper further from 50)
+  var hue = v < 50 ? 215 : 42, sat = Math.round(clamp(12 + Math.abs(v - 50) * 3.2, 12, 90));
+  return "background:linear-gradient(180deg,hsl(" + hue + "," + sat + "%,52%),hsl(" + hue + "," + sat + "%,36%))";
+}
+function twCnMapHTML() {
+  var regs = GameData.countries.tw.regions;
+  return '<div class="tilegrid" style="grid-template-columns:repeat(8,1fr)" aria-label="Taiwan tile map">' + regs.map(function (r) {
+    var w = taiwanWish(r.a), sel = selected && selected.twa === r.a;
+    return '<button class="tile' + (r.a.length >= 3 ? " long" : "") + (sel ? " selected" : "") + '" data-twtile="' + r.a + '" style="grid-column:' + (r.x + 2) + ';grid-row:' + (r.y + 1) + ';' + twTileBg(w) +
+      '" aria-label="' + r.n + ', independence wish ' + Math.round(w) + '" title="' + r.n + '"><b>' + r.a + '</b><span>' + Math.round(w) + '</span></button>';
+  }).join("") + '</div><div class="sm mut" style="text-align:center;margin-top:6px">🇹🇼 22 counties & cities · 💭 independence wish (🔵 below 50 · 🟡 above) · avg ' +
+    Math.round(taiwanWish()) + ' · 🏛️ ' + Math.round(taiwanActual()) + ' · tap = details</div>';
+}
+function wireTwTiles() {
+  Array.prototype.forEach.call(document.querySelectorAll("[data-twtile]"), function (b) {
+    b.onclick = function () { openCnTwRegion(b.getAttribute("data-twtile")); };
+  });
+}
+function twCnListHTML() {
+  var t = ensureTaiwan(), regs = GameData.countries.tw.regions.slice().sort(function (a, b) { return taiwanWish(b.a) - taiwanWish(a.a); });
+  return '<p class="sm mut">🇹🇼 🤝 ' + Math.round(G.rel.tw) + ' · 💭 ' + Math.round(taiwanWish()) + ' · 🏛️ ' + Math.round(taiwanActual()) + ' · 💰 ' + fmt(G.treasury) + ' · tap a region to invest</p>' +
+    regs.map(function (r) {
+      var inv = (t.cnInv && t.cnInv[r.a]) || 0;
+      return '<button class="row card" data-twrow="' + r.a + '" style="margin-bottom:6px"><span class="grow"><b>' + r.n + '</b> <span class="sm mut">' + r.kind + '</span><br>' +
+        '<span class="sm">💭 ' + Math.round(taiwanWish(r.a)) + ' · 👥 ' + r.pop + 'M · 🏭 ' + r.dev + (inv ? ' · 💼 ' + fmt(inv) : "") + '</span></span><span>›</span></button>';
+    }).join("");
+}
+function wireTwRows() {
+  Array.prototype.forEach.call(document.querySelectorAll("[data-twrow]"), function (b) {
+    b.onclick = function () { openCnTwRegion(b.getAttribute("data-twrow")); };
+  });
+}
+function openCnTwRegion(abbr) {
+  var r = GameData.countries.tw.regions.filter(function (x) { return x.a === abbr; })[0], t = ensureTaiwan(), I = GameData.taiwan.cnInvest;
+  selected = { twa: abbr };
+  var nx = cnInvestTaiwanNext(abbr), chk = canCnInvestTaiwan(abbr);
+  var h = '<div class="kv" style="margin-bottom:9px"><div><small>💭 WISH</small><b>' + Math.round(taiwanWish(abbr)) + '</b>/100 · avg ' + Math.round(taiwanWish()) + '</div>' +
+    '<div><small>🏛️</small>' + r.kind + ' · ' + r.cap + '</div><div><small>👥</small>' + r.pop + 'M · 🏭 ' + r.dev + '</div>' +
+    '<div><small>💼 MAINLAND</small>' + fmt(nx[1]) + '</div></div>' +
+    '<div class="sm mut" style="margin-bottom:9px;line-height:1.6">' + r.ind + '<br>' + r.res + ' · ' + r.geo + '</div>' +
+    '<div class="card"><h3>🏭 Mainland investment</h3><div class="btnrow"><button data-twinv="' + abbr + '" ' + (chk.ok ? "" : "disabled") + '>🏭 Invest ' + fmt(I.amount) +
+    '<br><span class="sm mut">💭 ' + sgn(nx[0], 1) + ' here · 🇹🇼🤝 +' + I.rel + (chk.ok ? "" : " · " + chk.why) + '</span></button></div>' +
+    '<p class="sm mut" style="line-height:1.6">Jobs from mainland firms soften the wish for independence here; each further ' + fmt(I.amount) + ' does a little less. Game approximations.</p></div>';
+  openSheet("🇹🇼 " + r.n, h, "twregion");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-twinv]"), function (b) {
+    b.onclick = function () { if (cnInvestTaiwan(abbr)) { renderAll(); openCnTwRegion(abbr); } };
+  });
+}
+
+Object.assign(window, { taiwanBarsHTML, taiwanRegionLine, taiwanPolicyHTML, wireTaiwanCard, twCnMapHTML, wireTwTiles, twCnListHTML, wireTwRows, openCnTwRegion });

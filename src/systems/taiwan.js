@@ -164,6 +164,38 @@ function doTaiwanAction(id) {
   return true;
 }
 
+// ---- China game: Diplo with Taiwan and mainland investment ----
+function taiwanCnDiplo(act, d) {
+  var v = TWD().cnDiploWish[act];
+  if (act === "tariff" && !(d && d.tariff > 0)) return; // lifting tariffs does not move the wish
+  if (v) taiwanShift(v);
+}
+
+function canCnInvestTaiwan(abbr) {
+  var I = TWD().cnInvest;
+  if (G.mode !== "cn") return { ok: false, why: "not available" };
+  if ((G.rel.tw != null ? G.rel.tw : 0) <= I.needRel) return { ok: false, why: "🇹🇼🤝 must be above " + I.needRel };
+  if (G.treasury < I.amount) return { ok: false, why: "need " + fmt(I.amount) };
+  return { ok: true };
+}
+// Effect of the next tap in a region: [wish change, $bn invested so far].
+function cnInvestTaiwanNext(abbr) {
+  var I = TWD().cnInvest, t = ensureTaiwan(), done = (t.cnInv && t.cnInv[abbr]) || 0;
+  return [I.wish * Math.pow(I.decay, Math.round(done / I.amount)), done];
+}
+function cnInvestTaiwan(abbr) {
+  var chk = canCnInvestTaiwan(abbr);
+  if (!chk.ok) { toast("🇹🇼 " + chk.why); return false; }
+  var I = TWD().cnInvest, t = ensureTaiwan(), nx = cnInvestTaiwanNext(abbr);
+  t.cnInv = t.cnInv || {};
+  G.treasury -= I.amount; t.cnInv[abbr] = nx[1] + I.amount;
+  taiwanShift(nx[0], abbr);
+  G.rel.tw = clamp(G.rel.tw + I.rel, -100, 100);
+  var r = twRegionsData().filter(function (x) { return x.a === abbr; })[0];
+  news("🏭 Mainland firms invest " + fmt(I.amount) + " in 🇹🇼 " + (r ? r.n : abbr) + " — 💭 " + sgn(nx[0], 1) + " there.");
+  return true;
+}
+
 // ---- US game: formal recognition ----
 function canUsRecognise() {
   var t = ensureTaiwan(), r = TWD().usRecognise;
@@ -184,8 +216,8 @@ function usRecogniseTaiwan() {
 
 function tickTaiwan(g) {
   if (!g || g.over || !TWD() || !(GameData.countries && GameData.countries.tw)) return;
-  var t = ensureTaiwan(), D = TWD(), us = G.mode === "cn" ? null : taiwanPolicy("us");
-  t.base = clamp(t.base + D.drift + ((us && us.wishMo) || 0), -20, 120);
+  var t = ensureTaiwan(), D = TWD(), pol = taiwanPolicy(); // the home side's policy
+  t.base = clamp(t.base + D.drift + (pol.wishMo || 0), -20, 120);
   var gap = (G.mode === "cn" && taiwanPolicy("cn").stepGap) || D.stepGap;
   if (G.day - t.last < gap) return;
   for (var i = 0; i < D.steps.length; i++) if (taiwanStepCheck(D.steps[i]).ok) { taiwanTakeStep(D.steps[i]); return; }
@@ -197,4 +229,5 @@ Object.assign(window, {
   ensureTaiwan, taiwanWish, taiwanActual, taiwanShift, taiwanNeed, taiwanStepCheck, tickTaiwan, registerTaiwan, taiwanReunify,
   taiwanSide, taiwanPolicyData, taiwanPolicyId, taiwanPolicy, canSetTaiwanPolicy, setTaiwanPolicy, taiwanUsDriftParts,
   taiwanCnRelPush, taiwanConfPart, canTaiwanAction, doTaiwanAction, canUsRecognise, usRecogniseTaiwan,
+  taiwanCnDiplo, canCnInvestTaiwan, cnInvestTaiwanNext, cnInvestTaiwan,
 });

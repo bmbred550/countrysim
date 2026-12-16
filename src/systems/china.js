@@ -262,12 +262,23 @@ function cnDiplo(pid, act) {
     d.tariff = D.tariff.days; d.deal = 0; G.rel[pid] = clamp(G.rel[pid] + D.tariff.rel, -100, 100);
     news("🧾 Tariffs on " + p.flag + " " + p.name + " — 🤝▼ ⭐▲.");
   } else return false;
+  if (pid === "tw" && window.taiwanCnDiplo) taiwanCnDiplo(act, d); // 🇹🇼 moves the independence wish (src/systems/taiwan.js)
   return true;
+}
+
+// Partners added after a save was made (🇹🇼 Taiwan) start at their starting relation.
+function cnEnsurePartners() {
+  if (!G || G.mode !== "cn" || !G.rel) return;
+  CP().partners.forEach(function (p) {
+    if (G.rel[p.id] == null) G.rel[p.id] = p.start;
+    if (!G.dip[p.id]) G.dip[p.id] = { deal: 0, tariff: 0, their: 0, cd: 0 };
+  });
 }
 
 // ---------- the day ----------
 function chinaTickDay() {
   if (!G || G.over || pendingEvent) return;
+  cnEnsurePartners();
   G.day++; G.month = Math.floor(G.day / 30);
   var D = 1 / 30, P = CP(), H = P.happiness, e = G.econ, pf = cnPolicyFx(), line = cnLine();
   // economy
@@ -435,7 +446,7 @@ function chinaGameOver(kind, detail) {
   if (window.openChinaEnd) window.openChinaEnd(titles[kind], detail);
 }
 
-Object.assign(window, { cnLine, cnGov, cnTotalDays, cnHas, cnProv, cnSector, cnEff, cnUnderfunded, cnMarket, chinaFreshGame, chinaSettle,
+Object.assign(window, { cnEnsurePartners, cnLine, cnGov, cnTotalDays, cnHas, cnProv, cnSector, cnEff, cnUnderfunded, cnMarket, chinaFreshGame, chinaSettle,
   cnPolicyFx, cnTogglePolicy, cnHappyTarget, cnNationalHappy, cnUnrestList, cnConfidenceTarget, cnInfluenceRate, cnRally, cnPurge,
   cnInvest, cnTour, cnConcede, cnCrackdown, cnBudgetShift, cnSetGreen, cnDiplo, chinaTickDay, chinaMonthEnd, chinaProtest,
   chinaRemovalVote, chinaCongress, chinaGameOver });
