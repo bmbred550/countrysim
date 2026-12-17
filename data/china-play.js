@@ -100,6 +100,7 @@ export default {
     { id: "us", flag: "🇺🇸", name: "United States", base: -12, start: -12 },
     { id: "de", flag: "🇩🇪", name: "Germany", base: 22, start: 22 },
     { id: "mx", flag: "🇲🇽", name: "Mexico", base: 14, start: 14 },
+    { id: "tw", flag: "🇹🇼", name: "Taiwan", base: -30, start: -30 }, // cross-strait ties; the Taiwan question is in data/taiwan.js
   ],
   diplomacy: {
     summit: { cost: 2, rel: 8, cooldown: 180 },

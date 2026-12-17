@@ -42,6 +42,12 @@ function journalMetric(m) {
   if (m.indexOf("deal_") === 0) {
     var p = m.split("_"); return typeof partnerActive === "function" && partnerActive(p[1], p[2]) ? 1 : 0;
   }
+  if (m.indexOf("tw_") === 0 && window.ensureTaiwan && GameData.taiwan) {
+    if (m === "tw_wish") return taiwanWish();
+    if (m === "tw_actual") return taiwanActual();
+    if (m === "tw_claim") return taiwanPolicyId("cn") === "claim" ? 1 : 0;
+    if (m.indexOf("tw_step_") === 0) return ensureTaiwan().steps[m.slice(8)] || 0;
+  }
   switch (m) {
     case "net": return G.lastNet || 0;
     case "infl": return e.infl || 0;
@@ -100,6 +106,8 @@ function journalApply(fx) {
   }
   if (fx.goodwill && G.partners) for (var gid in fx.goodwill)
     if (G.partners[gid]) G.partners[gid].goodwill = clamp((G.partners[gid].goodwill || 0) + fx.goodwill[gid], -15, 15);
+  if (fx.wish && window.taiwanShift) taiwanShift(fx.wish);
+  if (fx.twTalks && window.taiwanReunify) taiwanReunify();
   if (fx.lean && window.US) US.forEach(function (s) {
     if (fx.lean[s.a]) s.structLean = clamp(s.structLean + sign * fx.lean[s.a], -55, 60);
   });
@@ -122,6 +130,8 @@ function journalFxText(fx) {
   var flag = function (pid) { var c = GameData.countries && GameData.countries[pid]; return c ? c.flag : pid.toUpperCase(); };
   if (fx.rel) for (var p in fx.rel) out.push(flag(p) + "🤝" + n(fx.rel[p]));
   if (fx.goodwill) for (var g in fx.goodwill) out.push(flag(g) + "🧭" + n(fx.goodwill[g]));
+  if (fx.wish) out.push("🇹🇼💭" + n(fx.wish));
+  if (fx.twTalks) out.push("🇹🇼🏛️ reset");
   if (fx.lean) out.push("🗺️ " + Object.keys(fx.lean).map(function (a) { return a + n(fx.lean[a]); }).join(" "));
   return out.join(" · ");
 }

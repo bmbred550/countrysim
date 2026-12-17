@@ -302,6 +302,7 @@ function tickPartners(G) {
     if (p.deals.controls > 0) { rd -= 1.0; parts.push(["🚫 export controls", -1.0]); }
     if (p.retaliation > 0) { rd -= 0.5; parts.push(["↩️ their tariffs", -0.5]); }
     rivalDriftParts(pid).forEach(function (x) { rd += x[1]; parts.push(x); });
+    if (window.taiwanUsDriftParts) taiwanUsDriftParts(pid).forEach(function (x) { rd += x[1]; parts.push(x); }); // 🇹🇼 US Taiwan policy (src/systems/taiwan.js)
     if ((p.pushback || 0) > 55) { var pb = -(p.pushback - 55) * 0.18; rd += pb; parts.push(["😠 pushback " + Math.round(p.pushback), pb]); }
     p.rel = clamp(p.rel + rd * D, -100, 100);
     p.parts = parts;

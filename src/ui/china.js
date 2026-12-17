@@ -4,7 +4,7 @@
 // The shared renderers in src/ui/hud.js and openScreen() in src/ui/sheet.js hand over to these when
 // G.mode === "cn".
 
-var cnMapMode = "happy", cnProvSort = "happy";
+var cnMapMode = "happy", cnProvSort = "happy", cnMapView = "cn", cnProvTab = "cn"; // map / Provinces: 🇨🇳 China or 🇹🇼 Taiwan
 
 function cnIsOn() { return !!(window.G && G.mode === "cn"); }
 function cnFace(h) { return h >= 70 ? "😄" : h >= 55 ? "🙂" : h >= 40 ? "😐" : h >= 25 ? "😟" : "😠"; }
@@ -18,6 +18,7 @@ function wire(sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(
 
 // ---------- HUD ----------
 function cnRenderHUD() {
+  cnEnsurePartners();
   var e = G.econ, left = Math.max(0, G.nextCongress - G.day), line = cnLine(), un = cnUnrestList(50).length;
   document.getElementById("hud").innerHTML =
     '<div class="stat" id="clockbox"><span class="date">📅 ' + dateStr() + '</span>' +
@@ -33,7 +34,7 @@ function cnRenderHUD() {
     '</span> <span class="sm ' + (G.lastNet >= 0 ? "up" : "down") + '">' + sgn(G.lastNet, 1) + '/mo</span></span>' +
     '<span class="stat" title="◆ political capital — grows faster with ⭐ confidence (cap ◆24)"><small>◆</small>' + Math.floor(G.influence) + ' <span class="sm mut">+' + cnInfluenceRate().toFixed(1) + '/mo</span></span>' +
     '<span class="stat" title="Economy: growth / inflation / jobless"><small>📈 ECON</small>' + e.growth.toFixed(1) + '% · 🔥' + e.infl.toFixed(1) + '% · 👷' + e.unemp.toFixed(1) + '%</span>' +
-    '<span class="stat" title="Relations with the US, Germany and Mexico"><small>🤝</small>' + CP_partners().map(function (p) { return p.flag + Math.round(G.rel[p.id]); }).join(" ") + '</span>' +
+    '<span class="stat" title="Relations with the US, Germany, Mexico and Taiwan"><small>🤝</small>' + CP_partners().map(function (p) { return p.flag + Math.round(G.rel[p.id]); }).join(" ") + '</span>' +
     '<span class="speed"><button id="btnDay" title="Advance one day">+Day ▸</button>' +
     '<button id="btnPause" aria-label="Pause" class="' + (speed === 0 ? "sel" : "") + '">⏸</button>' +
     '<button data-speed="1" class="' + (speed === 1 ? "sel" : "") + '" title="Play: days tick by">▶</button>' +
@@ -76,12 +77,17 @@ function cnTileHTML(s) {
 }
 function cnRenderMap() {
   var modes = [["happy", "😊", "Happiness"], ["unrest", "🔥", "Unrest"], ["econ", "🏭", "Development"], ["ideo", "🧭", "Stance"], ["invest", "💼", "Investment"]];
-  var h = '<div class="mapwrap"><div class="panel"><div class="maphead"><h2>🇨🇳 China</h2><span class="modes">' + modes.map(function (m) {
+  var tw = cnMapView === "tw" && window.twCnMapHTML;
+  var views = '<span class="modes">' + [["cn", "🇨🇳", "China"], ["tw", "🇹🇼", "Taiwan"]].map(function (v) {
+    return '<button data-cnview="' + v[0] + '" class="' + (cnMapView === v[0] ? "sel" : "") + '" title="' + v[2] + '" aria-label="' + v[2] + ' map">' + v[1] + '</button>'; }).join("") + '</span>';
+  var h = '<div class="mapwrap"><div class="panel"><div class="maphead">' + views + (tw ? '<h2>💭 Independence wish</h2>' : '<span class="modes">' + modes.map(function (m) {
     return '<button data-cnmode="' + m[0] + '" class="' + (cnMapMode === m[0] ? "sel" : "") + '" title="' + m[2] + '" aria-label="' + m[2] + '">' + m[1] + '</button>';
-  }).join("") + '</span></div>' +
+  }).join("") + '</span>') + '</div>' + (tw ? twCnMapHTML() :
     '<div class="tilegrid" style="grid-template-columns:repeat(10,1fr)" aria-label="China tile map">' + cnProv().map(cnTileHTML).join("") + '</div>' +
-    '<div class="sm mut" style="text-align:center;margin-top:6px">22 provinces · 5 autonomous regions · 4 municipalities · 2 SARs · tap = details</div></div></div>';
+    '<div class="sm mut" style="text-align:center;margin-top:6px">22 provinces · 5 autonomous regions · 4 municipalities · 2 SARs · tap = details</div>') + '</div></div>';
   var m = document.getElementById("main"), st = m.scrollTop; m.innerHTML = h; m.scrollTop = st;
+  wire("[data-cnview]", function (b) { b.onclick = function () { cnMapView = b.getAttribute("data-cnview"); selected = null; cnRenderMap(); }; });
+  if (tw) wireTwTiles();
   wire("[data-cnmode]", function (b) { b.onclick = function () { cnMapMode = b.getAttribute("data-cnmode"); cnRenderMap(); }; });
   wire("[data-cntile]", function (b) { b.onclick = function () { var s = cnFind(b.getAttribute("data-cntile")); selected = s; cnRenderMap(); openCnProvince(s); }; });
 }
@@ -107,6 +113,7 @@ function cnOpenScreen(k) {
   if (k === "budget") openCnBudget(); else if (k === "economy") openCnEconomy(); else if (k === "politics") openCnParty();
   else if (k === "invest") openCnProvinces(); else if (k === "diplo") openCnDiplo(); else if (k === "menu") openCnMenu();
   else if (k === "help") openCnHelp(); else if (k === "cnprov") { if (selected && selected.country === "CN") openCnProvince(selected); }
+  else if (k === "twregion") { if (selected && selected.twa && window.openCnTwRegion) openCnTwRegion(selected.twa); }
   else if (k === "end") { /* game-over card stays */ }
   else return false;
   return true;
@@ -178,6 +185,13 @@ function openCnParty() {
 
 // ---------- Provinces list ----------
 function openCnProvinces() {
+  var tabs = '<div class="tabs" role="tablist" aria-label="Country">' + [["cn", "🇨🇳 Provinces"], ["tw", "🇹🇼 Taiwan"]].map(function (t) {
+    return '<button role="tab" data-cnptab="' + t[0] + '" class="' + (cnProvTab === t[0] ? "sel" : "") + '" aria-selected="' + (cnProvTab === t[0]) + '">' + t[1] + '</button>'; }).join("") + '</div>';
+  if (cnProvTab === "tw" && window.twCnListHTML) {
+    openSheet("🏞️ Provinces · 🇹🇼", tabs + twCnListHTML(), "invest");
+    wire("[data-cnptab]", function (b) { b.onclick = function () { cnProvTab = b.getAttribute("data-cnptab"); openCnProvinces(); }; });
+    wireTwRows(); return;
+  }
   var sorts = [["happy", "😊"], ["unrest", "🔥"], ["dev", "🏭"], ["pop", "👥"]];
   var list = cnProv().slice().sort(function (a, b) { return cnProvSort === "happy" ? a.happy - b.happy : b[cnProvSort] - a[cnProvSort]; });
   var h = '<div class="tabs" role="tablist" aria-label="Sort provinces">' + sorts.map(function (s) {
@@ -188,7 +202,8 @@ function openCnProvinces() {
         '<span class="sm">' + cnFace(s.happy) + ' ' + Math.round(s.happy) + (s.unrest >= 1 ? ' · 🔥 ' + Math.round(s.unrest) : "") + ' · 🏭 ' + Math.round(s.dev) + ' · 👥 ' + s.pop + 'M' +
         ((s.inv + s.priv) >= 0.5 ? ' · 💼 ' + fmt(s.inv + s.priv) : "") + '</span></span><span>›</span></button>';
     }).join("");
-  openSheet("🏞️ Provinces", h, "invest");
+  openSheet("🏞️ Provinces", tabs + h, "invest");
+  wire("[data-cnptab]", function (b) { b.onclick = function () { cnProvTab = b.getAttribute("data-cnptab"); openCnProvinces(); }; });
   wire("[data-cnsort]", function (b) { b.onclick = function () { cnProvSort = b.getAttribute("data-cnsort"); openCnProvinces(); }; });
   wire("[data-cnp]", function (b) { b.onclick = function () { selected = cnFind(b.getAttribute("data-cnp")); openCnProvince(selected); }; });
 }
@@ -228,7 +243,9 @@ function openCnDiplo() {
       '<button data-cndip="' + p.id + ':deal" ' + (d.deal > 0 || r < Dp.deal.needRel || G.influence < Dp.deal.cost ? "disabled" : "") + '>📦 Trade deal ◆' + Dp.deal.cost + '</button>' +
       '<button data-cndip="' + p.id + ':tariff">' + (d.tariff > 0 ? '🧾 Lift tariffs' : '🧾 Tariffs ' + Dp.tariff.rel) + '</button></div></div>';
   }).join("") + '<p class="sm mut" style="line-height:1.6">📦 deal: 📈 +' + Dp.deal.growth + ' for ' + Dp.deal.days + 'd (needs 🤝 ≥ ' + Dp.deal.needRel + ') · 🧾 tariffs: 🤝 ' + Dp.tariff.rel + ', ⭐ +' + Dp.tariff.conf + ', 📈 ' + Dp.tariff.growth + ' · 🛡️ crackdowns and 📹/🔬 policies cool 🇺🇸🇩🇪</p>';
+  if (window.taiwanBarsHTML && G.rel.tw != null) h += '<p class="sm mut">🇹🇼 summit 💭 −1 · trade deal 💭 −2 · tariffs 💭 +2</p>' + taiwanBarsHTML();
   openSheet("🤝 Diplomacy", h, "diplo");
+  if (window.wireTaiwanCard) wireTaiwanCard(openCnDiplo);
   wire("[data-cndip]", function (b) { b.onclick = function () { var p = b.getAttribute("data-cndip").split(":"); if (cnDiplo(p[0], p[1])) { openCnDiplo(); cnRenderHUD(); } }; });
 }
 

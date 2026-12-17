@@ -145,6 +145,7 @@ function cnConfidenceTarget() {
   if (G.crash > 0) add("🏚️ property crash", -5);
   var pf = cnPolicyFx().conf; if (pf) add("📜 policies", pf);
   if (G.purge > 0) add("🧹 anti-corruption", 4);
+  var tw = window.taiwanConfPart && taiwanConfPart(); if (tw) add(tw[0], tw[1]);
   var tar = 0; CP().partners.forEach(function (p) { if (G.dip[p.id].tariff > 0) tar++; }); if (tar) add("🧾 tough on tariffs", 2);
   return { total: clamp(t, 0, 100), parts: parts };
 }
@@ -261,12 +262,23 @@ function cnDiplo(pid, act) {
     d.tariff = D.tariff.days; d.deal = 0; G.rel[pid] = clamp(G.rel[pid] + D.tariff.rel, -100, 100);
     news("🧾 Tariffs on " + p.flag + " " + p.name + " — 🤝▼ ⭐▲.");
   } else return false;
+  if (pid === "tw" && window.taiwanCnDiplo) taiwanCnDiplo(act, d); // 🇹🇼 moves the independence wish (src/systems/taiwan.js)
   return true;
+}
+
+// Partners added after a save was made (🇹🇼 Taiwan) start at their starting relation.
+function cnEnsurePartners() {
+  if (!G || G.mode !== "cn" || !G.rel) return;
+  CP().partners.forEach(function (p) {
+    if (G.rel[p.id] == null) G.rel[p.id] = p.start;
+    if (!G.dip[p.id]) G.dip[p.id] = { deal: 0, tariff: 0, their: 0, cd: 0 };
+  });
 }
 
 // ---------- the day ----------
 function chinaTickDay() {
   if (!G || G.over || pendingEvent) return;
+  cnEnsurePartners();
   G.day++; G.month = Math.floor(G.day / 30);
   var D = 1 / 30, P = CP(), H = P.happiness, e = G.econ, pf = cnPolicyFx(), line = cnLine();
   // economy
@@ -335,12 +347,14 @@ function chinaTickDay() {
     if (d.deal > 0) { drift += 0.3; d.deal--; }
     if (d.tariff > 0) { drift -= 0.6; d.tariff--; }
     if (p.id === "us") drift += pf.relUs; else if (p.id === "de") drift += pf.relDe; else drift += (pf.relUs + pf.relDe) / 4;
+    if (window.taiwanCnRelPush) drift += taiwanCnRelPush(p.id); // 🇹🇼 China's Taiwan policy (src/systems/taiwan.js)
     G.rel[p.id] = clamp(G.rel[p.id] + drift * D, -100, 100);
     d.their = G.rel[p.id] <= P.diplomacy.theirTariffAt ? 1 : 0;
     if (d.cd > 0) d.cd--;
   });
   if (G.day % 30 === 0) chinaMonthEnd();
   if (G.day % 30 === 0 && window.tickJournal) tickJournal(G); // 📔 Journal (src/systems/journal.js): month end, no random numbers
+  if (G.day % 30 === 0 && window.tickTaiwan) tickTaiwan(G); // 🇹🇼 Taiwan status (src/systems/taiwan.js): month end, no random numbers
   if (!G.over && !pendingEvent && G.day >= G.nextCongress) chinaCongress();
   if (G.day % 30 === 0 && !pendingEvent && !G.over) saveGame(true);
   renderAll();
@@ -432,7 +446,7 @@ function chinaGameOver(kind, detail) {
   if (window.openChinaEnd) window.openChinaEnd(titles[kind], detail);
 }
 
-Object.assign(window, { cnLine, cnGov, cnTotalDays, cnHas, cnProv, cnSector, cnEff, cnUnderfunded, cnMarket, chinaFreshGame, chinaSettle,
+Object.assign(window, { cnEnsurePartners, cnLine, cnGov, cnTotalDays, cnHas, cnProv, cnSector, cnEff, cnUnderfunded, cnMarket, chinaFreshGame, chinaSettle,
   cnPolicyFx, cnTogglePolicy, cnHappyTarget, cnNationalHappy, cnUnrestList, cnConfidenceTarget, cnInfluenceRate, cnRally, cnPurge,
   cnInvest, cnTour, cnConcede, cnCrackdown, cnBudgetShift, cnSetGreen, cnDiplo, chinaTickDay, chinaMonthEnd, chinaProtest,
   chinaRemovalVote, chinaCongress, chinaGameOver });
