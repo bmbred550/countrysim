@@ -13,14 +13,20 @@ function renderPartyPick(){
     b.onclick=function(){pendingParty=b.getAttribute("data-party");renderPartyPick();};});
 }
 
-// 🌍 Country picker: the United States (the classic game) or China (China mode, src/systems/china.js).
+// 🌍 Country picker: the United States (the classic game), China (China mode) or Taiwan (Taiwan mode).
+// Midnight Atlas (DESIGN.md): painted country cards (ART.countries) on the painted start poster
+// (ART.startPoster). Paintings load after the page is drawn; if one fails, the ink background stays.
+var COUNTRY_CARDS=[["us","🇺🇸 United States","Win five elections in ten years. Mexico is watching."],
+  ["cn","🇨🇳 China","Survive two Party Congresses. Keep 33 provinces content."],
+  ["tw","🇹🇼 Taiwan","Win two elections. Decide the independence question."]];
+function artUrl(path){return path?"url('"+path+"')":"none";}
 function renderCountryPick(){
-  var opts=[["us","🇺🇸 United States","🗳️ 5 elections · 🇲🇽 neighbour · Congress"],
-    ["cn","🇨🇳 China","🏟️ Party Congress Y5 · Y10 · 😊 33 provinces"],
-    ["tw","🇹🇼 Taiwan","🗳️ elections Y4 · Y8 · 💭 the independence question"]];
-  document.getElementById("countryPick").innerHTML=opts.map(function(o){
-    return '<button class="partybtn card'+(pendingCountry===o[0]?" sel":"")+'" data-country="'+o[0]+'" aria-pressed="'+(pendingCountry===o[0])+'"><h3>'+o[1]+
-      '</h3><div class="sm mut" style="line-height:1.6">'+o[2]+'</div></button>';}).join("");
+  var art=window.ART||{countries:{}};
+  document.getElementById("countryPick").innerHTML=COUNTRY_CARDS.map(function(o){
+    return '<button class="partybtn country-art'+(pendingCountry===o[0]?" sel":"")+'" data-country="'+o[0]+'" aria-pressed="'+(pendingCountry===o[0])+
+      '" style="background-image:'+artUrl(art.countries[o[0]])+'"><h3>'+o[1]+'</h3><p>'+o[2]+'</p></button>';}).join("");
+  var st=document.getElementById("start");
+  if(art.startPoster&&!st.style.backgroundImage)st.style.backgroundImage=artUrl(art.startPoster);
   Array.prototype.forEach.call(document.querySelectorAll("[data-country]"),function(b){
     b.onclick=function(){pendingCountry=b.getAttribute("data-country");renderStances();};});
   var cn=pendingCountry==="cn",tw=pendingCountry==="tw";
