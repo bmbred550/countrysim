@@ -4,7 +4,7 @@
 // The shared renderers in src/ui/hud.js and openScreen() in src/ui/sheet.js hand over to these when
 // G.mode === "cn".
 
-var cnMapMode = "happy", cnProvSort = "happy", cnMapView = "cn", cnProvTab = "cn"; // map / Provinces: 🇨🇳 China or 🇹🇼 Taiwan
+var cnMapMode = "happy", cnProvSort = "happy", cnMapView = "cn", cnProvTab = "cn", cnDiploCountry = "us"; // map / Provinces: 🇨🇳 China or 🇹🇼 Taiwan
 
 function cnIsOn() { return !!(window.G && G.mode === "cn"); }
 function cnFace(h) { return h >= 70 ? "😄" : h >= 55 ? "🙂" : h >= 40 ? "😐" : h >= 25 ? "😟" : "😠"; }
@@ -34,7 +34,6 @@ function cnRenderHUD() {
     '</span> <span class="sm ' + (G.lastNet >= 0 ? "up" : "down") + '">' + sgn(G.lastNet, 1) + '/mo</span></span>' +
     '<span class="stat" title="◆ political capital — grows faster with ⭐ confidence (cap ◆24)"><small>◆</small>' + Math.floor(G.influence) + ' <span class="sm mut">+' + cnInfluenceRate().toFixed(1) + '/mo</span></span>' +
     '<span class="stat" title="Economy: growth / inflation / jobless"><small>📈 ECON</small>' + e.growth.toFixed(1) + '% · 🔥' + e.infl.toFixed(1) + '% · 👷' + e.unemp.toFixed(1) + '%</span>' +
-    '<span class="stat" title="Relations with the US, Germany, Mexico and Taiwan"><small>🤝</small>' + CP_partners().map(function (p) { return p.flag + Math.round(G.rel[p.id]); }).join(" ") + '</span>' +
     '<span class="speed"><button id="btnDay" title="Advance one day">+Day ▸</button>' +
     '<button id="btnPause" aria-label="Pause" class="' + (speed === 0 ? "sel" : "") + '">⏸</button>' +
     '<button data-speed="1" class="' + (speed === 1 ? "sel" : "") + '" title="Play: days tick by">▶</button>' +
@@ -234,7 +233,10 @@ function openCnProvince(s) {
 // ---------- Diplo ----------
 function openCnDiplo() {
   var Dp = window.GameData.chinaPlay.diplomacy;
-  var h = CP_partners().map(function (p) {
+  var list = CP_partners();
+  if (!list.some(function (p) { return p.id === cnDiploCountry; })) cnDiploCountry = list[0].id;
+  var h = countryPickerHTML(list.map(function (p) { return [p.id, p.flag, p.name]; }), cnDiploCountry, "cn", "data-cndtab") +
+    list.filter(function (p) { return p.id === cnDiploCountry; }).map(function (p) {
     var d = G.dip[p.id], r = G.rel[p.id];
     return '<div class="card" style="margin-bottom:9px"><h3>' + p.flag + ' ' + p.name + ' <span class="sm mut">🤝 ' + Math.round(r) + ' (→ ' + p.base + ')</span></h3>' +
       '<div class="sm" style="line-height:1.6">' + (d.deal > 0 ? '📦 deal ' + d.deal + 'd · ' : "") + (d.tariff > 0 ? '🧾 our tariffs ' + d.tariff + 'd · ' : "") +
@@ -243,8 +245,9 @@ function openCnDiplo() {
       '<button data-cndip="' + p.id + ':deal" ' + (d.deal > 0 || r < Dp.deal.needRel || G.influence < Dp.deal.cost ? "disabled" : "") + '>📦 Trade deal ◆' + Dp.deal.cost + '</button>' +
       '<button data-cndip="' + p.id + ':tariff">' + (d.tariff > 0 ? '🧾 Lift tariffs' : '🧾 Tariffs ' + Dp.tariff.rel) + '</button></div></div>';
   }).join("") + '<p class="sm mut" style="line-height:1.6">📦 deal: 📈 +' + Dp.deal.growth + ' for ' + Dp.deal.days + 'd (needs 🤝 ≥ ' + Dp.deal.needRel + ') · 🧾 tariffs: 🤝 ' + Dp.tariff.rel + ', ⭐ +' + Dp.tariff.conf + ', 📈 ' + Dp.tariff.growth + ' · 🛡️ crackdowns and 📹/🔬 policies cool 🇺🇸🇩🇪</p>';
-  if (window.taiwanBarsHTML && G.rel.tw != null) h += '<p class="sm mut">🇹🇼 summit 💭 −1 · trade deal 💭 −2 · tariffs 💭 +2</p>' + taiwanBarsHTML();
+  if (window.taiwanBarsHTML && cnDiploCountry === "tw" && G.rel.tw != null) h += '<p class="sm mut">🇹🇼 summit 💭 −1 · trade deal 💭 −2 · tariffs 💭 +2</p>' + taiwanBarsHTML();
   openSheet("🤝 Diplomacy", h, "diplo");
+  wireCountryPicker("cn", "data-cndtab", function (id) { cnDiploCountry = id; openCnDiplo(); });
   if (window.wireTaiwanCard) wireTaiwanCard(openCnDiplo);
   wire("[data-cndip]", function (b) { b.onclick = function () { var p = b.getAttribute("data-cndip").split(":"); if (cnDiplo(p[0], p[1])) { openCnDiplo(); cnRenderHUD(); } }; });
 }
@@ -256,7 +259,7 @@ function openCnMenu() {
     ["economy", "📈", "Economy", "📈" + G.econ.growth.toFixed(1) + "% 🔥" + G.econ.infl.toFixed(1) + "%"],
     ["politics", "⭐", "Party", "⭐ " + Math.round(G.confidence) + " · 🏟️ " + (G.nextCongress - G.day) + "d"],
     ["invest", "🏞️", "Provinces", "😊 " + Math.round(G.happy) + " · 🔥 " + cnUnrestList(50).length],
-    ["diplo", "🤝", "Diplo", CP_partners().map(function (p) { return p.flag + Math.round(G.rel[p.id]); }).join(" ")],
+    ["diplo", "🤝", "Diplo", CP_partners().length + " countries"],
     ["journal", "📔", "Journal", journalCount() ? "❗ " + journalCount() + " · 🎯 goals" : "🎯 goals · ❗ events"]];
   var h = '<div class="menugrid">' + items.map(function (m) {
     return '<button class="menubtn" data-menu="' + m[0] + '" aria-label="' + m[2] + '"><span class="ic">' + m[1] + '</span><span class="lbl">' + m[2] + '</span><span class="sub">' + m[3] + '</span></button>'; }).join("") + '</div>';

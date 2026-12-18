@@ -31,7 +31,9 @@ function openScreen(k){
   else if(k==="news")openNews(); else if(k==="help")openHelp(); else if(k==="menu")openMenu();
 }
 
-function refreshSheet(){if(sheetKind&&sheetKind!=="state")openScreen(sheetKind);}
+function refreshSheet(){
+  var a=document.activeElement;if(a&&a.tagName==="INPUT"&&document.getElementById("sheetBody").contains(a))return; // typing in a search box: keep it
+  if(sheetKind&&sheetKind!=="state")openScreen(sheetKind);}
 
 function showEvent(){
   var ev=pendingEvent;

@@ -14,7 +14,7 @@ A small two-country strategy game. You lead the United States for ten years, and
 8. **Use intelligence and the military** — surveillance, a spy network, covert influence, shows of force, border militarisation, or outright invasion and occupation.
 9. **Win elections** — see below. There is no midterm and no lame-duck final term: the fifth election, at Year 10, must be won like the rest.
 
-Time controls: pause, the gold **+Day** button to advance one day at a time, or run at three speeds. Flows are prorated daily; demands and other big items settle monthly. The dock is Map · Budget · 📈 Economy · Politics · Invest · Diplo · ☰ Menu.
+Time controls: pause, the gold **+Day** button to advance one day at a time, or run at three speeds. Flows are prorated daily; demands and other big items settle monthly. The dock is Map · Budget · 📈 Economy · Politics · Invest · Diplo · ☰ Menu. In Diplo, the 🔍 search box at the top finds a country by name; with the box empty it shows the country you are on and the last few you opened.
 
 **Influence ◆** grows with time, scaled by approval — but not linearly. An unpopular president earns almost none (about +0.2/month at 25% approval, with impeachment looming), a middling one about +1.0/month at 50%, and even a very popular one is capped near +1.6/month: the law limits presidential power, so popularity cannot raise the ceiling much.
 
