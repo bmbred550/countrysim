@@ -992,7 +992,7 @@
         "US game: no US recognition without the US, no UN seat under China's veto");
       w.taiwanShift(-30, "KM"); assert(w.taiwanWish("KM") < w.taiwanWish("TN") - 30, "Region shift should move only that region");
       // screens
-      g.openScreen("journal"); d.querySelector('[data-jtab="tw"]').click(); assert(d.getElementById("twStatus"), "Journal Taiwan tab has no status card");
+      g.openScreen("journal"); d.querySelector('[data-jtab="tw"]').click(); assert(!d.getElementById("twStatus"), "Journal Taiwan tab should not repeat the status card");
       w.diploCountry = "tw"; g.openScreen("diplo"); assert(d.getElementById("twStatus"), "Taiwan Diplo panel has no status card");
       // China game: same drift at China's month end
       g = startChina(w, "prosperity"); t = w.ensureTaiwan(); w0 = w.taiwanWish(); play(w, 60);
@@ -1015,7 +1015,9 @@
       w.taiwanShift(80 - w.taiwanWish()); for (var i = 0; i < 8; i++) { t.last -= 360; w.tickTaiwan(g.G); }
       assert(t.steps.usrecog && !t.steps.unseat && t.stepPts === 32 && !t.full, "US game: US recognition should happen, UN seat never (steps " + t.stepPts + ")");
       g.openScreen("journal"); d.querySelector('[data-jtab="cn"]').click();
-      assert(d.querySelector('[data-twpol="ambiguity"]') && d.getElementById("twStatus"), "US Journal China tab should show the Taiwan policy");
+      assert(!d.getElementById("twStatus"), "US Journal China tab should not repeat the Taiwan card");
+      w.closeSheet(); w.diploCountry = "tw"; g.openScreen("diplo");
+      assert(d.querySelector('[data-twpol="ambiguity"]') && d.getElementById("twStatus"), "US Diplo Taiwan panel should show the Taiwan policy");
       // China game
       g = startChina(w, "prosperity"); t = w.ensureTaiwan(); g.G.influence = 20;
       assert(w.taiwanPolicyId() === "none" && !w.canTaiwanAction("drills").ok, "China starts on Do nothing, no actions");
@@ -1153,7 +1155,7 @@
     { name: "Taiwan game: your steps, China's answers, pacts, demilitarising, invasion, Journal", run: function (w) {
       var g = startTaiwan(w, "green"), d = w.document, G = g.G, t = w.ensureTaiwan();
       // steps: locked until the wish is high enough, then yours for ◆3, one a year
-      w.openScreen("politics"); assert(d.getElementById("tpSecurity") && d.querySelectorAll("[data-twtake]").length === 6 && !d.querySelector("[data-twpol]"), "Politics: security card and 6 step buttons, no policy");
+      w.tpPolTab = "indep"; w.openScreen("politics"); assert(d.getElementById("tpSecurity") && d.querySelectorAll("[data-twtake]").length === 6 && !d.querySelector("[data-twpol]"), "Politics: security card and 6 step buttons, no policy");
       assert(d.querySelector('[data-twtake="referendum"]').disabled, "Referendum locked at 💭 50");
       w.taiwanShift(15); G.influence = 20; w.openScreen("politics");
       var cn0 = G.rel.cn, a0 = t.actual; d.querySelector('[data-twtake="referendum"]').click();
@@ -1201,7 +1203,10 @@
         assert(w.tpShare(tn) > 50 && w.tpShare(km) < w.tpShare(tn), "Green should lead in Tainan, trail on Kinmen");
         ["economy", "politics", "invest", "menu", "help", "news"].forEach(function (k) {
           w.openScreen(k); assert(d.getElementById("overlay").classList.contains("open"), k + " did not open"); });
-        w.openScreen("politics"); assert(d.getElementById("twStatus") && !d.querySelector("[data-twpol]"), "Politics should show Taiwan's status without a policy");
+        w.tpPolTab = "election"; w.openScreen("politics"); assert(!d.getElementById("twStatus") && d.querySelector('[data-tpptab="indep"]'), "Election tab should not show Taiwan's status");
+        d.querySelector('[data-tpptab="indep"]').click(); assert(d.getElementById("twStatus") && !d.querySelector("[data-twpol]"), "Independence tab should show Taiwan's status without a policy");
+        assert(!/💭/.test(d.getElementById("hud").textContent), "Top bar should not show the independence wish");
+        w.closeSheet(); w.openScreen("diplo"); d.querySelector('[data-tpdtab="cn"]').click(); assert(!d.getElementById("twStatus"), "Diplo should not repeat Taiwan's status");
         // region actions
         w.closeSheet(); d.querySelector('[data-tptile="TC"]').click();
         var tc = w.tpFind("TC"), m0 = w.tpMargin(tc).total, i0 = g.G.influence, t0 = g.G.treasury;

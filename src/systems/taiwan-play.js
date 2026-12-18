@@ -115,7 +115,7 @@ function tpMargin(s) {
   add("🧭 local lean", s.ideo * party.sign * V.lean);
   add("👍 approval " + Math.round(G.approval) + "%", (G.approval - 50) * V.approval);
   add("📈 economy", (e.growth - 3) * V.growth);
-  add("💭 wish " + Math.round(taiwanWish(s.a)) + " vs your line " + Math.round(tpStance()), V.lineBonus - Math.abs(taiwanWish(s.a) - tpStance()) * V.lineGap);
+  add("🧭 " + Math.round(Math.abs(taiwanWish(s.a) - tpStance())) + " pts from your Taiwan line", V.lineBonus - Math.abs(taiwanWish(s.a) - tpStance()) * V.lineGap);
   if (s.visit > 0) add("🚶 visit", TP().region.visit.margin * s.visit / TP().region.visit.days);
   if (s.inv > 0) add("💼 investment", Math.min(TP().region.invest.marginMax, s.inv / 5 * TP().region.invest.marginPer5));
   var nSteps = tpStepCount();

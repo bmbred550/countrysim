@@ -4,6 +4,8 @@
 // over to these when G.mode === "tw".
 
 var tpMapMode = "vote", tpRegSort = "margin", tpDiploCountry = "us";
+// 🗳️ Politics tabs, in the same order as the US: election · legislature · the country question (independence).
+var tpPolTab = "election";
 function tpWire(sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); }
 function tpPartsHTML(parts) {
   return parts.map(function (p) {
@@ -23,7 +25,6 @@ function tpRenderHUD() {
     '<span class="stat" title="Presidential elections in Year 4 and Year 8; 50% of the vote wins"><small>🗳️ ' + Math.min(2, G.termsWon + 1) + '/2</small>' +
       (G.over || G.termsWon >= 2 ? "—" : left + "d") + ' · <span class="' + (share >= 50 ? "up" : "down") + '">' + share.toFixed(1) + '%</span></span>' +
     '<span class="stat" title="👍 Approval"><small>👍</small><span class="' + (G.approval < 45 ? "down" : "up") + '">' + Math.round(G.approval) + '%</span></span>' +
-    '<span class="stat" title="💭 independence wish · 🏛️ actual independence"><small>🇹🇼</small>💭' + Math.round(taiwanWish()) + ' 🏛️' + Math.round(taiwanActual()) + '</span>' +
     '<span class="stat goldstat" title="Treasury"><small>💰</small><span class="v">' + fmt(G.treasury) + '</span> <span class="sm ' + (G.lastNet >= 0 ? "up" : "down") + '">' + sgn(G.lastNet, 1) + '/mo</span></span>' +
     '<span class="stat" title="◆ political capital — grows faster with 👍 approval (cap ◆24)"><small>◆</small>' + Math.floor(G.influence) + ' <span class="sm mut">+' + tpInfluenceRate().toFixed(1) + '/mo</span></span>' +
     (G.invadeAt ? '<button class="stat chip down" id="tpThreat" title="Unprotected: invasion threat"><small>⚠️ UNPROTECTED</small>' + Math.max(0, G.invadeAt - G.day) + 'd</button>' : "") +
@@ -35,15 +36,13 @@ function tpRenderHUD() {
     '<button data-speed="3" class="' + (speed === 3 ? "sel" : "") + '" title="Fastest">⏩</button></span>';
   document.getElementById("btnDay").onclick = function () { setSpeed(0); if (reshowEvent()) return; tickDay(); };
   document.getElementById("btnPause").onclick = function () { setSpeed(0); };
-  if (document.getElementById("tpThreat")) document.getElementById("tpThreat").onclick = function () { openScreen("politics"); };
+  if (document.getElementById("tpThreat")) document.getElementById("tpThreat").onclick = function () { tpPolTab = "indep"; openScreen("politics"); };
   tpWire("[data-speed]", function (b) { b.onclick = function () { setSpeed(+b.getAttribute("data-speed")); reshowEvent(); }; });
 }
 
 // ---------- map ----------
 function tpTileStyle(s) {
   var v, hue, sat;
-  if (tpMapMode === "wish") { v = taiwanWish(s.a); hue = v < 50 ? 215 : 42; sat = clamp(12 + Math.abs(v - 50) * 3.2, 12, 90);
-    return "background:linear-gradient(180deg,hsl(" + hue + "," + sat + "%,52%),hsl(" + hue + "," + sat + "%,36%))"; }
   if (tpMapMode === "econ") return "background:linear-gradient(180deg,hsl(140,50%," + Math.round(58 - s.dev * 0.26) + "%),hsl(150,55%," + Math.round(42 - s.dev * 0.2) + "%))";
   if (tpMapMode === "invest") { v = Math.min(100, s.inv * 4);
     return "background:linear-gradient(180deg,hsl(45,85%," + Math.round(62 - v * 0.3) + "%),hsl(38,80%," + Math.round(46 - v * 0.24) + "%));color:" + (v > 55 ? "#2c1e04" : "#fff"); }
@@ -53,13 +52,13 @@ function tpTileStyle(s) {
   return "background:linear-gradient(180deg,hsl(0," + Math.round(10 + a * 45) + "%,48%),hsl(0," + Math.round(12 + a * 45) + "%,32%))";
 }
 function tpTileVal(s) {
-  if (tpMapMode === "wish") return Math.round(taiwanWish(s.a));
   if (tpMapMode === "econ") return Math.round(s.dev);
   if (tpMapMode === "invest") return s.inv >= 0.5 ? fmt(s.inv) : "";
   return Math.round(tpShare(s)) + "%";
 }
 function tpRenderMap() {
-  var modes = [["vote", "🗳️", "Vote"], ["wish", "💭", "Independence wish"], ["econ", "🏭", "Development"], ["invest", "💼", "Investment"]];
+  if (["vote", "econ", "invest"].indexOf(tpMapMode) < 0) tpMapMode = "vote";
+  var modes = [["vote", "🗳️", "Vote"], ["econ", "🏭", "Development"], ["invest", "💼", "Investment"]];
   var h = '<div class="mapwrap"><div class="panel"><div class="maphead"><h2>🇹🇼 Taiwan</h2><span class="modes">' + modes.map(function (m) {
     return '<button data-tpmode="' + m[0] + '" class="' + (tpMapMode === m[0] ? "sel" : "") + '" title="' + m[2] + '" aria-label="' + m[2] + '">' + m[1] + '</button>';
   }).join("") + '</span></div>' +
@@ -68,8 +67,7 @@ function tpRenderMap() {
       return '<button class="tile' + (s.a.length >= 3 ? " long" : "") + (sel ? " selected" : "") + '" data-tptile="' + s.a + '" style="grid-column:' + (s.x + 2) + ';grid-row:' + (s.y + 1) + ';' + tpTileStyle(s) +
         '" aria-label="' + s.n + '" title="' + s.n + '"><b>' + s.a + '</b><span>' + tpTileVal(s) + '</span></button>';
     }).join("") + '</div>' +
-    '<div class="sm mut" style="text-align:center;margin-top:6px">' + (tpMapMode === "vote" ? tpParty().icon + ' your vote share · colour = you lead / 🔴 trail' :
-      tpMapMode === "wish" ? '💭 🔵 below 50 · 🟡 above' : '22 counties & cities') + ' · tap = details</div></div></div>';
+    '<div class="sm mut" style="text-align:center;margin-top:6px">' + (tpMapMode === "vote" ? tpParty().icon + ' your vote share · colour = you lead / 🔴 trail' : '22 counties & cities') + ' · tap = details</div></div></div>';
   var m = document.getElementById("main"), st = m.scrollTop; m.innerHTML = h; m.scrollTop = st;
   tpWire("[data-tpmode]", function (b) { b.onclick = function () { tpMapMode = b.getAttribute("data-tpmode"); tpRenderMap(); }; });
   tpWire("[data-tptile]", function (b) { b.onclick = function () { var s = tpFind(b.getAttribute("data-tptile")); selected = s; tpRenderMap(); openTpRegion(s); }; });
@@ -169,7 +167,6 @@ function openTpDiplo() {
       '🤝 talks 💭 ' + Dp.cnWish.summit + ' · 📦 deal 💭 ' + Dp.cnWish.deal + ' (needs 🤝 ≥ ' + need + ', 💰 autonomy▼) · 🧾 tariffs 💭 +' + Dp.cnWish.tariff + ' (💰 autonomy▲)</p>';
   }
   h += '</div><p class="sm mut" style="line-height:1.6">📦 deal ' + Dp.deal.days + 'd (needs 🤝 ≥ ' + Dp.deal.needRel + ') · 🧾 tariffs 📈 ' + Dp.tariff.growth + ' · relations drift back toward base</p>';
-  if (cn && window.taiwanBarsHTML) h += taiwanBarsHTML({ noPolicy: true });
   openSheet("🤝 Diplomacy", h, "diplo");
   wireCountryPicker("tw", "data-tpdtab", function (id) { tpDiploCountry = id; openTpDiplo(); });
   tpWire("[data-tpdip]", function (b) { b.onclick = function () { var q = b.getAttribute("data-tpdip").split(":"); if (tpDiplo(q[0], q[1])) { openTpDiplo(); tpRenderHUD(); } }; });
@@ -178,23 +175,53 @@ function openTpDiplo() {
 }
 
 // ---------- Politics ----------
+// Tabs like the US Politics screen, with the ◆ pill on every tab. 💭 / 🏛️ independence lives only on the
+// Independence tab; other screens show at most a button's effect note.
+function tpPoliticsTabs() {
+  var t = [["election", "🗳️ Election"]];
+  if (window.tpLegTabHTML) t.push(["legis", "🏛️ Legislature" + (window.tpLegBill && tpLegBill() ? " •" : "")]);
+  t.push(["indep", "🇹🇼 Independence" + (G.invadeAt ? " !" : "")]);
+  return t;
+}
 function openTpPolitics() {
+  var tabs = tpPoliticsTabs();
+  if (!tabs.some(function (t) { return t[0] === tpPolTab; })) tpPolTab = "election";
+  var top = '<div class="tabs ptabs" role="tablist">' + tabs.map(function (t) {
+      return '<button role="tab" data-tpptab="' + t[0] + '" aria-selected="' + (tpPolTab === t[0]) + '" class="' + (tpPolTab === t[0] ? "sel" : "") + '">' + t[1] + '</button>'; }).join("") + '</div>' +
+    '<div class="infpill" title="Political capital: balance and monthly gain">◆ <b>' + Math.floor(G.influence) + '</b> <span class="sm mut">/ 24 · +' + tpInfluenceRate().toFixed(1) + '/mo</span></div>';
+  var body = tpPolTab === "indep" ? tpIndepHTML() : tpPolTab === "legis" ? tpLegTabHTML() : tpElectionHTML();
+  openSheet("🗳️ Politics", top + body, "politics");
+  tpWire("[data-tpptab]", function (b) { b.onclick = function () {
+    tpPolTab = b.getAttribute("data-tpptab"); document.getElementById("sheetBody").scrollTop = 0; openTpPolitics(); document.getElementById("sheetBody").scrollTop = 0; }; });
+  if (tpPolTab === "indep") {
+    tpWireSecurity(openTpPolitics);
+    if (window.wireTaiwanCard) wireTaiwanCard(openTpPolitics);
+  }
+  if (tpPolTab === "legis" && window.tpWireLeg) tpWireLeg(openTpPolitics);
+  tpWire("[data-tpr]", function (b) { b.onclick = function () { selected = tpFind(b.getAttribute("data-tpr")); openTpRegion(selected); }; });
+}
+function tpElectionHTML() {
   var party = tpParty(), share = tpNationalShare(), left = G.nextElection - G.day, at = tpApprovalTarget();
   var regs = tpReg().slice().sort(function (a, b) { return Math.abs(tpMargin(a).total) - Math.abs(tpMargin(b).total); });
-  var h = '<div class="card goldcard" style="margin-bottom:9px"><h3>🗳️ ' + (G.termsWon >= 2 ? "Both elections won — reach Year 10" : "Presidential election " + (G.termsWon + 1) + "/2 in " + durStr(left)) + '</h3>' +
+  return '<div class="card goldcard" style="margin-bottom:9px"><h3>🗳️ ' + (G.termsWon >= 2 ? "Both elections won — reach Year 10" : "Presidential election " + (G.termsWon + 1) + "/2 in " + durStr(left)) + '</h3>' +
     meterHTML(party.icon + " " + party.name, share, 30, 70, share >= 50 ? "#2dd4bf" : "#ff6f61", share.toFixed(1) + "% of the vote · need 50%", 50) +
-    '<p class="sm mut" style="line-height:1.6">Year 4 and Year 8, popular vote. Each region: 🧭 lean · 👍 approval · 📈 economy · 💭 wish vs your line · 🚶 visits · 💼 investment · ⏳ terms in office.</p></div>' +
+    '<p class="sm mut" style="line-height:1.6">Year 4 and Year 8, popular vote, the same day as the Legislative Yuan. Each region: 🧭 lean · 👍 approval · 📈 economy · 🧭 distance from your Taiwan line · 🚶 visits · 💼 investment · ⏳ terms in office.</p></div>' +
     '<div class="card" style="margin-bottom:9px"><h3>👍 Approval ' + Math.round(G.approval) + '% → ' + Math.round(at.total) + '%</h3>' + tpPartsHTML([["base", TP().approval.base]].concat(at.parts)) + '</div>' +
     '<div class="card" style="margin-bottom:9px"><h3>🎯 Closest regions</h3>' + regs.slice(0, 6).map(function (s) {
       var sh = tpShare(s);
       return '<button class="row" data-tpr="' + s.a + '" style="width:100%;margin-bottom:4px"><span class="grow"><b>' + s.n + '</b> <span class="sm mut">👥 ' + s.pop + 'M</span></span><b class="' + (sh >= 50 ? "up" : "down") + '">' + sh.toFixed(1) + '%</b></button>';
     }).join("") + '</div>';
+}
+// Independence tab: the status bars and steps, security, and the wish region by region (the only place it is listed).
+function tpIndepHTML() {
+  var h = window.taiwanBarsHTML ? taiwanBarsHTML({ noPolicy: true }) : "";
   h += tpSecurityHTML();
-  if (window.taiwanBarsHTML) h += taiwanBarsHTML({ noPolicy: true });
-  openSheet("🗳️ Politics", h, "politics");
-  tpWireSecurity(openTpPolitics);
-  if (window.wireTaiwanCard) wireTaiwanCard(openTpPolitics);
-  tpWire("[data-tpr]", function (b) { b.onclick = function () { selected = tpFind(b.getAttribute("data-tpr")); openTpRegion(selected); }; });
+  var regs = tpReg().slice().sort(function (a, b) { return taiwanWish(b.a) - taiwanWish(a.a); });
+  h += '<div class="card" style="margin-bottom:9px"><h3>💭 Wish by region <span class="sm mut">your line ' + Math.round(tpStance()) + '</span></h3>' + regs.map(function (s) {
+    var w = taiwanWish(s.a);
+    return '<button class="row" data-tpr="' + s.a + '" style="width:100%;margin-bottom:4px"><span class="grow"><b>' + s.n + '</b> <span class="sm mut">👥 ' + s.pop + 'M</span></span><b class="' + (w >= 50 ? "gold" : "") + '">' + Math.round(w) + '</b></button>';
+  }).join("") + '</div>';
+  return h;
 }
 
 // ---------- Security: pact, army, invasion threat ----------
@@ -217,8 +244,9 @@ function tpWireSecurity(reopen) {
 
 // ---------- Regions ----------
 function openTpRegions() {
-  var sorts = [["margin", "🗳️"], ["wish", "💭"], ["dev", "🏭"], ["pop", "👥"]];
-  var key = function (s) { return tpRegSort === "margin" ? tpShare(s) : tpRegSort === "wish" ? taiwanWish(s.a) : s[tpRegSort]; };
+  var sorts = [["margin", "🗳️"], ["dev", "🏭"], ["pop", "👥"]];
+  if (tpRegSort === "wish") tpRegSort = "margin";
+  var key = function (s) { return tpRegSort === "margin" ? tpShare(s) : s[tpRegSort]; };
   var list = tpReg().slice().sort(function (a, b) { return tpRegSort === "margin" ? key(a) - key(b) : key(b) - key(a); });
   var h = '<div class="tabs" role="tablist" aria-label="Sort regions">' + sorts.map(function (s) {
     return '<button role="tab" data-tpsort="' + s[0] + '" class="' + (tpRegSort === s[0] ? "sel" : "") + '" aria-selected="' + (tpRegSort === s[0]) + '">' + s[1] + '</button>'; }).join("") + '</div>' +
@@ -226,7 +254,7 @@ function openTpRegions() {
     list.map(function (s) {
       var sh = tpShare(s);
       return '<button class="row card" data-tpr="' + s.a + '" style="margin-bottom:6px"><span class="grow"><b>' + s.n + '</b> <span class="sm mut">' + s.kind + '</span><br>' +
-        '<span class="sm">🗳️ <b class="' + (sh >= 50 ? "up" : "down") + '">' + sh.toFixed(1) + '%</b> · 💭 ' + Math.round(taiwanWish(s.a)) + ' · 🏭 ' + Math.round(s.dev) + ' · 👥 ' + s.pop + 'M' +
+        '<span class="sm">🗳️ <b class="' + (sh >= 50 ? "up" : "down") + '">' + sh.toFixed(1) + '%</b> · 🏭 ' + Math.round(s.dev) + ' · 👥 ' + s.pop + 'M' +
         (s.inv >= 0.5 ? ' · 💼 ' + fmt(s.inv) : "") + '</span></span><span>›</span></button>';
     }).join("");
   openSheet("🏞️ Regions", h, "invest");
@@ -237,7 +265,6 @@ function openTpRegions() {
 function openTpRegion(s) {
   var m = tpMargin(s), R = TP().region, sh = tpShare(s);
   var h = '<div class="kv" style="margin-bottom:9px"><div><small>🗳️ YOUR VOTE</small><b class="' + (sh >= 50 ? "up" : "down") + '">' + sh.toFixed(1) + '%</b></div>' +
-    '<div><small>💭 WISH</small><b>' + Math.round(taiwanWish(s.a)) + '</b> · avg ' + Math.round(taiwanWish()) + '</div>' +
     '<div><small>🏭 DEVELOPMENT</small>' + Math.round(s.dev) + ' · 👷 ' + s.unemp.toFixed(1) + '%</div>' +
     '<div><small>🏛️</small>' + s.kind + ' · ' + s.cap + ' · 👥 ' + s.pop + 'M</div>' +
     '<div><small>💼 INVESTED</small>' + fmt(s.inv, 1) + '</div></div>' +
