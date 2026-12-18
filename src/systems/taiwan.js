@@ -84,6 +84,10 @@ function taiwanShift(d, abbr) {
 // Outside conditions a step can need.
 function taiwanNeed(key) {
   var cn = G.mode === "cn", t = ensureTaiwan();
+  if (G.mode === "tw") { var Q = GameData.taiwanPlay.question; // Taiwan game: by your relations
+    if (key === "usRecognises") return !!(G.rel && G.rel.us >= Q.usRecognisesAt);
+    if (key === "noVeto") return !!(G.rel && G.rel.cn >= Q.cnAbstainsAt);
+  }
   if (key === "usRecognises") return cn ? !!(G.rel && G.rel.us <= -40) : !!t.usRecognised;
   if (key === "noVeto") return cn ? taiwanPolicyId() === "support" : false; // in a US game Beijing always vetoes
   return false;
@@ -96,10 +100,16 @@ function taiwanStepCheck(s) {
   var missing = (s.after || []).filter(function (id) { return !t.steps[id]; });
   if (missing.length) return { ok: false, why: "after " + (missing.length > 1 ? missing.length + " steps" : twStep(missing[0]).name) };
   if (w < s.wish) return { ok: false, why: "💭 " + s.wish + "+" };
-  if (s.need && !taiwanNeed(s.need)) return { ok: false, why: TAIWAN_NEED_TEXT[s.need] || s.need };
+  if (s.need && !taiwanNeed(s.need)) return { ok: false, why: taiwanNeedText(s.need) };
   return { ok: true };
 }
 var TAIWAN_NEED_TEXT = { usRecognises: "needs the US to recognise it", noVeto: "needs no 🇨🇳 veto at the UN" };
+function taiwanNeedText(key) {
+  if (G.mode === "tw") { var Q = GameData.taiwanPlay.question;
+    if (key === "usRecognises") return "needs 🇺🇸🤝 ≥ " + Q.usRecognisesAt;
+    if (key === "noVeto") return "needs 🇨🇳🤝 ≥ " + Q.cnAbstainsAt + " (no veto)"; }
+  return TAIWAN_NEED_TEXT[key] || key;
+}
 function twStep(id) { return TWD().steps.filter(function (s) { return s.id === id; })[0]; }
 
 function taiwanTakeStep(s) {
@@ -107,6 +117,7 @@ function taiwanTakeStep(s) {
   t.steps[s.id] = (t.steps[s.id] || 0) + 1; t.last = G.day;
   t.stepPts += s.add; t.actual = twActualNow(t);
   if (cn) { if (!support) journalApply(D.stepFx.cn); }
+  else if (G.mode === "tw") journalApply(GameData.taiwanPlay.question.stepFx);
   else journalApply(D.stepFx.us);
   news("🇹🇼 " + s.icon + " " + s.name + " — 🏛️ independence " + Math.round(t.actual) + "/100.");
   toast("🇹🇼 " + s.icon + " " + s.name);
@@ -295,7 +306,7 @@ function tickTaiwan(g) {
 function registerTaiwan(clock) { clock.onMonth("taiwan", tickTaiwan); }
 
 Object.assign(window, {
-  ensureTaiwan, taiwanWish, taiwanActual, taiwanShift, taiwanNeed, taiwanStepCheck, tickTaiwan, registerTaiwan, taiwanReunify,
+  ensureTaiwan, taiwanWish, taiwanActual, taiwanShift, taiwanNeed, taiwanStepCheck, taiwanTakeStep, twStep, taiwanNeedText, tickTaiwan, registerTaiwan, taiwanReunify,
   taiwanSide, taiwanPolicyData, taiwanPolicyId, taiwanPolicy, canSetTaiwanPolicy, setTaiwanPolicy, taiwanUsDriftParts,
   taiwanCnRelPush, taiwanConfPart, canTaiwanAction, doTaiwanAction, canUsRecognise, usRecogniseTaiwan,
   taiwanCnDiplo, canCnInvestTaiwan, cnInvestTaiwanNext, cnInvestTaiwan, taiwanAutonomy, twActualNow, twValueGap, canTaiwanNet, taiwanNet,

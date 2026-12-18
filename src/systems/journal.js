@@ -23,7 +23,7 @@ function ensureJournal() {
 }
 
 function journalHasPartner(pid) {
-  if (journalMode() === "cn") return !!(GameData.countries && GameData.countries[pid]);
+  if (journalMode() !== "us") return !!(GameData.countries && GameData.countries[pid]);
   return typeof partnerIds === "function" && partnerIds().indexOf(pid) >= 0;
 }
 
@@ -36,7 +36,7 @@ function journalMetric(m) {
   var e = G.econ || {};
   if (m.indexOf("rel_") === 0) {
     var pid = m.slice(4);
-    if (journalMode() === "cn") return G.rel && G.rel[pid] != null ? G.rel[pid] : 0;
+    if (journalMode() !== "us") return G.rel && G.rel[pid] != null ? G.rel[pid] : 0;
     return G.partners && G.partners[pid] ? G.partners[pid].rel : 0;
   }
   if (m.indexOf("deal_") === 0) {
@@ -64,6 +64,7 @@ function journalMetric(m) {
     case "infra": return G.budget ? G.budget.infra : 0;
     case "confidence": return G.confidence || 0;
     case "happy": return G.happy || 0;
+    case "chips": return G.chips || 0;
     case "south": {
       var t = 0, n = 0; (window.MX || []).forEach(function (s) { if (["CHIS", "OAX", "GRO"].indexOf(s.a) >= 0) { t += s.share; n++; } });
       return n ? t / n : 0;
@@ -101,7 +102,7 @@ function journalApply(fx) {
   if (fx.confidence && G.confidence != null) G.confidence = clamp(G.confidence + fx.confidence, 0, 100);
   if (fx.happy && G.happy != null) G.happy = clamp(G.happy + fx.happy, 0, 100);
   if (fx.rel) for (var pid in fx.rel) {
-    if (journalMode() === "cn") { if (G.rel && G.rel[pid] != null) G.rel[pid] = clamp(G.rel[pid] + fx.rel[pid], -100, 100); }
+    if (journalMode() !== "us") { if (G.rel && G.rel[pid] != null) G.rel[pid] = clamp(G.rel[pid] + fx.rel[pid], -100, 100); }
     else if (G.partners && G.partners[pid]) G.partners[pid].rel = clamp(G.partners[pid].rel + fx.rel[pid], -100, 100);
   }
   if (fx.goodwill && G.partners) for (var gid in fx.goodwill)

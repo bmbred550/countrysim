@@ -1150,6 +1150,47 @@
       w.closeSheet(); start(w, "D", "balanced"); assert(!g.G.mode, "US game after Taiwan");
       return "7-button dock · budget +/− · underfunded 👍 · 💾 " + Math.round(ch0) + " · 🇨🇳 $" + bn + "bn · deal/screen · arms/plant · DE/MX summits";
     } },
+    { name: "Taiwan game: your steps, China's answers, pacts, demilitarising, invasion, Journal", run: function (w) {
+      var g = startTaiwan(w, "green"), d = w.document, G = g.G, t = w.ensureTaiwan();
+      // steps: locked until the wish is high enough, then yours for ◆3, one a year
+      w.openScreen("politics"); assert(d.getElementById("tpSecurity") && d.querySelectorAll("[data-twtake]").length === 6 && !d.querySelector("[data-twpol]"), "Politics: security card and 6 step buttons, no policy");
+      assert(d.querySelector('[data-twtake="referendum"]').disabled, "Referendum locked at 💭 50");
+      w.taiwanShift(15); G.influence = 20; w.openScreen("politics");
+      var cn0 = G.rel.cn, a0 = t.actual; d.querySelector('[data-twtake="referendum"]').click();
+      assert(t.steps.referendum === 1 && G.influence === 17 && G.rel.cn === cn0 - 10 && t.actual > a0 + 4.9 && G.press.drills > 0, "Referendum: ◆3, 🇨🇳 −10, +5, drills");
+      assert(w.tpGrowthTarget().parts.some(function (p) { return /drills/.test(p[0]); }), "Drills hit growth");
+      var tn = w.tpMargin(w.tpFind("TN")).parts.filter(function (p) { return /step/.test(p[0]); })[0], km = w.tpMargin(w.tpFind("KM")).parts.filter(function (p) { return /step/.test(p[0]); })[0];
+      assert(tn && tn[1] > 0 && km && km[1] < 0, "A step helps in the south, hurts on Kinmen");
+      assert(!w.tpCanStep("recognition").ok && /⏳/.test(w.tpCanStep("recognition").why), "One step a year");
+      assert(!w.taiwanNeed("usRecognises") && /🇺🇸🤝/.test(w.taiwanNeedText("usRecognises")), "US recognition needs US relations in a Taiwan game");
+      // China's answers: sanctions and the blockade threat (a decision card)
+      G.rel.cn = -70; t.stepPts = 30; t.actual = w.twActualNow(t); assert(w.taiwanActual() >= 70, "actual ≥ 70 for the test");
+      G.rel.us = 60; w.tpQuestionMonth(); assert(G.press.sanc > 0 && g.pending && /Blockade/.test(g.pending.title), "Sanctions and blockade threat");
+      var ap0 = G.approval; g.chooseEvent(0); assert(G.approval > ap0 + 3 && !g.pending, "Standing firm with US backing works");
+      // pacts
+      G.rel.us = 65; G.influence = 20; w.openScreen("diplo"); d.querySelector('[data-tpdtab="us"]').click();
+      assert(!d.querySelector('[data-tppact="us"]').disabled, "US pact available at 🇺🇸🤝 65");
+      // demilitarise without a pact → countdown → invasion
+      G.pact = null; G.rel.us = 35; var def = G.budget.defence, res = G.budget.reserve;
+      w.openScreen("politics"); d.querySelector('[data-tpsec="demil"]').click();
+      assert(t.demil && w.taiwanAutonomy(t).mil === 0 && G.budget.defence === 2 && G.budget.reserve === res + def - 2 && G.invadeAt === G.day + 360, "Demilitarise: defence 2%, autonomy 0, countdown 360d");
+      assert(!w.tpUnderfunded().some(function (c) { return c.id === "defence"; }) && d.getElementById("tpThreat"), "No underfunded defence; HUD warning");
+      // a pact clears the threat, a lapse brings it back sooner
+      G.rel.us = 65; G.influence = 20; assert(w.tpPact("us") && !G.invadeAt, "US pact clears the threat");
+      G.rel.us = 30; w.tpQuestionMonth(); assert(!G.pact && G.invadeAt === G.day + 180, "Pact lapses → 180d");
+      play(w, G.day + 181);
+      assert(G.over && G.endKind === "twinvaded", "No protection → invaded: " + G.endKind);
+      // Journal in a Taiwan game
+      g = startTaiwan(w, "blue"); G = g.G; w.openScreen("journal");
+      assert(d.querySelectorAll("[data-jgoal]").length >= 3 && /Taiwan/.test(d.getElementById("sheetTitle") ? d.getElementById("sheetTitle").textContent : "Taiwan"), "Journal shows Taiwan goals");
+      // rearm
+      w.tpDemilitarise(); G.treasury = 100; G.influence = 20; assert(w.tpRearm() && G.rearmAt > G.day, "Rearm starts");
+      w.tpPact; G.rel.cn = 40; G.influence = 20; assert(w.tpPact("cn") && G.pact === "cn" && !G.invadeAt, "Peace agreement protects");
+      play(w, G.rearmAt + 1); assert(!w.ensureTaiwan().demil, "Army rebuilt after 720d");
+      assert(!/NaN|undefined/.test(d.getElementById("hud").textContent), "No NaN");
+      w.closeSheet(); start(w, "D", "balanced"); assert(!g.G.mode, "US game after Taiwan");
+      return "steps ◆3 · drills · south+/Kinmen− · sanctions + blockade card · demil → 360d · pact lapse → 180d → invaded · Journal · rearm · peace";
+    } },
     { name: "Taiwan game: start, screens, region actions, elections, save and load", run: function (w) {
       var ls = w.localStorage, key = "countrysim.save", backup = ls.getItem(key);
       try {

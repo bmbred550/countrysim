@@ -21,12 +21,24 @@ function taiwanBarsHTML(opt) {
     part("🗳️", "Political", au.pol, E, "⚖️ values " + Math.round(au.gap * 100) + "% apart · 🕵️ network lv" + au.net) +
     part("🛡️", "Military", au.mil, E, t.demil ? "no own army" : "own army") +
     part("📜", "Formal steps", t.stepPts, stepMax, "below") + '</div>';
+  var tw = G.mode === "tw";
   h += '<div class="why" style="margin-top:6px">' + D.steps.map(function (s) {
-    var chk = taiwanStepCheck(s), n = t.steps[s.id] || 0, times = s.times || 1;
+    var chk = tw ? tpCanStep(s.id) : taiwanStepCheck(s), n = t.steps[s.id] || 0, times = s.times || 1;
+    if (tw && !chk.done) { // Taiwan game: you take the step
+      return '<button class="jchoice" data-twtake="' + s.id + '" ' + (chk.ok ? "" : "disabled") + '>' + (n ? '<b class="up">' + n + '/' + times + '</b> ' : "") + s.icon + ' ' + s.name +
+        ' <span class="gold">◆' + GameData.taiwanPlay.question.stepCost + '</span><br><span class="sm mut">+' + s.add + (times > 1 ? " each" : "") + ' · ' + (chk.ok ? "ready" : chk.why) + '</span></button>';
+    }
     var mark = chk.done ? '<b class="up">✓</b>' : n ? '<b class="up">' + n + '/' + times + '</b>' : '<span class="mut">○</span>';
     return mark + ' ' + s.icon + ' ' + s.name + ' <span class="mut">+' + s.add + (times > 1 ? " each" : "") +
       (chk.done ? "" : " · " + (chk.ok ? "ready" : chk.why)) + '</span>';
-  }).join("<br>") + '</div>';
+  }).join(tw ? "" : "<br>") + '</div>';
+  if (tw) {
+    var Q = GameData.taiwanPlay.question;
+    h += '<p class="sm mut" style="margin:6px 0 0;line-height:1.6">You decide: at most one step a year. Each step: 🇨🇳🤝 ' + Q.stepFx.rel.cn + ', 🚢 drills (📈 ' + Q.drills.growth + '), 💭 +' + Q.stepWish +
+      ', and votes rise where the wish is above ' + Q.stepMid + ' and fall where it is below. Game approximations.</p>';
+    if (t.full) h += '<p class="sm gold" style="margin:6px 0 0">🎉 Taiwan is fully independent, with a UN seat.</p>';
+    return h + '</div>';
+  }
   var gap = (G.mode === "cn" && taiwanPolicy("cn").stepGap) || D.stepGap, wait = gap - (G.day - t.last);
   h += '<p class="sm mut" style="margin:6px 0 0">Taiwan takes at most one step ' + (gap < 360 ? "every " + durStr(gap) : "a year") +
     (wait > 0 && t.last > 0 ? ' (next in ' + durStr(wait) + ')' : '') + '. Game approximations.</p>';
@@ -75,6 +87,9 @@ function wireTaiwanCard(reopen) {
   });
   Array.prototype.forEach.call(document.querySelectorAll("[data-twact]"), function (b) {
     b.onclick = function () { if (doTaiwanAction(b.getAttribute("data-twact"))) { renderAll(); reopen(); } };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-twtake]"), function (b) {
+    b.onclick = function () { if (window.tpTakeStep && tpTakeStep(b.getAttribute("data-twtake"))) { renderAll(); reopen(); } };
   });
   Array.prototype.forEach.call(document.querySelectorAll("[data-twnet]"), function (b) {
     b.onclick = function () { if (taiwanNet(+b.getAttribute("data-twnet"))) { renderAll(); reopen(); } };

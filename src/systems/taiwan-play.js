@@ -50,12 +50,19 @@ function tpEnsure(g) {
   if (g.screen == null) g.screen = false;
   if (g.arms == null) g.arms = 0;
   if (g.mainlandN == null) g.mainlandN = 0;
+  if (!g.press) g.press = { drills: 0, sanc: 0, firm: 0, sancDay: -9999, blockDay: -9999 };
+  if (g.pact === undefined) g.pact = null;
+  if (g.invadeAt == null) g.invadeAt = 0;
+  if (g.rearmAt == null) g.rearmAt = 0;
+  if (g.cnBaseAdj == null) g.cnBaseAdj = 0;
+  if (g.stepDay == null) g.stepDay = -9999;
   return g;
 }
 
 // ---------- budget ----------
 function tpSector(id) { return TP().budget.sectors.filter(function (c) { return c.id === id; })[0]; }
-function tpUnderfunded() { return TP().budget.sectors.filter(function (c) { return G.budget[c.id] < c.min; }); }
+function tpUnderfunded() { return TP().budget.sectors.filter(function (c) { return G.budget[c.id] < c.min && !(c.id === "defence" && tpDemil()); }); }
+function tpDemil() { return !!(G.taiwan && G.taiwan.demil); }
 function tpSpend() { var B = TP().budget; return B.total * (100 - G.budget.reserve) / 100; }
 function tpBudgetShift(id, d) {
   var b = G.budget;
@@ -91,6 +98,12 @@ function tpGrowthTarget() {
     if (d.tariff > 0) add("🧾 tariffs on " + p.flag, Dp.tariff.growth);
   });
   add("🇨🇳 mainland investment", Math.min(Dp.mainland.growthMax, tpMainlandBn() * Dp.mainland.growthPerBn));
+  var Q = P.question;
+  if (G.dip.cn.deal > 0 && tpDemil()) add("🕊️ demilitarised trade package", P.demil.dealBonus);
+  if (G.pact === "cn") add("🕊️ peace across the strait", P.pact.cn.growth);
+  if (G.press.drills > 0) add("🚢 China's drills", Q.drills.growth);
+  if (G.press.sanc > 0) add("🚫 China's sanctions", Q.sanctions.growth);
+  if (G.press.firm > 0) add("⚓ blockade standoff", Q.blockade.firmFail.growth);
   return { total: t, parts: parts };
 }
 
@@ -105,6 +118,8 @@ function tpMargin(s) {
   add("💭 wish " + Math.round(taiwanWish(s.a)) + " vs your line " + Math.round(tpStance()), V.lineBonus - Math.abs(taiwanWish(s.a) - tpStance()) * V.lineGap);
   if (s.visit > 0) add("🚶 visit", TP().region.visit.margin * s.visit / TP().region.visit.days);
   if (s.inv > 0) add("💼 investment", Math.min(TP().region.invest.marginMax, s.inv / 5 * TP().region.invest.marginPer5));
+  var nSteps = tpStepCount();
+  if (nSteps) add("📜 " + nSteps + " step" + (nSteps > 1 ? "s" : "") + " taken", nSteps * (taiwanWish(s.a) - TP().question.stepMid) * TP().question.stepRegion);
   if (G.termsWon > 0) add("⏳ " + G.termsWon + " term" + (G.termsWon > 1 ? "s" : "") + " in office", -V.fatigue * G.termsWon);
   return { total: t, parts: parts };
 }
@@ -175,6 +190,9 @@ function taiwanTickDay() {
   G.influence = clamp(G.influence + tpInfluenceRate() * D, 0, 24);
   P.partners.forEach(function (p) { var d = G.dip[p.id]; if (d.deal > 0) d.deal--; if (d.tariff > 0) d.tariff--; if (d.cd > 0) d.cd--; });
   if (G.usCd.arms > 0) G.usCd.arms--; if (G.usCd.plant > 0) G.usCd.plant--;
+  ["drills", "sanc", "firm"].forEach(function (k) { if (G.press[k] > 0) G.press[k]--; });
+  if (G.rearmAt && G.day >= G.rearmAt) { G.rearmAt = 0; G.taiwan.demil = false; G.taiwan.actual = twActualNow(G.taiwan); news("🛡️ Taiwan's armed forces are rebuilt — 🛡️ military autonomy back."); }
+  if (G.invadeAt && G.day >= G.invadeAt && tpDemil() && !G.pact) { taiwanGameOver("twinvaded", "With no army and no protector, the People's Liberation Army landed. Taiwan's government has fallen."); renderAll(); return; }
   if (G.day % 30 === 0) taiwanMonthEnd();
   if (G.day % 30 === 0 && window.tickJournal) tickJournal(G);
   if (G.day % 30 === 0 && window.tickTaiwan) tickTaiwan(G); // 💭 wish drift (Taiwan's steps are your choice in a Taiwan game)
@@ -191,7 +209,8 @@ function tpMonthlyStrait() {
   var chipsT = clamp(C.start + tpOff("industry") * B.chipsPer, 0, 100);
   G.chips = clamp(G.chips + (chipsT - G.chips) * B.chipsSpeed, 0, 100);
   var push = { us: tpOff("defence") * B.defUs + (G.chips - C.start) * C.us, cn: tpOff("defence") * B.defCn + (G.screen ? Dp.mainland.screenRel : 0) };
-  P.partners.forEach(function (p) { G.rel[p.id] = clamp(G.rel[p.id] + (p.base - G.rel[p.id]) * Dp.drift + (push[p.id] || 0), -100, 100); });
+  P.partners.forEach(function (p) { var base = p.base + (p.id === "cn" ? G.cnBaseAdj : 0); G.rel[p.id] = clamp(G.rel[p.id] + (base - G.rel[p.id]) * Dp.drift + (push[p.id] || 0), -100, 100); });
+  tpQuestionMonth();
   var M = Dp.mainland;
   if (G.month % M.every === 0 && !G.screen && G.rel.cn > M.needRel) {
     var regs = tpReg().slice().sort(function (a, b) { return b.out - a.out; }), s = regs[G.mainlandN % regs.length], t = ensureTaiwan();
@@ -221,6 +240,107 @@ function taiwanMonthEnd() {
     ];
     evs[Math.floor(rnd() * evs.length)]();
   }
+}
+
+// ---------- the Taiwan question (your steps, China's answers, protection, demilitarising) ----------
+function tpStepCount() { var t = G.taiwan, n = 0; if (t && t.steps) for (var k in t.steps) n += t.steps[k]; return n; }
+function tpCanStep(id) {
+  var Q = TP().question, s = twStep(id); if (!s) return { ok: false, why: "?" };
+  var chk = taiwanStepCheck(s); if (!chk.ok) return chk;
+  var wait = Q.stepGap - (G.day - G.stepDay); if (wait > 0) return { ok: false, why: "⏳ " + durStr(wait) };
+  if (G.influence < Q.stepCost) return { ok: false, why: "need ◆" + Q.stepCost };
+  return { ok: true };
+}
+function tpTakeStep(id) {
+  var chk = tpCanStep(id); if (!chk.ok) { toast("🇹🇼 " + chk.why); return false; }
+  var Q = TP().question, s = twStep(id);
+  G.influence -= Q.stepCost; G.stepDay = G.day;
+  taiwanTakeStep(s); taiwanShift(Q.stepWish);
+  G.press.drills = Q.drills.days;
+  news("🚢 China answers with drills around the island — 📈 " + Q.drills.growth + " for " + durStr(Q.drills.days) + ".");
+  if (G.pact === "cn") { G.pact = null; news("🕊️❌ Beijing tears up the peace agreement."); }
+  ensureTaiwan().actual = twActualNow(G.taiwan);
+  return true;
+}
+function tpCanPact(side) {
+  var Pa = TP().pact[side]; if (!Pa) return { ok: false, why: "?" };
+  if (G.pact === side) return { ok: false, why: "in force" };
+  if (G.rel[side] < Pa.needRel) return { ok: false, why: (side === "us" ? "🇺🇸" : "🇨🇳") + "🤝 ≥ " + Pa.needRel };
+  if (side === "cn" && G.day - G.stepDay < Pa.quietDays) return { ok: false, why: "no step for " + durStr(Pa.quietDays) };
+  if (G.influence < Pa.cost) return { ok: false, why: "need ◆" + Pa.cost };
+  return { ok: true };
+}
+function tpPact(side) {
+  var chk = tpCanPact(side); if (!chk.ok) { toast(chk.why); return false; }
+  var Pa = TP().pact[side];
+  G.influence -= Pa.cost; G.pact = side; G.invadeAt = 0;
+  if (side === "cn") { taiwanShift(Pa.wish); news("🕊️ Peace agreement with Beijing — 💭 " + Pa.wish + ", 📈 calm while it holds; a step ends it."); }
+  else news("🛡️ US protection pact signed — the US will defend Taiwan while 🇺🇸🤝 stays ≥ " + Pa.lapseAt + ".");
+  return true;
+}
+function tpDemilitarise() {
+  if (tpDemil()) return false;
+  var Dm = TP().demil, b = G.budget;
+  if (b.defence > Dm.defence) { b.reserve += b.defence - Dm.defence; b.defence = Dm.defence; }
+  var t = ensureTaiwan(); t.demil = true; t.actual = twActualNow(t); G.rearmAt = 0;
+  G.rel.cn = clamp(G.rel.cn + Dm.cnRel, -100, 100); G.cnBaseAdj += Dm.cnBase; G.rel.us = clamp(G.rel.us + Dm.usRel, -100, 100);
+  news("🕊️ Taiwan demilitarises — 🛡️ Defence " + Dm.defence + "%, 🇨🇳🤝 +" + Dm.cnRel + ", 🇺🇸🤝 " + Dm.usRel + ", 🛡️ military autonomy 0.");
+  tpCheckInvasion();
+  return true;
+}
+function tpCanRearm() {
+  var R = TP().rearm;
+  if (!tpDemil() || G.rearmAt) return { ok: false, why: G.rearmAt ? "⏳ " + durStr(G.rearmAt - G.day) : "army intact" };
+  if (G.treasury < R.cost) return { ok: false, why: "need " + fmt(R.cost) };
+  if (G.influence < R.inf) return { ok: false, why: "need ◆" + R.inf };
+  return { ok: true };
+}
+function tpRearm() {
+  var chk = tpCanRearm(); if (!chk.ok) { toast("🛡️ " + chk.why); return false; }
+  var R = TP().rearm;
+  G.treasury -= R.cost; G.influence -= R.inf; G.rearmAt = G.day + R.days;
+  news("🛡️ Taiwan starts rebuilding its army — ready in " + durStr(R.days) + ". Raise 🛡️ Defence in the Budget.");
+  return true;
+}
+// Starts (or clears) the countdown to an invasion: demilitarised and no protector.
+function tpCheckInvasion(lapsed) {
+  var Dm = TP().demil;
+  if (!tpDemil() || G.pact) { if (G.invadeAt) news("🛡️ Taiwan is protected again — the invasion threat recedes."); G.invadeAt = 0; return; }
+  if (!G.invadeAt) {
+    G.invadeAt = G.day + (lapsed ? Dm.warnLapse : Dm.warn);
+    news("⚠️ No army and no protector: Beijing could move in within " + durStr(G.invadeAt - G.day) + ". Sign a 🇺🇸 pact or a 🇨🇳 peace agreement.");
+    toast("⚠️ Taiwan is unprotected");
+  }
+}
+function tpQuestionMonth() {
+  var Q = TP().question, Pa = TP().pact, act = taiwanActual(), lapsed = false;
+  if (G.pact === "us" && G.rel.us < Pa.us.lapseAt) { G.pact = null; lapsed = true; news("🛡️❌ The US protection pact lapses (🇺🇸🤝 below " + Pa.us.lapseAt + ")."); }
+  if (G.pact === "cn" && G.rel.cn < Pa.cn.lapseAt) { G.pact = null; lapsed = true; news("🕊️❌ The peace agreement collapses (🇨🇳🤝 below " + Pa.cn.lapseAt + ")."); }
+  tpCheckInvasion(lapsed);
+  if (G.invadeAt) news("⚠️ Unprotected: invasion threat in " + durStr(Math.max(0, G.invadeAt - G.day)) + ".");
+  var S = Q.sanctions;
+  if (G.rel.cn <= S.at && act >= S.actual && G.day - G.press.sancDay >= S.gap) {
+    G.press.sancDay = G.day; G.press.sanc = S.days;
+    news("🚫 China sanctions Taiwanese goods — 📈 " + S.growth + " for " + durStr(S.days) + ".");
+  }
+  var B = Q.blockade;
+  if (!pendingEvent && G.rel.cn <= B.at && act >= B.actual && G.day - G.press.blockDay >= B.gap) {
+    G.press.blockDay = G.day; tpBlockadeEvent();
+  }
+}
+function tpBlockadeEvent() {
+  var B = TP().question.blockade, backed = G.pact === "us" || G.rel.us >= B.firmUs;
+  pendingEvent = { title: "⚓ Blockade threat",
+    body: "China's navy gathers around Taiwan and warns that ships may be stopped. 🏛️ independence " + Math.round(taiwanActual()) + " · 🇺🇸🤝 " + Math.round(G.rel.us) + (G.pact === "us" ? " · 🛡️ US pact" : "") + ".",
+    choices: [
+      { label: "🛡️ Stand firm" + (backed ? " (the US backs you)" : " (the US is lukewarm)"), fn: function () {
+        if (backed) { taiwanShift(3); G.approval = clamp(G.approval + 4, 5, 95); G.rel.cn = clamp(G.rel.cn - 5, -100, 100); news("🛡️ Taiwan stands firm with US backing — the ships turn back. 👍 +4, 💭 +3."); }
+        else { G.press.firm = B.firmFail.days; G.approval = clamp(G.approval - 4, 5, 95); news("⚓ A tense standoff without US backing — shipping slows, 📈 " + B.firmFail.growth + ", 👍 −4."); } } },
+      { label: "🤝 Open talks (◆" + Math.min(3, Math.floor(G.influence)) + ")", fn: function () {
+        G.influence = Math.max(0, G.influence - 3); G.rel.cn = clamp(G.rel.cn + 15, -100, 100); taiwanShift(-2); news("🤝 Emergency talks with Beijing — 🇨🇳🤝 +15, 💭 −2."); } },
+      { label: "↩️ Step back", fn: function () {
+        G.rel.cn = clamp(G.rel.cn + 20, -100, 100); taiwanShift(-4); G.approval = clamp(G.approval - 6, 5, 95); news("↩️ Taipei steps back — 🇨🇳🤝 +20, 💭 −4, 👍 −6."); } }] };
+  setSpeed(0); showEvent();
 }
 
 // ---------- diplomacy ----------
@@ -285,11 +405,12 @@ function taiwanElection() {
 
 function taiwanGameOver(kind, detail) {
   G.over = true; G.endKind = kind; clearSave(); setSpeed(0); pendingEvent = null;
-  var titles = { twwin: "🏆 Victory — 10 years, 2/2 elections", twelection: "🗳️ Election lost" };
+  var titles = { twwin: "🏆 Victory — 10 years, 2/2 elections", twelection: "🗳️ Election lost", twinvaded: "⚔️ Invaded — Taiwan has fallen" };
   news(titles[kind] + ".");
   if (window.openTaiwanEnd) window.openTaiwanEnd(titles[kind], detail);
 }
 
 Object.assign(window, { TP, tpParty, tpReg, tpFind, tpStance, taiwanFreshGame, tpMargin, tpShare, tpNationalShare, tpApprovalTarget,
   tpInfluenceRate, tpVisit, tpInvest, tpEnsure, tpSector, tpUnderfunded, tpSpend, tpBudgetShift, tpGrowthTarget, tpMainlandBn,
-  tpMonthlyStrait, tpPartner, tpDiploNeed, tpDiplo, tpSetScreen, taiwanTickDay, taiwanMonthEnd, taiwanElection, taiwanGameOver });
+  tpMonthlyStrait, tpDemil, tpStepCount, tpCanStep, tpTakeStep, tpCanPact, tpPact, tpDemilitarise, tpCanRearm, tpRearm, tpCheckInvasion,
+  tpQuestionMonth, tpBlockadeEvent, tpPartner, tpDiploNeed, tpDiplo, tpSetScreen, taiwanTickDay, taiwanMonthEnd, taiwanElection, taiwanGameOver });

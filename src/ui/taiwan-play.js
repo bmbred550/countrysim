@@ -26,6 +26,7 @@ function tpRenderHUD() {
     '<span class="stat" title="💭 independence wish · 🏛️ actual independence"><small>🇹🇼</small>💭' + Math.round(taiwanWish()) + ' 🏛️' + Math.round(taiwanActual()) + '</span>' +
     '<span class="stat goldstat" title="Treasury"><small>💰</small><span class="v">' + fmt(G.treasury) + '</span> <span class="sm ' + (G.lastNet >= 0 ? "up" : "down") + '">' + sgn(G.lastNet, 1) + '/mo</span></span>' +
     '<span class="stat" title="◆ political capital — grows faster with 👍 approval (cap ◆24)"><small>◆</small>' + Math.floor(G.influence) + ' <span class="sm mut">+' + tpInfluenceRate().toFixed(1) + '/mo</span></span>' +
+    (G.invadeAt ? '<button class="stat chip down" id="tpThreat" title="Unprotected: invasion threat"><small>⚠️ UNPROTECTED</small>' + Math.max(0, G.invadeAt - G.day) + 'd</button>' : "") +
     '<span class="stat" title="Economy: growth / inflation / jobless"><small>📈 ECON</small>' + e.growth.toFixed(1) + '% · 🔥' + e.infl.toFixed(1) + '% · 👷' + e.unemp.toFixed(1) + '%</span>' +
     '<span class="speed"><button id="btnDay" title="Advance one day">+Day ▸</button>' +
     '<button id="btnPause" aria-label="Pause" class="' + (speed === 0 ? "sel" : "") + '">⏸</button>' +
@@ -34,6 +35,7 @@ function tpRenderHUD() {
     '<button data-speed="3" class="' + (speed === 3 ? "sel" : "") + '" title="Fastest">⏩</button></span>';
   document.getElementById("btnDay").onclick = function () { setSpeed(0); if (reshowEvent()) return; tickDay(); };
   document.getElementById("btnPause").onclick = function () { setSpeed(0); };
+  if (document.getElementById("tpThreat")) document.getElementById("tpThreat").onclick = function () { openScreen("politics"); };
   tpWire("[data-speed]", function (b) { b.onclick = function () { setSpeed(+b.getAttribute("data-speed")); reshowEvent(); }; });
 }
 
@@ -151,6 +153,10 @@ function openTpDiplo() {
     '<div class="btnrow"><button data-tpdip="' + p.id + ':summit" ' + (d.cd > 0 || G.influence < Dp.summit.cost ? "disabled" : "") + '>🤝 ' + (cn ? "Talks" : "Summit") + ' ◆' + Dp.summit.cost + (d.cd > 0 ? ' ⏳' + d.cd + 'd' : ' +' + Dp.summit.rel) + '</button>' +
     '<button data-tpdip="' + p.id + ':deal" ' + (d.deal > 0 || r < need || G.influence < Dp.deal.cost ? "disabled" : "") + '>📦 ' + (cn ? "Cross-strait deal" : "Trade deal") + ' ◆' + Dp.deal.cost + '</button>' +
     '<button data-tpdip="' + p.id + ':tariff">' + (d.tariff > 0 ? '🧾 Lift tariffs' : '🧾 Tariffs ' + Dp.tariff.rel) + '</button></div>';
+  if (p.id === "us" || cn) {
+    var pc = tpCanPact(p.id), Pa = TP().pact[p.id];
+    h += '<div class="btnrow"><button data-tppact="' + p.id + '" ' + (pc.ok ? "" : "disabled") + '>' + (cn ? "🕊️ Peace agreement" : "🛡️ Protection pact") + ' ◆' + Pa.cost + (G.pact === p.id ? " ✅" : pc.ok ? "" : " · " + pc.why) + '</button></div>';
+  }
   if (p.id === "us") {
     var A = Dp.arms, Pl = Dp.plant;
     h += '<div class="btnrow"><button data-tpdip="us:arms" ' + (G.usCd.arms > 0 || G.influence < A.cost || G.treasury < A.money ? "disabled" : "") + '>🛡️ Arms ◆' + A.cost + ' + ' + fmt(A.money) + (G.usCd.arms > 0 ? ' ⏳' + G.usCd.arms + 'd' : '') + '</button>' +
@@ -167,6 +173,7 @@ function openTpDiplo() {
   openSheet("🤝 Diplomacy", h, "diplo");
   wireCountryPicker("tw", "data-tpdtab", function (id) { tpDiploCountry = id; openTpDiplo(); });
   tpWire("[data-tpdip]", function (b) { b.onclick = function () { var q = b.getAttribute("data-tpdip").split(":"); if (tpDiplo(q[0], q[1])) { openTpDiplo(); tpRenderHUD(); } }; });
+  tpWire("[data-tppact]", function (b) { b.onclick = function () { if (tpPact(b.getAttribute("data-tppact"))) { renderAll(); openTpDiplo(); } }; });
   tpWire("[data-tpscreen]", function (b) { b.onclick = function () { tpSetScreen(b.getAttribute("data-tpscreen") === "1"); openTpDiplo(); }; });
 }
 
@@ -182,9 +189,30 @@ function openTpPolitics() {
       var sh = tpShare(s);
       return '<button class="row" data-tpr="' + s.a + '" style="width:100%;margin-bottom:4px"><span class="grow"><b>' + s.n + '</b> <span class="sm mut">👥 ' + s.pop + 'M</span></span><b class="' + (sh >= 50 ? "up" : "down") + '">' + sh.toFixed(1) + '%</b></button>';
     }).join("") + '</div>';
+  h += tpSecurityHTML();
   if (window.taiwanBarsHTML) h += taiwanBarsHTML({ noPolicy: true });
   openSheet("🗳️ Politics", h, "politics");
+  tpWireSecurity(openTpPolitics);
+  if (window.wireTaiwanCard) wireTaiwanCard(openTpPolitics);
   tpWire("[data-tpr]", function (b) { b.onclick = function () { selected = tpFind(b.getAttribute("data-tpr")); openTpRegion(selected); }; });
+}
+
+// ---------- Security: pact, army, invasion threat ----------
+function tpSecurityHTML() {
+  var Pa = TP().pact, Dm = TP().demil, R = TP().rearm, demil = tpDemil(), rc = tpCanRearm();
+  var pact = G.pact === "us" ? "🛡️ US protection pact (lapses if 🇺🇸🤝 < " + Pa.us.lapseAt + ")" : G.pact === "cn" ? "🕊️ Peace agreement with Beijing (ends if you take a step or 🇨🇳🤝 < " + Pa.cn.lapseAt + ")" : "none";
+  var h = '<div class="card' + (G.invadeAt ? " goldcard" : "") + '" style="margin-bottom:9px" id="tpSecurity"><h3>🛡️ Security</h3>' +
+    '<div class="sm" style="line-height:1.7">🪖 Army: <b>' + (demil ? (G.rearmAt ? "rebuilding, ready in " + durStr(G.rearmAt - G.day) : "demilitarised") : "own armed forces") + '</b><br>' +
+    '🤝 Protection: <b>' + pact + '</b><br>' + (G.invadeAt ? '<span class="down">⚠️ Unprotected: China could invade in ' + durStr(Math.max(0, G.invadeAt - G.day)) + '. Sign a pact in 🤝 Diplo.</span>' : "") + '</div>';
+  if (!demil) h += '<button class="jchoice" data-tpsec="demil">🕊️ Demilitarise<br><span class="sm mut">🛡️ Defence → ' + Dm.defence + '% (the rest saved) · 🇨🇳🤝 +' + Dm.cnRel + ' · 🇺🇸🤝 ' + Dm.usRel +
+    ' · 🛡️ military autonomy 0 · 🇨🇳 deal 📈 +' + Dm.dealBonus + '. Without a 🇺🇸 pact or 🇨🇳 peace agreement, China invades after ' + durStr(Dm.warn) + '.</span></button>';
+  else if (!G.rearmAt) h += '<button class="jchoice" data-tpsec="rearm" ' + (rc.ok ? "" : "disabled") + '>🛡️ Rebuild the army ' + fmt(R.cost) + ' + ◆' + R.inf + '<br><span class="sm mut">ready in ' + durStr(R.days) + (rc.ok ? "" : " · " + rc.why) + '</span></button>';
+  return h + '</div>';
+}
+function tpWireSecurity(reopen) {
+  tpWire("[data-tpsec]", function (b) { b.onclick = function () {
+    var ok = b.getAttribute("data-tpsec") === "demil" ? tpDemilitarise() : tpRearm();
+    if (ok) { renderAll(); reopen(); } }; });
 }
 
 // ---------- Regions ----------
@@ -232,7 +260,8 @@ function openTpMenu() {
     ["politics", "🗳️", "Politics", "🗳️ " + tpNationalShare().toFixed(1) + "% · 👍 " + Math.round(G.approval) + "%"],
     ["invest", "🏞️", "Regions", "22 · 💰 " + fmt(G.treasury)],
     ["budget", "🏛️", "Budget", "💰 " + fmt(G.treasury) + " · " + sgn(G.lastNet, 1) + "/mo"],
-    ["diplo", "🤝", "Diplo", TP().partners.length + " countries"]];
+    ["diplo", "🤝", "Diplo", TP().partners.length + " countries"],
+    ["journal", "📔", "Journal", "goals · events" + (window.journalCount && journalCount() ? " · ❗" + journalCount() : "")]];
   var h = '<div class="menugrid">' + items.map(function (m) {
     return '<button class="menubtn" data-menu="' + m[0] + '" aria-label="' + m[2] + '"><span class="ic">' + m[1] + '</span><span class="lbl">' + m[2] + '</span><span class="sub">' + m[3] + '</span></button>'; }).join("") + '</div>';
   h += '<button id="saveBtn" style="width:100%;margin-bottom:8px">💾 Save now</button><button id="restartBtn" style="width:100%">🔄 Restart</button>';
@@ -248,7 +277,8 @@ function openTpHelp() {
     '<div class="diagram"><b>🏞️ Regions</b> 🚶 visit ◆' + R.visit.cost + ' (⏳' + R.visit.cooldown + 'd) · 💼 invest ' + fmt(R.invest.amount) + '.</div>' +
     '<div class="diagram"><b>🏛️ Budget</b> 🛡️ Defence (🇺🇸🤝▲ 🇨🇳🤝▼) · 💾 Industry (chip stock → 📈 and 🇺🇸🤝) · 🧑‍🤝‍🧑 Social (👍) · 🎓 Education (📈) · ⚡ Energy (🔥▼, shortages below the minimum). Below a minimum: 👍 −' + TP().budget.underfunded + '.</div>' +
     '<div class="diagram"><b>🤝 Diplo</b> 🇺🇸 🇨🇳 🇩🇪 🇲🇽: summits, trade deals (📈) and tariffs. 🇺🇸 arms and chip plants. 🇨🇳 cross-strait deal (📈 but 💰 autonomy▼, 💭▼) and 🔍 screening of mainland investment.</div>' +
-    '<div class="diagram"><b>🇹🇼 Status</b> 💭 independence wish drifts up over time · 🏛️ actual independence = 💰 economic + 🗳️ political + 🛡️ military autonomy + 📜 formal steps (Politics tab). Taking steps comes in the next update.</div>' +
+    '<div class="diagram"><b>🇹🇼 The Taiwan question</b> 💭 independence wish drifts up over time · 🏛️ actual independence = 💰 economic + 🗳️ political + 🛡️ military autonomy + 📜 formal steps. In Politics you take the steps yourself (◆' + TP().question.stepCost + ', at most one a year): China answers with drills, then sanctions and a ⚓ blockade threat as independence grows.</div>' +
+    '<div class="diagram"><b>🛡️ Security</b> 🕊️ Demilitarising frees the defence budget and warms China, but without a 🇺🇸 protection pact or a 🇨🇳 peace agreement China invades after ' + durStr(TP().demil.warn) + ' — game over.</div>' +
     '<div class="diagram"><b>🔣 Legend</b><br>👍 approval · 🗳️ vote share · 💭 independence wish · 🏛️ actual independence · ◆ political capital · 💰 treasury · 💳 debt · ⏳ cooldown</div>' +
     '<div class="diagram"><b>💾 Save</b> autosave each month (this browser only) · one slot</div>' +
     '<button id="saveBtn" style="width:100%;margin-bottom:8px">💾 Save now</button><button id="restartBtn" style="width:100%">🔄 Restart</button>';
@@ -271,5 +301,5 @@ function openTaiwanEnd(title, detail) {
   window.showEndCard(); renderAll();
 }
 
-Object.assign(window, { tpRenderHUD, tpRenderMap, tpRenderDock, tpOpenScreen, openTpBudget, openTpDiplo, openTpEconomy, openTpPolitics, openTpRegions, openTpRegion,
+Object.assign(window, { tpSecurityHTML, tpWireSecurity, tpRenderHUD, tpRenderMap, tpRenderDock, tpOpenScreen, openTpBudget, openTpDiplo, openTpEconomy, openTpPolitics, openTpRegions, openTpRegion,
   openTpMenu, openTpHelp, openTaiwanEnd });

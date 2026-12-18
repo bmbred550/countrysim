@@ -3,7 +3,7 @@
 //
 // Every entry: id · c = journal tab ("us", "mx", "cn", "de", "tw") · icon · name · text.
 //   req: partner id the entry needs (hidden while that country is not in the game).
-//   mode: "cn" for entries shown only in a China game (G.mode === "cn"); default = US games.
+//   mode: "cn" for entries shown only in a China game (G.mode === "cn"), "tw" only in a Taiwan game; default = US games.
 //
 // kind "goal": the player chooses to pursue it (costs ◆ cost). From then on, at each month end, every line
 //   of `need` must hold for `months` month ends in a row before `days` run out → `reward`, else `fail`.
@@ -339,4 +339,40 @@ export default [
     choices: [
       { label: "✅ Welcome them", fx: { rel: { de: 6 } } },
       { label: "🔒 Ask for tech sharing", fx: { rel: { de: -4 }, confidence: 2 } }] },
+
+  // ================================================================ Taiwan game (G.mode === "tw"), seen from Taipei
+  { id: "twm_chips", c: "tw", mode: "tw", kind: "goal", icon: "💾", name: "Silicon shield",
+    text: "Build the chip industry to 75 or more for six months in a row.",
+    need: [{ m: "chips", min: 75 }], months: 6, days: 1440, cost: 1,
+    reward: { approval: 4, rel: { us: 10 } }, fail: { approval: -3 } },
+  { id: "twm_calm", c: "tw", mode: "tw", kind: "goal", icon: "🌊", name: "Calm across the strait",
+    text: "Keep the relation with China at 0 or more for six months in a row.",
+    need: [{ m: "rel_cn", min: 0 }], months: 6, days: 1080, cost: 1,
+    reward: { approval: 3, cash: 5 }, fail: { approval: -2 } },
+  { id: "twm_tiger", c: "tw", mode: "tw", kind: "goal", icon: "🐯", name: "Tiger economy",
+    text: "Keep growth at 3.5% or more for six months in a row.",
+    need: [{ m: "growth", min: 3.5 }], months: 6, days: 1080, cost: 1,
+    reward: { approval: 4, inf: 2 }, fail: { approval: -3 } },
+  { id: "twm_typhoon", c: "tw", mode: "tw", kind: "event", icon: "🌀", name: "Super typhoon", from: 14,
+    text: "A super typhoon floods the east coast and cuts power to a million homes.",
+    choices: [
+      { label: "🚁 National relief fund", fx: { cash: -4, approval: 3 } },
+      { label: "🏘️ Leave it to local budgets", fx: { approval: -2 } }] },
+  { id: "twm_arms", c: "tw", mode: "tw", kind: "event", icon: "🛡️", name: "US arms package", from: 20,
+    need: [{ m: "rel_us", min: 40 }],
+    text: "Washington offers a package of air-defence missiles and drones.",
+    choices: [
+      { label: "✅ Buy it", fx: { cash: -6, rel: { us: 8, cn: -6 } } },
+      { label: "🙅 Decline politely", fx: { rel: { us: -5, cn: 3 } } }] },
+  { id: "twm_shortage", c: "tw", mode: "tw", kind: "event", icon: "💾", name: "World chip shortage", from: 30,
+    text: "Carmakers everywhere run short of chips. Everyone asks Taiwan's foundries for more.",
+    choices: [
+      { label: "🤝 Allies first", fx: { rel: { us: 6, de: 4, cn: -3 } } },
+      { label: "💰 Sell to the highest bidder", fx: { cash: 5, rel: { us: -5 } } }] },
+  { id: "twm_drills", c: "tw", mode: "tw", kind: "event", icon: "🚢", name: "Drills encircle the island", from: 12,
+    need: [{ m: "tw_actual", min: 60 }],
+    text: "China's navy and air force rehearse an encirclement of Taiwan.",
+    choices: [
+      { label: "😌 Stay calm", fx: { approval: -1 } },
+      { label: "📞 Call Washington", fx: { rel: { us: 3, cn: -5 }, wish: 1 } }] },
 ];

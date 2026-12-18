@@ -130,7 +130,9 @@ Pick 🇹🇼 **Taiwan** at the top of the start screen, then a party: 🟢 Gree
 - 💾 **Chips**, the silicon shield: the chip stock follows Industry spending and adds growth and US goodwill.
 - 🤝 **Diplo** with the US, China, Germany and Mexico (search box): summits, trade deals for growth, tariffs. From the US you can buy arms or open a chip plant there (goodwill, but fewer chips at home). With China: talks, a cross-strait trade deal (more growth, but less economic autonomy and a lower wish) and 🔍 screening of mainland investment, which otherwise arrives every six months.
 - Doing nothing loses the Year 8 election. Campaigning and investing is enough for Green; Blue also needs cross-strait diplomacy.
-- Coming next: the Taiwan question as your own choice, and demilitarising.
+- 🇹🇼 **The Taiwan question is yours.** In Politics you take the steps yourself (◆3, at most one a year) once the wish is high enough: a referendum, a new constitution, recognitions, US recognition (needs 🇺🇸🤝 70), UN observer status and a UN seat (only if China abstains, 🇨🇳🤝 30). Each step brings China's drills and costs you votes where the wish is low but wins them where it is high. As independence grows and relations sour, China adds sanctions and a ⚓ blockade threat, which you face with or without US backing.
+- 🛡️ **Security.** You can 🕊️ demilitarise at any time: the defence budget is freed and China warms, but Taiwan loses its military autonomy. Without a 🇺🇸 protection pact or a 🇨🇳 peace agreement (both in Diplo), China invades within a year and the game is lost. Rebuilding the army takes two years.
+- 📔 The Journal has Taiwan's own goals (silicon shield, calm across the strait, tiger economy) and events.
 
 ## Notes
 

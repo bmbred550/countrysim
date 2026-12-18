@@ -24,6 +24,7 @@ var JOURNAL_METRIC = {
   infra: ["🛣️", "Infrastructure budget", function (v) { return v + "%"; }],
   confidence: ["⭐", "Party confidence", function (v) { return Math.round(v); }],
   happy: ["😊", "happiness", function (v) { return Math.round(v); }],
+  chips: ["💾", "chip industry", function (v) { return Math.round(v); }],
   tw_wish: ["🇹🇼💭", "Taiwan's independence wish", function (v) { return Math.round(v); }],
   tw_actual: ["🇹🇼🏛️", "Taiwan's actual independence", function (v) { return Math.round(v); }],
   tw_claim: ["🇨🇳", "policy: Claim it", function (v) { return v ? "yes" : "no"; }],

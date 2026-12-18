@@ -69,4 +69,31 @@ export default {
     // 💭 −0.75 there, 📈 +0.005 per $bn (up to +0.25), economic autonomy▼. Screening: 🇨🇳🤝 −0.4/mo.
     mainland: { every: 6, amount: 2, needRel: -50, wish: -0.75, growthPerBn: 0.005, growthMax: 0.25, screenRel: -0.4 },
   },
+  // The Taiwan question is yours: take a step (data/taiwan.js steps) when its needs hold, for ◆stepCost, at most
+  // one per stepGap days. Each step: stepFx, 💭 +stepWish, China's drills (growth hit for `drills.days`), and in every
+  // region a vote margin of stepRegion × (region wish − stepMid) per step taken (the south likes them, the north and
+  // the islands do not). In a Taiwan game the US recognises Taiwan once 🇺🇸🤝 ≥ usRecognisesAt, and China lets a UN
+  // seat through only if 🇨🇳🤝 ≥ cnAbstainsAt.
+  question: {
+    stepCost: 3, stepGap: 360, stepWish: 1, stepRegion: 0.05, stepMid: 55,
+    stepFx: { rel: { cn: -10, us: 2 } },
+    usRecognisesAt: 70, cnAbstainsAt: 30,
+    drills: { growth: -0.3, days: 180 },
+    // China's answers (no dice): sanctions when 🇨🇳🤝 ≤ at and 🏛️ ≥ actual (once per gap days); a blockade threat
+    // (a decision card) when 🇨🇳🤝 ≤ at and 🏛️ ≥ actual. Standing firm works with 🇺🇸🤝 ≥ firmUs or a US pact.
+    sanctions: { at: -50, actual: 60, growth: -0.5, days: 360, gap: 720 },
+    blockade: { at: -60, actual: 70, gap: 1080, firmUs: 50, firmFail: { growth: -1, days: 180 } },
+  },
+  // Protection. 🇺🇸 pact: needs 🇺🇸🤝 ≥ needRel, lapses below lapseAt. 🇨🇳 peace agreement: needs 🇨🇳🤝 ≥ needRel and no
+  // step for quietDays; lapses below lapseAt or when you take a step; 💭 wish once, 📈 calm while it holds.
+  pact: {
+    us: { needRel: 60, cost: 4, lapseAt: 40 },
+    cn: { needRel: 0, cost: 4, lapseAt: -10, quietDays: 720, wish: -3, growth: 0.3 },
+  },
+  // Demilitarising: your choice, any time. Defence falls to `defence`% (the rest kept as unspent), military
+  // autonomy goes to 0, 🇨🇳🤝 +cnRel and its base +cnBase, 🇺🇸🤝 usRel, and a cross-strait deal adds dealBonus growth.
+  // Without a pact China moves in after `warn` days (warnLapse if a pact later lapses): game over.
+  // Rebuilding the army costs $cost bn + ◆inf and takes `days`.
+  demil: { defence: 2, cnRel: 25, cnBase: 25, usRel: -15, dealBonus: 0.5, warn: 360, warnLapse: 180 },
+  rearm: { cost: 30, inf: 4, days: 720 },
 };
