@@ -143,7 +143,7 @@ function openCnTwRegion(abbr) {
     '<div class="card"><h3>🏭 Mainland investment</h3><div class="btnrow"><button data-twinv="' + abbr + '" ' + (chk.ok ? "" : "disabled") + '>🏭 Invest ' + fmt(I.amount) +
     '<br><span class="sm mut">💭 ' + sgn(nx[0], 1) + ' here · 🇹🇼🤝 +' + I.rel + (chk.ok ? "" : " · " + chk.why) + '</span></button></div>' +
     '<p class="sm mut" style="line-height:1.6">Jobs from mainland firms soften the wish for independence here; each further ' + fmt(I.amount) + ' does a little less. Game approximations.</p></div>';
-  openSheet("🇹🇼 " + r.n, h, "twregion");
+  openSheet("🇹🇼 " + r.n, artheadHTML(r) + h, "twregion");
   Array.prototype.forEach.call(document.querySelectorAll("[data-twinv]"), function (b) {
     b.onclick = function () { if (cnInvestTaiwan(abbr)) { renderAll(); openCnTwRegion(abbr); } };
   });

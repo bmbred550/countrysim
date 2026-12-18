@@ -130,7 +130,7 @@ function openTpBudget() {
     '<div><small>💳 DEBT</small><b>' + fmt(G.debt) + '</b></div><div><small>🏛️ SPENDING</small>' + fmt(tpSpend(), 1) + '/mo of ' + fmt(B.total) + '</div></div>';
   h += B.sectors.map(function (c) {
     var low = G.budget[c.id] < c.min;
-    return '<div class="sector' + (low ? " warn" : "") + '"><div class="shead"><b>' + c.icon + ' ' + c.name + '</b><span class="sm mut">min ' + c.min + '%' + (low ? ' · <span class="down">⚠️ underfunded 👍 −' + B.underfunded + '</span>' : "") + '</span></div>' +
+    return '<div class="sector' + (low ? " warn" : "") + '"><div class="shead">' + medalHTML(c.id, c.icon) + '<b>' + c.name + '</b><span class="sm mut">min ' + c.min + '%' + (low ? ' · <span class="down">⚠️ underfunded 👍 −' + B.underfunded + '</span>' : "") + '</span></div>' +
       '<div class="whyline">' + c.fx + '</div>' +
       '<div class="stepper"><span class="grow"><b>' + G.budget[c.id] + '%</b> <span class="sm mut">= ' + fmt(B.total * G.budget[c.id] / 100, 1) + '/mo</span></span>' +
       '<button data-tpbud="' + c.id + ':-1" aria-label="Decrease ' + c.name + ' by 1 percent">−</button><span class="val">' + G.budget[c.id] + '%</span>' +
@@ -276,7 +276,7 @@ function openTpRegion(s) {
     '<button data-tpact="visit" ' + (s.visitCd > 0 || G.influence < R.visit.cost ? "disabled" : "") + '>🚶 Visit ◆' + R.visit.cost + (s.visitCd > 0 ? ' ⏳' + s.visitCd + 'd' : ' · 🗳️ +' + R.visit.margin) + '</button>' +
     '<button data-tpact="invest" ' + (G.treasury < R.invest.amount ? "disabled" : "") + '>💼 Invest ' + fmt(R.invest.amount) + '</button></div>' +
     '<p class="sm mut" style="line-height:1.6">🚶 margin +' + R.visit.margin + ' fading over ' + R.visit.days + 'd · 💼 🏭▲ 👷▼ and up to +' + R.invest.marginMax + ' margin</p></div>';
-  openSheet("🇹🇼 " + s.n, h, "tpreg");
+  openSheet("🇹🇼 " + s.n, artheadHTML(s) + h, "tpreg");
   tpWire("[data-tpact]", function (b) { b.onclick = function () {
     var ok = b.getAttribute("data-tpact") === "visit" ? tpVisit(s) : tpInvest(s);
     if (ok) { renderAll(); openTpRegion(s); } }; });
