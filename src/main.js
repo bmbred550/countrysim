@@ -20,6 +20,7 @@ import journal from "../data/journal.js?v=46";
 import chinaPlay from "../data/china-play.js?v=46";
 import taiwan from "../data/taiwan.js?v=46";
 import taiwanPlay from "../data/taiwan-play.js?v=46";
+import twLaws from "../data/tw-laws.js?v=46";
 import { initWorld, registerTiers } from "./sim/tiers.js?v=46";
 // Game systems (rules). Each publishes its functions on window.
 import "./systems/influence.js?v=46";
@@ -43,6 +44,7 @@ import "./systems/journal.js?v=46";
 import "./systems/taiwan.js?v=46";
 import "./systems/china.js?v=46";
 import "./systems/taiwan-play.js?v=46";
+import "./systems/tw-legislature.js?v=46";
 // Screens. Each publishes its functions on window.
 import "./ui/map-palette.js?v=46";
 import "./ui/hud.js?v=46";
@@ -78,7 +80,7 @@ window.Engine = {
 
 const countries = { us, mx, cn, de, tw };
 const problems = Object.values(countries).flatMap(validateCountry);
-window.GameData = { countries, validateCountry, problems, laws, education, chinaPlay, journal, taiwan, taiwanPlay };
+window.GameData = { countries, validateCountry, problems, laws, education, chinaPlay, journal, taiwan, taiwanPlay, twLaws };
 
 // The player's country and its government rules (election cycle, game length, votes needed to win).
 if (!problems.length) {
