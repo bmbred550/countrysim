@@ -166,7 +166,7 @@ function openPartnerRegion(s) {
     '<p class="sm mut">😊 follows 🤝 ' + Math.round(p.rel) + ' with ' + d.flag + ', minus 🏛️ US ownership. Game approximations.</p>';
   if (pendingPInvest && (pendingPInvest.pid !== s.pid || pendingPInvest.a !== s.a)) pendingPInvest = null;
   h += partnerInvestCardHTML(s);
-  openSheet(d.flag + " " + s.n, h, "pregion");
+  openSheet(d.flag + " " + s.n, artheadHTML(s) + h, "pregion");
   wirePartnerInvest(s);
 }
 

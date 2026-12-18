@@ -211,7 +211,7 @@ function openState(s){
       '<div class="btnrow"><button id="goBudget">🏛️ Budget</button>'+
       '<button id="goValues">⚖️ Values</button></div></div>';
   }
-  openSheet((isMX?"🇲🇽 ":"🇺🇸 ")+s.n+(s.border?" 🚧":""),h,"state");
+  openSheet((isMX?"🇲🇽 ":"🇺🇸 ")+s.n+(s.border?" 🚧":""),artheadHTML(s)+h,"state");
   Array.prototype.forEach.call(document.querySelectorAll("[data-invchan]"),function(b){
     b.onclick=function(){var q=b.getAttribute("data-invchan").split(":");
       pendingInvest={a:s.a,country:s.country,channel:q[0],amt:+q[1],source:null};openState(s);};});

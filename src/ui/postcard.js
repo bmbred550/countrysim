@@ -31,3 +31,41 @@ function postcardHTML(o) {
 }
 
 Object.assign(window, { eventArt, postcardHTML });
+
+// ---------- Slice 4: painted medallions and place header bands ----------
+// Budget sector / education level id → ART.medallions key. Anything unlisted keeps its emoji.
+var MEDAL_KEY = { debt: "debt", infra: "infrastructure", education: "education", social: "welfare",
+  security: "security", defence: "security", energy: "energy", industry: "industry",
+  school: "education", trades: "trades", uni: "university" };
+
+// A painted medallion in place of the emoji; if the file fails, the emoji comes back.
+function medalHTML(id, emoji, small) {
+  var src = window.ART && MEDAL_KEY[id] && ART.medallions[MEDAL_KEY[id]];
+  if (!src) return emoji ? '<span class="ma-medal-fb" aria-hidden="true">' + emoji + '</span>' : "";
+  return '<img class="medallion' + (small === false ? "" : " medallion--sm") + '" src="' + src + '" alt="" loading="lazy" decoding="async"' +
+    ' onerror="this.outerHTML=\'<span class=&quot;ma-medal-fb&quot; aria-hidden=&quot;true&quot;>' + (emoji || "") + '</span>\'">';
+}
+
+// Which landscape a region gets, read from its geography and industry words (first match wins).
+var PLACE_RULES = [
+  ["desert", /🌵|🏜️|desert/i, "geo"], ["megacity", /🏙️|capital|metropol/i, "geo"],
+  ["mountains", /⛰️|🏔️|mountain|rockies|alps|appalach|plateau/i, "geo"],
+  ["coast", /🌊|⚓|🏖️|coast|port|delta|island|beach/i, "geo"], ["farmland", /🌾|🌽|🐄|farm|plain|prairie|corn/i, "geo"],
+  ["factoryCity", /🏭|🚗|steel|manufactur|electronics|autos/i, "ind"], ["farmland", /🌾|🌽|🐄|agricult|farm|dairy/i, "ind"]];
+function placeArt(s) {
+  var art = window.ART; if (!art || !s) return null;
+  for (var i = 0; i < PLACE_RULES.length; i++) {
+    var r = PLACE_RULES[i]; if (r[1].test(String(s[r[2]] || ""))) return art.places[r[0]];
+  }
+  return null;
+}
+
+// Painted header band (.arthead) with the region's name overlaid; nothing when no landscape fits.
+// The painting is an inline background, so a failed file leaves the ink band and the name.
+function artheadHTML(s, title) {
+  var src = placeArt(s);
+  if (!src) return "";
+  return '<div class="arthead" style="background-image:url(\'' + src + '\')"><div class="arthead-title">' + (title || s.n) + '</div></div>';
+}
+
+Object.assign(window, { medalHTML, placeArt, artheadHTML });

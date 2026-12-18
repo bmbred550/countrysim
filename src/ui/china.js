@@ -125,7 +125,7 @@ function openCnBudget() {
     '<div><small>💳 DEBT</small><b>' + fmt(G.debt) + '</b></div></div>';
   h += B.sectors.map(function (c) {
     var low = G.budget[c.id] < c.min;
-    return '<div class="sector' + (low ? " warn" : "") + '"><div class="shead"><b>' + c.icon + ' ' + c.name + '</b><span class="sm mut">min ' + c.min + '%' + (low ? ' · <span class="down">⚠️ underfunded</span>' : "") + '</span></div>' +
+    return '<div class="sector' + (low ? " warn" : "") + '"><div class="shead">' + medalHTML(c.id, c.icon) + '<b>' + c.name + '</b><span class="sm mut">min ' + c.min + '%' + (low ? ' · <span class="down">⚠️ underfunded</span>' : "") + '</span></div>' +
       '<div class="whyline">' + c.fx + '</div>' +
       (c.id === "energy" ? '<div class="btnrow"><button data-cngreen="1" class="' + (G.greenDev ? "sel" : "") + '">🌱 Green ' + Math.round(G.greenStock) + '</button><button data-cngreen="0" class="' + (!G.greenDev ? "sel" : "") + '">⛏️ Coal</button></div>' : "") +
       '<div class="stepper"><span class="grow"><b>' + G.budget[c.id] + '%</b> <span class="sm mut">= ' + fmt(B.total * G.budget[c.id] / 100, 1) + '/mo</span></span>' +
@@ -243,7 +243,7 @@ function openCnProvince(s) {
     '<button data-cnact="tour" ' + (s.tourCd > 0 || G.influence < P.tour.cost ? "disabled" : "") + '>🚶 Tour ◆' + P.tour.cost + (s.tourCd > 0 ? ' ⏳' + s.tourCd + 'd' : "") + '</button></div>' +
     (s.unrest >= 30 ? '<div class="btnrow"><button data-cnact="concede">🤝 Concede ◆' + P.concede.cost + ' + ' + fmt(P.concede.money) + '</button><button data-cnact="crack">🛡️ Crack down</button></div>' : "") +
     '<p class="sm mut" style="line-height:1.6">🏛️ from the treasury, adds a little debt · 🏢 uses private capital, pulls the stance to market · 🚶 😊 +' + H.tour + ' fading over ' + H.tourDays + 'd</p></div>';
-  openSheet(s.n, h, "cnprov");
+  openSheet(s.n, artheadHTML(s) + h, "cnprov");
   wire("[data-cnact]", function (b) { b.onclick = function () {
     var a = b.getAttribute("data-cnact"), ok = a === "soe" ? cnInvest(s, "soe") : a === "priv" ? cnInvest(s, "priv") : a === "tour" ? cnTour(s) : a === "concede" ? cnConcede(s) : cnCrackdown(s);
     if (ok) { openCnProvince(s); cnRenderHUD(); cnRenderMap(); } }; });

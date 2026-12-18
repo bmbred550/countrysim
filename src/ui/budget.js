@@ -102,7 +102,7 @@ function openBudget(){
       :st.under?'⚠️ 🛟 draining ▼ ~'+Math.max(1,Math.round(st.monthsToEmpty))+'mo to empty'
       :'🛟 building ▲ +'+st.buildPerMo.toFixed(1)+'/mo';
     return '<div class="sector'+(st.crisis?" crisis":st.under?" warn":"")+
-     '"><div class="shead"><b>'+c.icon+' '+c.name+'</b> '+status+
+     '"><div class="shead">'+medalHTML(c.id,c.icon)+'<b>'+c.name+'</b> '+status+
      '<span class="effpill '+cls+'" title="Value-alignment efficiency">×'+m.toFixed(2)+'</span></div>'+
      '<div class="whyline">'+reason+' · ○ base '+c.base+'% · <b>min '+c.min+'%</b></div>'+
      '<div class="effbar"><i style="width:'+barPct.toFixed(0)+'%;background:'+

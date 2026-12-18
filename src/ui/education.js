@@ -25,7 +25,7 @@ function openEducation(){
     ' · 🎓 = ½🏫 + ⅓🛠️ + ⅕🎓 roughly (default split = most long-run 🎓)</div></div>';
   h+=EDU_LEVELS.map(function(l){
     var arr=eduArrivals(l.id),lagY=Math.round(l.lag/12);
-    return '<div class="sector"><div class="shead"><b>'+l.icon+' '+l.name+'</b> '+
+    return '<div class="sector"><div class="shead">'+medalHTML(l.id,l.icon)+'<b>'+l.name+'</b> '+
       '<span class="effpill mid" title="Stock out of 100">'+Math.round(e[l.id])+' '+eduTrend(l.id)+'</span></div>'+
       '<div class="whyline">'+l.fx+' · ⏳ ~'+(lagY>=1?lagY+'y':Math.round(l.lag)+'mo')+' delay</div>'+
       meterHTML("",e[l.id],0,100,"var(--teal)","→ "+Math.round(eduTarget(l.id))+" now · "+Math.round(eduLongRunTarget(l.id))+" long-run")+

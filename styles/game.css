@@ -619,3 +619,9 @@ button:focus-visible{outline:3px solid var(--na-brass);outline-offset:2px}
 .ma-choices{margin-top:16px}
 .jcard .postcard{margin:6px 0 12px}
 .jpillrow{display:flex;justify-content:flex-end}
+
+/* ---------- Midnight Atlas slice 4: medallions + header bands (Claude, to Cucu's spec) ---------- */
+.shead .medallion{margin-right:2px}
+.ma-medal-fb{font-size:20px;line-height:1}
+.arthead{background-color:var(--ma-ink)}
+@media(max-height:500px){.arthead{height:96px}.arthead>.arthead-title{font-size:21px}}
