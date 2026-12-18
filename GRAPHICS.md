@@ -2,9 +2,11 @@
 
 Visual notes for anyone restyling the game. There are no image files: the tile maps, banners, meters, and icons are all drawn with CSS, emoji/symbols, and inline SVG in the game's own files. To change the look, edit `styles/game.css` (and the inline SVG and HTML in `src/ui/`) — there is nothing to swap in or replace.
 
-## Current look: "Night Atlas"
+## Current look: "Midnight Atlas"
 
-The art direction is **Night Atlas** by Cucu (painter / art director); `DESIGN.md` is the art bible and acceptance checklist, and wins where this file differs. It is being brought in slice by slice. What has shipped so far (pilot: tokens + map):
+The art direction is **Midnight Atlas** by Cucu (painter / art director): ink, mineral pigment and gold leaf, about 70% ink, 20% parchment and pigment, 10% gold. `DESIGN.md` is the art bible and acceptance checklist and `ART-AUDIT.md` says which surfaces get paintings and which stay crisp; both win where this file differs. Paintings go on identity and emotional surfaces (start poster, country cards, event postcards, sheet header bands, medallions, election posters). HUD numbers, tile labels, meters, steppers and charts stay crisp type and line icons.
+
+It is brought in one slice per PR (order in `DESIGN.md`/the art pack README): 1 ink shell → 2 start poster + country cards → 3 event postcards → 4 medallions + header bands → 5 icons, values strips, election posters → 6 motion. **Shipped so far: slice 1, the ink shell** (the former "Night Atlas" pilot):
 
 - **Materials and tokens:** a situation-room map table crossed with an old diplomatic atlas: deep ink grounds, parchment headings (`--na-paper`), muted brass (`--gold`, `--na-brass`) for primary actions, selection and the swing dot, quiet borders. All colours are CSS variables in the Night Atlas block at the end of `styles/game.css`; use the tokens, never one-off colours. Display text (map title, sheet titles, section heads) uses the system serif stack `--na-serif`; UI text stays system sans with tabular numbers. No external fonts or images.
 - **Country skins:** `<body data-mode="us|cn|tw">` picks the token set — 🇺🇸 ink navy + parchment + brass, 🇨🇳 charcoal + vermilion + jade, 🇹🇼 deep teal + mountain green + plum. `applySkin()` in `src/game-core.js` sets it on every game start and save load (no attribute = US). Layout is the same in every skin. Because `body` now carries `data-mode`, map-mode buttons are wired with `button[data-mode]`, never a bare `[data-mode]`.
@@ -17,7 +19,7 @@ The art direction is **Night Atlas** by Cucu (painter / art director); `DESIGN.m
   - Sentiment: diverging rust → ivory → jade, bins at 10/30/60. No red/green rainbow.
   - **Swing** = small brass corner dot (scaled to the tile: 7px on big tiles, ~4px at 320px). **Selected** = white ring + brass ring + slight lift (no lift under `prefers-reduced-motion`). **Occupied** = diagonal stripes, **integrated** = green stripes, **Mexican border states** = dashed parchment edge.
 - **Chrome:** HUD with a brass rule underneath, brass +Day and primary buttons, parchment ticker, brass-tinted hint bar, matte cards with one top highlight, serif uppercase section heads with a hairline.
-- **Not yet Night Atlas** (later slices, see `DESIGN.md`): the China-game and Taiwan-game maps and the Politics election map still use their own continuous colour scales; start-screen poster, drawn SVG icon set, Budget allocation bar, Economy/Congress/Journal redesign and motion.
+- **Not yet Midnight Atlas** (later slices): no paintings ship yet (`assets/`, `data/art.js` and `styles/midnight-art.css` arrive with slice 2 onward, lazy-loaded with an ink/gradient fallback); the China-game and Taiwan-game maps and the Politics election map still use their own continuous colour scales; drawn SVG icon set and motion.
 
 ### Screens (layout unchanged by the pilot)
 
@@ -38,4 +40,4 @@ The art direction is **Night Atlas** by Cucu (painter / art director); `DESIGN.m
 - Colour must never be the only signal — pair it with arrows (▲▼), signs, rings, stripes, intensity, or icons, since red/blue and ideology colours can be hard to distinguish.
 - Keep both parties' and both countries' presentation neutral and symmetric; no caricatures of either country, its people, migrants, or occupied populations. Military presentation stays abstract — flags, stripes, meters — never graphic.
 - No external fonts or images; system font stacks, emoji, CSS and inline SVG only, so the game needs nothing outside this repository.
-- Use the Night Atlas tokens and the map-palette bins; no hard-coded one-off colours and no new continuous map gradients.
+- Use the ink-shell tokens (the `night-atlas.css` block in `styles/game.css`) and the map-palette bins; no hard-coded one-off colours and no new continuous map gradients.
