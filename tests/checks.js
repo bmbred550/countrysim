@@ -966,16 +966,18 @@
     } },
     { name: "Taiwan status: independence wish drifts, actual independence moves by steps", run: function (w) {
       var g = start(w, "D", "balanced"), d = w.document, t = w.ensureTaiwan();
-      assert(Math.abs(w.taiwanWish() - 50) < 1e-9 && t.actual === 20, "Taiwan should start at wish 50, actual 20");
+      var au = w.taiwanAutonomy(t), a0 = t.actual;
+      assert(Math.abs(w.taiwanWish() - 50) < 1e-9 && Math.abs(au.econ - 15.5) < 1e-9 && au.mil === 20 && a0 > 45 && a0 < 55 && t.stepPts === 0,
+        "Taiwan should start at wish 50, actual ~50 from autonomies (got " + a0 + ")");
       assert(w.taiwanWish("TN") > w.taiwanWish() && w.taiwanWish("KM") < w.taiwanWish(), "Tainan should want independence more, Kinmen less");
       var w0 = w.taiwanWish(); play(w, 360);
-      assert(Math.abs(w.taiwanWish() - w0 - 1.5) < 1e-6 && t.actual === 20, "Wish should drift +1.5 in a year with no step, got " + (w.taiwanWish() - w0));
+      assert(Math.abs(w.taiwanWish() - w0 - 1.5) < 1e-6 && t.actual === a0, "Wish should drift +1.5 in a year with no step, got " + (w.taiwanWish() - w0));
       // referendum at wish 60, then nothing for a year, then recognitions (constitution needs 70)
       w.taiwanShift(60 - w.taiwanWish()); var cn0 = g.G.partners.cn.rel;
       w.tickTaiwan(g.G);
-      assert(t.steps.referendum === 1 && t.actual === 30 && Math.abs(g.G.partners.cn.rel - (cn0 - 4)) < 1e-9, "Referendum: actual +10, China −4");
-      w.tickTaiwan(g.G); assert(t.actual === 30, "Two steps in one year");
-      t.last -= 360; w.tickTaiwan(g.G); assert(t.steps.recognition === 1 && t.actual === 35, "Recognition should come next at wish 60");
+      assert(t.steps.referendum === 1 && Math.abs(t.actual - a0 - 5) < 1e-9 && Math.abs(g.G.partners.cn.rel - (cn0 - 4)) < 1e-9, "Referendum: actual +5, China −4");
+      w.tickTaiwan(g.G); assert(t.stepPts === 5, "Two steps in one year");
+      t.last -= 360; w.tickTaiwan(g.G); assert(t.steps.recognition === 1 && t.stepPts === 8, "Recognition should come next at wish 60");
       w.taiwanShift(40); for (var i = 0; i < 8; i++) { t.last -= 360; w.tickTaiwan(g.G); }
       assert(!t.steps.usrecog && !t.steps.unseat && t.steps.constitution && t.steps.recognition === 3 && t.steps.unobserver,
         "US game: no US recognition without the US, no UN seat under China's veto");
@@ -1002,7 +1004,7 @@
       var rc = w.canUsRecognise(); assert(w.usRecogniseTaiwan() && t.usRecognised && !w.canUsRecognise().ok, "US recognition failed: " + rc.why + " ◆" + g.G.influence);
       w.journalApply({ wish: 3 }); assert(Math.abs(w.taiwanWish() - w0 - 3.225) < 1e-9, "Journal wish effect failed");
       w.taiwanShift(80 - w.taiwanWish()); for (var i = 0; i < 8; i++) { t.last -= 360; w.tickTaiwan(g.G); }
-      assert(t.steps.usrecog && !t.steps.unseat && t.actual === 80, "US game: US recognition should happen, UN seat never (actual " + t.actual + ")");
+      assert(t.steps.usrecog && !t.steps.unseat && t.stepPts === 32 && !t.full, "US game: US recognition should happen, UN seat never (steps " + t.stepPts + ")");
       g.openScreen("journal"); d.querySelector('[data-jtab="cn"]').click();
       assert(d.querySelector('[data-twpol="ambiguity"]') && d.getElementById("twStatus"), "US Journal China tab should show the Taiwan policy");
       // China game
@@ -1017,13 +1019,14 @@
       // reunification talks
       w.taiwanShift(20 - w.taiwanWish()); g.G.month = Math.max(g.G.month, 12); w.tickJournal(g.G);
       var j = w.ensureJournal(); assert(j.events.cnm_tw_talks && j.events.cnm_tw_talks.state === "open", "Reunification talks did not open");
-      t.actual = 40; t.steps = { referendum: 1 }; var c0 = g.G.confidence; g.G.influence = 5;
-      assert(w.chooseJournal("cnm_tw_talks", 0) && t.actual === 20 && !t.steps.referendum && g.G.confidence === Math.min(100, c0 + 15), "Talks should reset independence, ⭐+15");
+      t.stepPts = 5; t.steps = { referendum: 1 }; var c0 = g.G.confidence; g.G.influence = 5;
+      assert(w.chooseJournal("cnm_tw_talks", 0) && t.stepPts === 0 && t.demil && w.taiwanAutonomy(t).mil === 0 && !t.steps.referendum && g.G.confidence === Math.min(100, c0 + 15),
+        "Talks should undo the steps, end Taiwan's own army, ⭐+15");
       // support independence → steps every 6 months, no veto, full independence
       t.polDay -= 360; assert(w.setTaiwanPolicy("support") && w.taiwanNeed("noVeto"), "Support should lift the veto");
       g.G.rel.us = -50; w.taiwanShift(90 - w.taiwanWish()); c0 = g.G.confidence;
       for (i = 0; i < 9; i++) { t.last -= 180; w.tickTaiwan(g.G); }
-      assert(t.actual === 100 && t.full && t.steps.unseat && g.G.confidence === c0, "Supported Taiwan should reach a UN seat with no ⭐ cost (" + t.actual + ")");
+      assert(t.stepPts === 40 && t.full && t.steps.unseat && g.G.confidence === c0, "Supported Taiwan should reach a UN seat with no ⭐ cost (" + t.stepPts + ")");
       g.openScreen("menu"); d.querySelector('[data-menu="journal"]').click(); d.querySelector('[data-jtab="tw"]').click();
       assert(d.querySelector('[data-twpol="claim"]') && d.querySelector('[data-twact="sponsor"]'), "China Journal Taiwan tab should show policy and actions");
       return "US: Back Taipei, drift part, recognition, no UN seat · China: claim, incentives, blockade delay, talks reset, support → UN seat";
@@ -1077,6 +1080,29 @@
       w.openScreen("diplo"); assert(d.querySelectorAll("[data-cndip]").length === 3, "China Diplo should show one country's 3 buttons");
       d.querySelector('[data-cndtab="de"]').click(); assert(d.querySelector('[data-cndip="de:summit"]') && !d.querySelector('[data-cndip="us:summit"]'), "China picker failed");
       return "empty → 4 · 'tai' → 🇹🇼 · no match note · pick 🇩🇪 → recent · survives a day · China: one card, no top-bar relations";
+    } },
+    { name: "Taiwan autonomies: trade, investment, values, influence network, army, old saves", run: function (w) {
+      var ls = w.localStorage, key = "countrysim.save", backup = ls.getItem(key);
+      try {
+        var g = startChina(w, "prosperity"), t = w.ensureTaiwan(), au = w.taiwanAutonomy(t), a0 = t.actual;
+        assert(Math.abs(a0 - (au.econ + au.pol + au.mil)) < 1e-9 && au.net === 1, "Actual should be the sum of the autonomies, network lv1");
+        g.G.influence = 20; g.G.rel.tw = 10;
+        assert(w.cnDiplo("tw", "deal") && Math.abs(w.taiwanAutonomy(t).trade - 0.5) < 1e-9 && w.ensureTaiwan().actual < a0, "Trade deal should raise trade dependence to 50%");
+        assert(w.cnDiplo("tw", "tariff") && Math.abs(w.taiwanAutonomy(t).trade - 0.2) < 1e-9, "Tariffs should cut trade dependence to 20%");
+        var e0 = w.taiwanAutonomy(t).econ; w.cnInvestTaiwan("TN"); assert(Math.abs(w.taiwanAutonomy(t).econ - (e0 - 20 * 0.05 / 2)) < 1e-9, "$5bn should cost 0.5 economic autonomy");
+        var p0 = w.taiwanAutonomy(t).pol; assert(w.taiwanNet(1) && t.net === 2 && w.taiwanAutonomy(t).pol < p0, "Expanding the network should lower political autonomy");
+        assert(!w.canTaiwanNet(1).ok, "Network cooldown missing");
+        t.values = Object.assign({}, w.GameData.countries.cn.values); var gapPol = w.taiwanAutonomy(t).pol;
+        assert(w.twValueGap() === 0 && Math.abs(gapPol - 20 * 0.5 * 0.8) < 1e-9, "Same values as China: political autonomy at its floor");
+        delete t.values; t.demil = true; assert(w.ensureTaiwan().actual < a0 - 15, "Demilitarising should drop the 20 military points");
+        t.demil = false;
+        // a US game: China's network sits at lv1, no exposure rolls
+        g = start(w, "D", "balanced"); t = w.ensureTaiwan(); assert(t.net === 1 && !w.canTaiwanNet(1).ok, "US game: network fixed at lv1");
+        // an old save (before the autonomies) re-counts its steps
+        play(w, 60); t.steps = { referendum: 1, recognition: 2 }; delete t.stepPts; delete t.net; g.saveGame(true);
+        assert(g.loadGame() && w.ensureTaiwan().stepPts === 11 && g.G.taiwan.net === 1, "Old save steps should re-count to 11");
+        return "sum of autonomies · deal 50% / tariffs 20% trade · $5bn −0.5 · network lv2 · same values → floor · demil −20 · old save 11";
+      } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
     } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);

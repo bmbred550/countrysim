@@ -302,8 +302,8 @@ export default [
   { id: "cnm_tw_trade", c: "tw", mode: "cn", kind: "event", icon: "📦", name: "Cross-strait trade", from: 36,
     text: "Taiwanese firms on the mainland ask whether their tariff breaks will continue.",
     choices: [
-      { label: "✍️ Keep the tariff breaks", fx: { cash: -4, confidence: 1, rel: { us: 2 }, wish: -2 } },
-      { label: "🚫 Suspend some imports", fx: { cash: 2, confidence: 1, rel: { us: -3 }, wish: 1 } }] },
+      { label: "✍️ Keep the tariff breaks", fx: { cash: -4, confidence: 1, rel: { us: 2 }, wish: -2, twTrade: 0.05 } },
+      { label: "🚫 Suspend some imports", fx: { cash: 2, confidence: 1, rel: { us: -3 }, wish: 1, twTrade: -0.05 } }] },
 
   { id: "cnm_tw_ref", c: "tw", mode: "cn", kind: "event", icon: "🗳️", name: "Taiwan's referendum",
     need: [{ m: "tw_step_referendum", min: 1 }],
