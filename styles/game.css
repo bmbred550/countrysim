@@ -604,3 +604,18 @@ button:focus-visible{outline:3px solid var(--na-brass);outline-offset:2px}
 .ma-rules summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-family:var(--ma-serif);
   letter-spacing:.08em;text-transform:uppercase;font-size:13px;color:var(--na-paper-dim)}
 .ma-rules summary::marker{color:var(--ma-gold)}
+
+/* ---------- Midnight Atlas slice 3: event postcards (Claude, to Cucu's spec) ---------- */
+/* Phone landscape: cap the 4:3 painting so the choices stay in reach of the sheet. */
+.postcard img{max-height:min(42vh,340px)}
+@media(max-height:500px){.postcard img{max-height:24vh}.postcard h3{font-size:19px;margin-top:8px}}
+.postcard p{overflow-wrap:break-word}
+.postcard::after{content:"";display:block;clear:both}
+/* Text colours written for the dark shell, darkened to read on parchment. */
+.postcard .mut{color:color-mix(in srgb,currentColor 68%,transparent)}
+.postcard .gold{color:var(--na-brass-deep)}
+.postcard .up{color:color-mix(in srgb,var(--up) 45%,#000)}
+.postcard .down{color:color-mix(in srgb,var(--down) 72%,#000)}
+.ma-choices{margin-top:16px}
+.jcard .postcard{margin:6px 0 12px}
+.jpillrow{display:flex;justify-content:flex-end}
