@@ -1035,7 +1035,9 @@
         assert(g.G.rel.tw === -30 && g.G.dip.tw, "Taiwan should be a China-game partner at 🤝 −30");
         g.G.influence = 20; var w0 = w.taiwanWish();
         assert(w.cnDiplo("tw", "summit") && Math.abs(w.taiwanWish() - w0 + 1) < 1e-9, "Summit with Taiwan: wish −1");
-        w.openScreen("diplo"); assert(d.querySelector('[data-cndip="tw:deal"]') && d.getElementById("twStatus"), "China Diplo should list Taiwan and its status");
+        w.openScreen("diplo"); assert(!d.getElementById("twStatus") && d.querySelector('[data-cndip="us:deal"]'), "China Diplo should open on one country");
+        d.querySelector('[data-cndtab="tw"]').click();
+        assert(d.querySelector('[data-cndip="tw:deal"]') && !d.querySelector('[data-cndip="us:deal"]') && d.getElementById("twStatus"), "China Diplo should show Taiwan and its status");
         // map view and region sheet
         w.closeSheet(); d.querySelector('[data-cnview="tw"]').click();
         assert(d.querySelectorAll("[data-twtile]").length === 22, "Taiwan map should have 22 tiles");
@@ -1054,6 +1056,27 @@
         play(w, 120); assert(g.G.taiwan && !g.G.over, "Old China save should keep running");
         return "🤝 −30 · summit 💭 −1 · Diplo card · 22 tiles · invest −1.5 then −1.2 · 🇹🇼 Provinces tab · old save ok";
       } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
+    } },
+    { name: "Diplo country search: filter, pick, recent row, no relations chip in the China top bar", run: function (w) {
+      var g = start(w, "D", "balanced"), d = w.document;
+      w.diploCountry = "MX"; g.openScreen("diplo");
+      var box = d.getElementById("pickerBox"), vis = function (attr) { return Array.prototype.filter.call(d.querySelectorAll("[" + attr + "]"), function (b) { return !b.hidden; }).map(function (b) { return b.getAttribute(attr); }); };
+      assert(box && vis("data-diplotab").length === 4, "Picker should show the first 4 countries with an empty box");
+      box.value = "tai"; box.dispatchEvent(new w.Event("input"));
+      assert(vis("data-diplotab").join() === "tw", "Typing 'tai' should leave only Taiwan, got " + vis("data-diplotab").join());
+      box.value = "zzz"; box.dispatchEvent(new w.Event("input")); assert(!d.getElementById("pickerNone").hidden, "No-match note missing");
+      box.value = "ger"; box.dispatchEvent(new w.Event("input")); d.querySelector('[data-diplotab="de"]').click();
+      assert(w.diploCountry === "de" && /🇩🇪/.test(d.getElementById("sheetTitle").textContent) && d.getElementById("pickerBox").value === "", "Picking Germany failed");
+      assert(w.pickerRecent.us[0] === "de", "Germany should lead the recent row");
+      // the box keeps its text while the clock runs
+      box = d.getElementById("pickerBox"); box.focus(); box.value = "me"; box.dispatchEvent(new w.Event("input")); g.tickDay();
+      assert(d.getElementById("pickerBox") === box && box.value === "me", "A day tick wiped the search box");
+      box.blur(); w.pickerQuery = "";
+      // China game: one country at a time, no relations chip on top
+      g = startChina(w, "prosperity"); assert(!/🇩🇪\s*-?\d/.test(d.getElementById("hud").textContent), "China top bar still lists relations");
+      w.openScreen("diplo"); assert(d.querySelectorAll("[data-cndip]").length === 3, "China Diplo should show one country's 3 buttons");
+      d.querySelector('[data-cndtab="de"]').click(); assert(d.querySelector('[data-cndip="de:summit"]') && !d.querySelector('[data-cndip="us:summit"]'), "China picker failed");
+      return "empty → 4 · 'tai' → 🇹🇼 · no match note · pick 🇩🇪 → recent · survives a day · China: one card, no top-bar relations";
     } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);

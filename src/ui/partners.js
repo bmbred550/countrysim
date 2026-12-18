@@ -6,22 +6,14 @@
 window.diploCountry = "MX";     // which country the Diplo sheet shows: "MX" or a partner id ("cn", "de", "tw")
 
 function diploTabsHTML() {
-  var tabs = [["MX", MX_DATA.flag + " " + MX_DATA.name]].concat(partnerIds().map(function (pid) {
-    var d = partnerData(pid); return [pid, d.flag + " " + d.name];
+  var items = [["MX", MX_DATA.flag, MX_DATA.name]].concat(partnerIds().map(function (pid) {
+    var d = partnerData(pid); return [pid, d.flag, d.name];
   }));
-  return '<div class="tabs" role="tablist" aria-label="Country">' + tabs.map(function (t) {
-    var sel = diploCountry === t[0];
-    return '<button role="tab" aria-selected="' + sel + '" data-diplotab="' + t[0] + '" class="' + (sel ? "sel" : "") + '">' + t[1] + '</button>';
-  }).join("") + '</div>';
+  return countryPickerHTML(items, diploCountry, "us", "data-diplotab"); // search box + short row (src/ui/picker.js)
 }
 
 function wireDiploTabs() {
-  Array.prototype.forEach.call(document.querySelectorAll("[data-diplotab]"), function (b) {
-    b.onclick = function () {
-      diploCountry = b.getAttribute("data-diplotab");
-      document.getElementById("sheetBody").scrollTop = 0; openDiplomacy();
-    };
-  });
+  wireCountryPicker("us", "data-diplotab", function (id) { diploCountry = id; openDiplomacy(); });
 }
 
 function partnerFace(r) { return r >= 50 ? "😍" : r >= 25 ? "😊" : r >= 0 ? "😐" : r >= -30 ? "😟" : r >= -60 ? "😠" : "🚫"; }
