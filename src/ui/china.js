@@ -21,7 +21,7 @@ function cnRenderHUD() {
   cnEnsurePartners();
   var e = G.econ, left = Math.max(0, G.nextCongress - G.day), line = cnLine(), un = cnUnrestList(50).length;
   document.getElementById("hud").innerHTML =
-    '<div class="stat" id="clockbox"><span class="date">📅 ' + dateStr() + '</span>' +
+    '<div class="stat" id="clockbox"><span class="date">' + hudIcon("clock", "📅") + ' ' + dateStr() + '</span>' +
     '<span class="sm mut">Y' + (1 + Math.floor(G.month / 12)) + '/10 · M' + (G.month + 1) + '/120</span>' +
     '<div id="termbar"><div id="termfill" style="width:' + Math.min(100, G.day / cnTotalDays() * 100) + '%"></div></div></div>' +
     '<span class="stat" title="General Secretary and your line"><small>🇨🇳 LEADER</small>' + line.icon + ' You · ' + line.name + '</span>' +
@@ -30,9 +30,9 @@ function cnRenderHUD() {
     '<span class="stat" title="😊 Happiness of the people (population-weighted)"><small>😊</small><span class="' + (G.happy < 45 ? "down" : "") + '">' + cnFace(G.happy) + ' ' + Math.round(G.happy) + '</span></span>' +
     (un ? '<button class="stat" id="hudUnrest" title="Provinces with high unrest — open Provinces"><small>🔥 UNREST</small><span class="down">' + un + '</span></button>' : "") +
     (G.crash > 0 ? '<span class="stat" title="Property crash"><small>🏚️ CRASH</small><span class="down">' + G.crash + 'd</span></span>' : "") +
-    '<span class="stat goldstat" title="Treasury"><small>💰</small><span class="v ' + (G.treasury < 0 ? "down" : "") + '">' + fmt(G.treasury) +
+    '<span class="stat goldstat" title="Treasury"><small>' + hudIcon("treasury", "💰") + '</small><span class="v ' + (G.treasury < 0 ? "down" : "") + '">' + fmt(G.treasury) +
     '</span> <span class="sm ' + (G.lastNet >= 0 ? "up" : "down") + '">' + sgn(G.lastNet, 1) + '/mo</span></span>' +
-    '<span class="stat" title="◆ political capital — grows faster with ⭐ confidence (cap ◆24)"><small>◆</small>' + Math.floor(G.influence) + ' <span class="sm mut">+' + cnInfluenceRate().toFixed(1) + '/mo</span></span>' +
+    '<span class="stat" title="◆ political capital — grows faster with ⭐ confidence (cap ◆24)"><small>' + hudIcon("influence", "◆") + '</small>' + Math.floor(G.influence) + ' <span class="sm mut">+' + cnInfluenceRate().toFixed(1) + '/mo</span></span>' +
     '<span class="stat" title="Economy: growth / inflation / jobless"><small>📈 ECON</small>' + e.growth.toFixed(1) + '% · 🔥' + e.infl.toFixed(1) + '% · 👷' + e.unemp.toFixed(1) + '%</span>' +
     '<span class="speed"><button id="btnDay" title="Advance one day">+Day ▸</button>' +
     '<button id="btnPause" aria-label="Pause" class="' + (speed === 0 ? "sel" : "") + '">⏸</button>' +
@@ -101,7 +101,7 @@ function cnRenderDock() {
       (d[0] === "invest" && cnUnrestList(50).length) || (d[0] === "economy" && (G.crash > 0 || G.econ.infl >= 4)) ? '<span class="badge">!</span>'
       : (d[0] === "menu" && window.journalCount && journalCount()) ? '<span class="badge">❗</span>' : ""; // 📔 open Journal decisions
     var sel = sheetKind === d[0] || (d[0] === "invest" && sheetKind === "cnprov") || (d[0] === "menu" && ["news", "help", "journal"].indexOf(sheetKind) >= 0);
-    return '<button data-dock="' + d[0] + '" class="' + (sel ? "sel" : "") + '" aria-label="' + d[2] + '"><span class="ic">' + d[1] + '</span><span class="lbl">' + d[2] + '</span>' + badge + '</button>';
+    return '<button data-dock="' + d[0] + '" class="' + (sel ? "sel" : "") + '" aria-label="' + d[2] + '"><span class="ic">' + uiIcon(d[0], d[1]) + '</span><span class="lbl">' + d[2] + '</span>' + badge + '</button>';
   }).join("");
   wire("[data-dock]", function (b) { b.onclick = function () { openScreen(b.getAttribute("data-dock")); }; });
   fitViewport();
@@ -280,7 +280,7 @@ function openCnMenu() {
     ["diplo", "🤝", "Diplo", CP_partners().length + " countries"],
     ["journal", "📔", "Journal", journalCount() ? "❗ " + journalCount() + " · 🎯 goals" : "🎯 goals · ❗ events"]];
   var h = '<div class="menugrid">' + items.map(function (m) {
-    return '<button class="menubtn" data-menu="' + m[0] + '" aria-label="' + m[2] + '"><span class="ic">' + m[1] + '</span><span class="lbl">' + m[2] + '</span><span class="sub">' + m[3] + '</span></button>'; }).join("") + '</div>';
+    return '<button class="menubtn" data-menu="' + m[0] + '" aria-label="' + m[2] + '"><span class="ic">' + uiIcon(m[0], m[1]) + '</span><span class="lbl">' + m[2] + '</span><span class="sub">' + m[3] + '</span></button>'; }).join("") + '</div>';
   h += '<button id="saveBtn" style="width:100%;margin-bottom:8px">💾 Save now</button><button id="restartBtn" style="width:100%">🔄 Restart</button>';
   openSheet("☰ Menu", h, "menu");
   wire("[data-menu]", function (b) { b.onclick = function () { openScreen(b.getAttribute("data-menu")); }; });
@@ -314,7 +314,7 @@ function openChinaEnd(title, detail) {
     '<button id="againBtn" style="width:100%">🔄 New game</button>';
   // Like the US end card: it can be closed to look at the map, and +Day / ▶ bring it back (reshowEvent).
   window.showEndCard = function () {
-    openSheet(title, h, "end");
+    openSheet(title, (G.endKind === "cnwin" ? "" : posterHTML("defeat", "Defeat")) + h, "end");
     document.getElementById("againBtn").onclick = function () { closeSheet(); document.getElementById("start").style.display = "flex"; document.querySelector("#start .wrap").scrollTop = 0; };
   };
   window.showEndCard();

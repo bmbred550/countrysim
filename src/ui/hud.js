@@ -70,7 +70,7 @@ function renderHUD(){
   if(G.mode==="tw")return tpRenderHUD(); // 🇹🇼 Taiwan mode: src/ui/taiwan-play.js
   var imm=G.immigration;
   document.getElementById("hud").innerHTML=
-   '<div class="stat" id="clockbox"><span class="date">📅 '+dateStr()+'</span>'+
+   '<div class="stat" id="clockbox"><span class="date">'+hudIcon("clock", "📅")+' '+dateStr()+'</span>'+
    '<span class="sm mut">Y'+(1+Math.floor(G.month/12))+'/10 · M'+(G.month+1)+'/120</span>'+
    '<div id="termbar"><div id="termfill" style="width:'+Math.min(100,G.day/TOTAL_DAYS*100)+'%"></div></div></div>'+
    '<span class="stat" title="President and party"><small>🏛️ PRES.</small>'+PARTIES[G.party].icon+' '+
@@ -87,14 +87,14 @@ function renderHUD(){
      Math.max(0,G.congress.bill.voteDay-G.day)+'d · '+debateTally(G.congress.bill).yes+'–'+debateTally(G.congress.bill).no+'</span></button>':"")+
    (G.incursion?'<button class="stat" id="hudInc" title="Mexico incursion — open the war panel"><small>🇲🇽⚔</small><span class="down">'+
      G.incursion.a+(G.incursion.stage==="contested"?" "+Math.round(G.incursion.severity):" ⚠️")+'</span></button>':"")+
-   '<span class="stat goldstat" title="Treasury"><small>💰</small><span class="v '+(G.treasury<0?"down":"")+'">'+fmt(G.treasury)+
+   '<span class="stat goldstat" title="Treasury"><small>'+hudIcon("treasury", "💰")+'</small><span class="v '+(G.treasury<0?"down":"")+'">'+fmt(G.treasury)+
      '</span> <span class="sm '+(G.lastNet>=0?"up":"down")+'">'+sgn(G.lastNet,1)+'/mo</span></span>'+
-   '<span class="stat" title="◆ influence — 👍25%→+0.2/mo · 50%→+1.0 · 75%→+1.5 · max ~1.6 ⚖️ (cap ◆24)'+(G.defectorDebuff>0.5?' · 🔀 debuff cuts gain':"")+'"><small>◆</small>'+Math.floor(G.influence)+' <span class="sm mut">+'+influenceRate().toFixed(1)+'/mo</span></span>'+
-   '<span class="stat" title="Approval — higher 👍 = faster ◆ growth"><small>👍</small><span class="'+(G.approval<35?"down":"")+'">'+Math.round(G.approval)+'%</span></span>'+
+   '<span class="stat" title="◆ influence — 👍25%→+0.2/mo · 50%→+1.0 · 75%→+1.5 · max ~1.6 ⚖️ (cap ◆24)'+(G.defectorDebuff>0.5?' · 🔀 debuff cuts gain':"")+'"><small>'+hudIcon("influence", "◆")+'</small>'+Math.floor(G.influence)+' <span class="sm mut">+'+influenceRate().toFixed(1)+'/mo</span></span>'+
+   '<span class="stat" title="Approval — higher 👍 = faster ◆ growth"><small>'+hudIcon("approval", "👍")+'</small><span class="'+(G.approval<35?"down":"")+'">'+Math.round(G.approval)+'%</span></span>'+
    '<span class="stat" title="Economy: GDP growth / inflation / Fed rate — tap 📈 Economy"><small>📈 ECON</small>'+
      G.econ.growth.toFixed(1)+'% · 🔥<span class="'+(G.econ.infl>4?"down":"")+'">'+G.econ.infl.toFixed(1)+
      '%</span> · 🏦'+G.econ.fed.toFixed(2)+'%</span>'+
-   '<span class="stat" title="Relation with Mexico"><small>🤝</small>'+relFace()+' '+Math.round(G.relation)+
+   '<span class="stat" title="Relation with Mexico"><small>'+hudIcon("relation", "🤝")+'</small>'+relFace()+' '+Math.round(G.relation)+
      (G.relation<=-60?' <span class="down">🚫</span>':"")+'</span>'+
    '<span class="stat" title="Illegal immigration flow index (100 = start)"><small>🚧</small><span class="'+
      (imm>110?"down":imm<75?"up":"")+'">'+Math.round(imm)+'</span></span>'+
@@ -166,7 +166,7 @@ function renderDock(){
       (d[0]==="economy"&&(G.econ.infl>=5||G.econ.infl<0))?'<span class="badge">!</span>'
       :(d[0]==="menu"&&window.journalCount&&journalCount())?'<span class="badge">❗</span>':""; // 📔 open Journal decisions
     var sel=sheetKind===d[0]||(d[0]==="menu"&&["dossier","news","help","education","war","peace","journal"].indexOf(sheetKind)>=0);
-    return '<button data-dock="'+d[0]+'" class="'+(sel?"sel":"")+'" aria-label="'+d[2]+'"><span class="ic">'+d[1]+'</span><span class="lbl">'+d[2]+'</span>'+badge+'</button>';}).join("");
+    return '<button data-dock="'+d[0]+'" class="'+(sel?"sel":"")+'" aria-label="'+d[2]+'"><span class="ic">'+uiIcon(d[0],d[1])+'</span><span class="lbl">'+d[2]+'</span>'+badge+'</button>';}).join("");
   Array.prototype.forEach.call(document.querySelectorAll("[data-dock]"),function(b){
     b.onclick=function(){openScreen(b.getAttribute("data-dock"));};});
   fitViewport();

@@ -18,15 +18,15 @@ function tpRenderHUD() {
   tpEnsure();
   var e = G.econ, party = tpParty(), left = Math.max(0, G.nextElection - G.day), share = tpNationalShare();
   document.getElementById("hud").innerHTML =
-    '<div class="stat" id="clockbox"><span class="date">📅 ' + dateStr() + '</span>' +
+    '<div class="stat" id="clockbox"><span class="date">' + hudIcon("clock", "📅") + ' ' + dateStr() + '</span>' +
     '<span class="sm mut">Y' + (1 + Math.floor(G.month / 12)) + '/10 · M' + (G.month + 1) + '/120</span>' +
     '<div id="termbar"><div id="termfill" style="width:' + Math.min(100, G.day / TP().totalDays * 100) + '%"></div></div></div>' +
     '<span class="stat" title="President of Taiwan and your party"><small>🇹🇼 PRESIDENT</small>' + party.icon + ' You · ' + party.name + '</span>' +
     '<span class="stat" title="Presidential elections in Year 4 and Year 8; 50% of the vote wins"><small>🗳️ ' + Math.min(2, G.termsWon + 1) + '/2</small>' +
       (G.over || G.termsWon >= 2 ? "—" : left + "d") + ' · <span class="' + (share >= 50 ? "up" : "down") + '">' + share.toFixed(1) + '%</span></span>' +
-    '<span class="stat" title="👍 Approval"><small>👍</small><span class="' + (G.approval < 45 ? "down" : "up") + '">' + Math.round(G.approval) + '%</span></span>' +
-    '<span class="stat goldstat" title="Treasury"><small>💰</small><span class="v">' + fmt(G.treasury) + '</span> <span class="sm ' + (G.lastNet >= 0 ? "up" : "down") + '">' + sgn(G.lastNet, 1) + '/mo</span></span>' +
-    '<span class="stat" title="◆ political capital — grows faster with 👍 approval (cap ◆24)"><small>◆</small>' + Math.floor(G.influence) + ' <span class="sm mut">+' + tpInfluenceRate().toFixed(1) + '/mo</span></span>' +
+    '<span class="stat" title="👍 Approval"><small>' + hudIcon("approval", "👍") + '</small><span class="' + (G.approval < 45 ? "down" : "up") + '">' + Math.round(G.approval) + '%</span></span>' +
+    '<span class="stat goldstat" title="Treasury"><small>' + hudIcon("treasury", "💰") + '</small><span class="v">' + fmt(G.treasury) + '</span> <span class="sm ' + (G.lastNet >= 0 ? "up" : "down") + '">' + sgn(G.lastNet, 1) + '/mo</span></span>' +
+    '<span class="stat" title="◆ political capital — grows faster with 👍 approval (cap ◆24)"><small>' + hudIcon("influence", "◆") + '</small>' + Math.floor(G.influence) + ' <span class="sm mut">+' + tpInfluenceRate().toFixed(1) + '/mo</span></span>' +
     (window.tpLegChipHTML ? tpLegChipHTML() : "") +
     (G.invadeAt ? '<button class="stat chip down" id="tpThreat" title="Unprotected: invasion threat"><small>⚠️ UNPROTECTED</small>' + Math.max(0, G.invadeAt - G.day) + 'd</button>' : "") +
     '<span class="stat" title="Economy: growth / inflation / jobless"><small>📈 ECON</small>' + e.growth.toFixed(1) + '% · 🔥' + e.infl.toFixed(1) + '% · 👷' + e.unemp.toFixed(1) + '%</span>' +
@@ -83,7 +83,7 @@ function tpRenderDock() {
     var badge = (d[0] === "politics" && (G.nextElection - G.day <= 180 || tpNationalShare() < 50)) || (d[0] === "budget" && tpUnderfunded().length) ? '<span class="badge">!</span>'
       : (d[0] === "menu" && window.journalCount && journalCount()) ? '<span class="badge">❗</span>' : "";
     var sel = sheetKind === d[0] || (d[0] === "invest" && sheetKind === "tpreg") || (d[0] === "menu" && ["news", "help", "journal"].indexOf(sheetKind) >= 0);
-    return '<button data-dock="' + d[0] + '" class="' + (sel ? "sel" : "") + '" aria-label="' + d[2] + '"><span class="ic">' + d[1] + '</span><span class="lbl">' + d[2] + '</span>' + badge + '</button>';
+    return '<button data-dock="' + d[0] + '" class="' + (sel ? "sel" : "") + '" aria-label="' + d[2] + '"><span class="ic">' + uiIcon(d[0], d[1]) + '</span><span class="lbl">' + d[2] + '</span>' + badge + '</button>';
   }).join("");
   tpWire("[data-dock]", function (b) { b.onclick = function () { openScreen(b.getAttribute("data-dock")); }; });
   fitViewport();
@@ -292,7 +292,7 @@ function openTpMenu() {
     ["diplo", "🤝", "Diplo", TP().partners.length + " countries"],
     ["journal", "📔", "Journal", "goals · events" + (window.journalCount && journalCount() ? " · ❗" + journalCount() : "")]];
   var h = '<div class="menugrid">' + items.map(function (m) {
-    return '<button class="menubtn" data-menu="' + m[0] + '" aria-label="' + m[2] + '"><span class="ic">' + m[1] + '</span><span class="lbl">' + m[2] + '</span><span class="sub">' + m[3] + '</span></button>'; }).join("") + '</div>';
+    return '<button class="menubtn" data-menu="' + m[0] + '" aria-label="' + m[2] + '"><span class="ic">' + uiIcon(m[0], m[1]) + '</span><span class="lbl">' + m[2] + '</span><span class="sub">' + m[3] + '</span></button>'; }).join("") + '</div>';
   h += '<button id="saveBtn" style="width:100%;margin-bottom:8px">💾 Save now</button><button id="restartBtn" style="width:100%">🔄 Restart</button>';
   openSheet("☰ Menu", h, "menu");
   tpWire("[data-menu]", function (b) { b.onclick = function () { openScreen(b.getAttribute("data-menu")); }; });
@@ -325,7 +325,7 @@ function openTaiwanEnd(title, detail) {
     '<div><small>👍 APPROVAL</small>' + Math.round(G.approval) + '%</div><div><small>📈 GROWTH</small>' + G.econ.growth.toFixed(1) + '%</div>' +
     '<div><small>🏛️ INDEPENDENCE</small>' + Math.round(taiwanActual()) + '</div></div><button id="againBtn" style="width:100%">🔄 New game</button>';
   window.showEndCard = function () {
-    openSheet(title, h, "end");
+    openSheet(title, (G.endKind === "twwin" ? "" : posterHTML("defeat", "Defeat")) + h, "end");
     document.getElementById("againBtn").onclick = function () { closeSheet(); document.getElementById("start").style.display = "flex"; document.querySelector("#start .wrap").scrollTop = 0; };
   };
   window.showEndCard(); renderAll();
