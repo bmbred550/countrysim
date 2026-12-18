@@ -1039,7 +1039,10 @@
       for (i = 0; i < 9; i++) { t.last -= 180; w.tickTaiwan(g.G); }
       assert(t.stepPts === 40 && t.full && t.steps.unseat && g.G.confidence === c0, "Supported Taiwan should reach a UN seat with no ⭐ cost (" + t.stepPts + ")");
       g.openScreen("menu"); d.querySelector('[data-menu="journal"]').click(); d.querySelector('[data-jtab="tw"]').click();
-      assert(d.querySelector('[data-twpol="claim"]') && d.querySelector('[data-twact="sponsor"]'), "China Journal Taiwan tab should show policy and actions");
+      assert(!d.getElementById("twStatus"), "China Journal Taiwan tab should not repeat the Taiwan card");
+      w.closeSheet(); w.cnPolTab = "congress"; g.openScreen("politics"); assert(!d.getElementById("twStatus"), "Party Congress tab has no Taiwan card");
+      d.querySelector('[data-cnptab2="taiwan"]').click();
+      assert(d.querySelector('[data-twpol="claim"]') && d.querySelector('[data-twact="sponsor"]') && d.getElementById("twStatus"), "Party → Taiwan tab should show status, policy and actions");
       return "US: Back Taipei, drift part, recognition, no UN seat · China: claim, incentives, blockade delay, talks reset, support → UN seat";
     } },
     { name: "Taiwan in a China game: Diplo, map, investment, old saves", run: function (w) {
@@ -1051,7 +1054,7 @@
         assert(w.cnDiplo("tw", "summit") && Math.abs(w.taiwanWish() - w0 + 1) < 1e-9, "Summit with Taiwan: wish −1");
         w.openScreen("diplo"); assert(!d.getElementById("twStatus") && d.querySelector('[data-cndip="us:deal"]'), "China Diplo should open on one country");
         d.querySelector('[data-cndtab="tw"]').click();
-        assert(d.querySelector('[data-cndip="tw:deal"]') && !d.querySelector('[data-cndip="us:deal"]') && d.getElementById("twStatus"), "China Diplo should show Taiwan and its status");
+        assert(d.querySelector('[data-cndip="tw:deal"]') && !d.querySelector('[data-cndip="us:deal"]') && !d.getElementById("twStatus"), "China Diplo should show Taiwan without repeating its status");
         // map view and region sheet
         w.closeSheet(); d.querySelector('[data-cnview="tw"]').click();
         assert(d.querySelectorAll("[data-twtile]").length === 22, "Taiwan map should have 22 tiles");

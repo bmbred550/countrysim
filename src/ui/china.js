@@ -79,7 +79,7 @@ function cnRenderMap() {
   var tw = cnMapView === "tw" && window.twCnMapHTML;
   var views = '<span class="modes">' + [["cn", "🇨🇳", "China"], ["tw", "🇹🇼", "Taiwan"]].map(function (v) {
     return '<button data-cnview="' + v[0] + '" class="' + (cnMapView === v[0] ? "sel" : "") + '" title="' + v[2] + '" aria-label="' + v[2] + ' map">' + v[1] + '</button>'; }).join("") + '</span>';
-  var h = '<div class="mapwrap"><div class="panel"><div class="maphead">' + views + (tw ? '<h2>💭 Independence wish</h2>' : '<span class="modes">' + modes.map(function (m) {
+  var h = '<div class="mapwrap"><div class="panel"><div class="maphead">' + views + (tw ? '<h2>🏭 Mainland investment</h2>' : '<span class="modes">' + modes.map(function (m) {
     return '<button data-cnmode="' + m[0] + '" class="' + (cnMapMode === m[0] ? "sel" : "") + '" title="' + m[2] + '" aria-label="' + m[2] + '">' + m[1] + '</button>';
   }).join("") + '</span>') + '</div>' + (tw ? twCnMapHTML() :
     '<div class="tilegrid" style="grid-template-columns:repeat(10,1fr)" aria-label="China tile map">' + cnProv().map(cnTileHTML).join("") + '</div>' +
@@ -162,24 +162,43 @@ function openCnEconomy() {
 }
 
 // ---------- Party (politics) ----------
+// ⭐ Party screen, in tabs like the US Politics screen: 🏟️ Party Congress (staying in power) · 📜 Policies (the
+// laws) · 🇹🇼 Taiwan (the country question — the only place the independence bars show in a China game).
+window.cnPolTab = "congress";
 function openCnParty() {
+  var tabs = [["congress", "🏟️ Congress"], ["policies", "📜 Policies"], ["taiwan", "🇹🇼 Taiwan"]];
+  if (!tabs.some(function (t) { return t[0] === window.cnPolTab; })) window.cnPolTab = "congress";
+  var top = '<div class="tabs ptabs" role="tablist">' + tabs.map(function (t) {
+      return '<button role="tab" data-cnptab2="' + t[0] + '" aria-selected="' + (window.cnPolTab === t[0]) + '" class="' + (window.cnPolTab === t[0] ? "sel" : "") + '">' + t[1] + '</button>'; }).join("") + '</div>' +
+    '<div class="infpill" title="Influence: balance">◆ <b>' + Math.floor(G.influence) + '</b> <span class="sm mut">/ 24</span></div>';
+  var tab = window.cnPolTab;
+  var body = tab === "policies" ? cnPoliciesHTML() : tab === "taiwan" ? (window.taiwanBarsHTML ? taiwanBarsHTML() : "") : cnCongressHTML();
+  openSheet("⭐ Party", top + body, "politics");
+  wire("[data-cnptab2]", function (b) { b.onclick = function () {
+    window.cnPolTab = b.getAttribute("data-cnptab2"); document.getElementById("sheetBody").scrollTop = 0; openCnParty(); document.getElementById("sheetBody").scrollTop = 0; }; });
+  if (tab === "congress") {
+    document.getElementById("cnRally").onclick = function () { if (cnRally()) { openCnParty(); cnRenderHUD(); } };
+    document.getElementById("cnPurge").onclick = function () { if (cnPurge()) { openCnParty(); cnRenderHUD(); } };
+  }
+  if (tab === "policies") wire("[data-cnpol]", function (b) { b.onclick = function () { if (cnTogglePolicy(b.getAttribute("data-cnpol"))) { openCnParty(); cnRenderHUD(); } }; });
+  if (tab === "taiwan" && window.wireTaiwanCard) wireTaiwanCard(openCnParty);
+}
+function cnCongressHTML() {
   var ct = cnConfidenceTarget(), P = window.GameData.chinaPlay.party, need = cnGov().winTarget, left = G.nextCongress - G.day;
-  var h = '<div class="card goldcard" style="margin-bottom:9px"><h3>🏟️ Party Congress ' + Math.min(cnGov().electionsToWin, G.congressesWon + 1) + '/' + cnGov().electionsToWin + ' in ' + left + 'd</h3>' +
+  return '<div class="card goldcard" style="margin-bottom:9px"><h3>🏟️ Party Congress ' + Math.min(cnGov().electionsToWin, G.congressesWon + 1) + '/' + cnGov().electionsToWin + ' in ' + left + 'd</h3>' +
     meterHTML("⭐ Confidence", G.confidence, 0, 100, G.confidence >= need ? "#2dd4bf" : "#ff6f61", Math.round(G.confidence) + " → " + Math.round(ct.total) + " · need " + need, need) +
     '<p class="sm mut" style="line-height:1.6">Year 5 and Year 10. ⭐ ' + need + '+ re-confirms you; the second one wins. ⭐ ≤' + P.removeAt + ' after a warning = the Politburo votes.</p></div>' +
     '<div class="card" style="margin-bottom:9px"><h3>⭐ Why ' + Math.round(ct.total) + '</h3>' + cnPartsHTML([["base", P.base]].concat(ct.parts)) + '</div>' +
     '<div class="card" style="margin-bottom:9px"><h3>🎖️ Party actions <span class="sm mut">◆' + Math.floor(G.influence) + '</span></h3>' +
     '<div class="btnrow"><button id="cnRally" ' + (G.rallyCd > 0 || G.influence < P.rally.cost ? "disabled" : "") + '>🎖️ Rally cadres ◆' + P.rally.cost + ' · ⭐ +' + (P.rally.gain * Math.pow(0.75, G.rallyUses)).toFixed(1) + (G.rallyCd > 0 ? " · ⏳" + G.rallyCd + "d" : "") + '</button>' +
-    '<button id="cnPurge" ' + (G.purgeCd > 0 || G.influence < P.purge.cost ? "disabled" : "") + '>🧹 Anti-corruption ◆' + P.purge.cost + ' · ⭐ +' + P.purge.gain + ' 😊▲ 📈▼' + (G.purgeCd > 0 ? " · ⏳" + G.purgeCd + "d" : "") + '</button></div></div>' +
-    '<div class="card"><h3>📜 Policies</h3>' + window.GameData.chinaPlay.policies.map(function (p) {
+    '<button id="cnPurge" ' + (G.purgeCd > 0 || G.influence < P.purge.cost ? "disabled" : "") + '>🧹 Anti-corruption ◆' + P.purge.cost + ' · ⭐ +' + P.purge.gain + ' 😊▲ 📈▼' + (G.purgeCd > 0 ? " · ⏳" + G.purgeCd + "d" : "") + '</button></div></div>';
+}
+function cnPoliciesHTML() {
+  return '<div class="card"><h3>📜 Policies</h3>' + window.GameData.chinaPlay.policies.map(function (p) {
       var on = cnHas(p.id), cd = G.polCd[p.id] || 0;
       return '<div class="row"><span class="grow"><b>' + p.icon + ' ' + p.name + '</b>' + (on ? ' <span class="up">✓ in force</span>' : "") + '<br><span class="sm mut">' + p.desc + ' · ' + p.fx + '</span></span>' +
         '<button data-cnpol="' + p.id + '" ' + (!on && (cd > 0 || G.influence < p.cost) ? "disabled" : "") + '>' + (on ? "Repeal" : cd > 0 ? "⏳" + cd + "d" : "◆" + p.cost) + '</button></div>';
     }).join("") + '</div>';
-  openSheet("⭐ Party", h, "politics");
-  document.getElementById("cnRally").onclick = function () { if (cnRally()) { openCnParty(); cnRenderHUD(); } };
-  document.getElementById("cnPurge").onclick = function () { if (cnPurge()) { openCnParty(); cnRenderHUD(); } };
-  wire("[data-cnpol]", function (b) { b.onclick = function () { if (cnTogglePolicy(b.getAttribute("data-cnpol"))) { openCnParty(); cnRenderHUD(); } }; });
 }
 
 // ---------- Provinces list ----------
@@ -245,10 +264,9 @@ function openCnDiplo() {
       '<button data-cndip="' + p.id + ':deal" ' + (d.deal > 0 || r < Dp.deal.needRel || G.influence < Dp.deal.cost ? "disabled" : "") + '>📦 Trade deal ◆' + Dp.deal.cost + '</button>' +
       '<button data-cndip="' + p.id + ':tariff">' + (d.tariff > 0 ? '🧾 Lift tariffs' : '🧾 Tariffs ' + Dp.tariff.rel) + '</button></div></div>';
   }).join("") + '<p class="sm mut" style="line-height:1.6">📦 deal: 📈 +' + Dp.deal.growth + ' for ' + Dp.deal.days + 'd (needs 🤝 ≥ ' + Dp.deal.needRel + ') · 🧾 tariffs: 🤝 ' + Dp.tariff.rel + ', ⭐ +' + Dp.tariff.conf + ', 📈 ' + Dp.tariff.growth + ' · 🛡️ crackdowns and 📹/🔬 policies cool 🇺🇸🇩🇪</p>';
-  if (window.taiwanBarsHTML && cnDiploCountry === "tw" && G.rel.tw != null) h += '<p class="sm mut">🇹🇼 summit 💭 −1 · trade deal 💭 −2 · tariffs 💭 +2</p>' + taiwanBarsHTML();
+  if (cnDiploCountry === "tw" && G.rel.tw != null) h += '<p class="sm mut">🇹🇼 summit 💭 −1 · trade deal 💭 −2 · tariffs 💭 +2 · Taiwan\'s status and Beijing\'s policy: ⭐ Party → 🇹🇼 Taiwan</p>';
   openSheet("🤝 Diplomacy", h, "diplo");
   wireCountryPicker("cn", "data-cndtab", function (id) { cnDiploCountry = id; openCnDiplo(); });
-  if (window.wireTaiwanCard) wireTaiwanCard(openCnDiplo);
   wire("[data-cndip]", function (b) { b.onclick = function () { var p = b.getAttribute("data-cndip").split(":"); if (cnDiplo(p[0], p[1])) { openCnDiplo(); cnRenderHUD(); } }; });
 }
 
