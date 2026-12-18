@@ -90,8 +90,9 @@ function journalGoalCard(e) {
 
 function journalEventCard(e) {
   var s = journalEvent(e.id), h = '<div class="card jcard goldcard">';
-  h += '<h3>' + e.icon + ' ' + e.name + ' <span class="jpill gold">❗ ' + durStr(s.until - G.day) + '</span></h3>' +
-    '<p class="sm" style="margin:0 0 4px;line-height:1.55">' + e.text + '</p>';
+  // Midnight Atlas: the event is a parchment postcard with Cucu's painting; choices below (src/ui/postcard.js).
+  h += '<div class="jpillrow"><span class="jpill gold">❗ ' + durStr(s.until - G.day) + '</span></div>' +
+    postcardHTML({ art: eventArt(e.id, e.name + " " + e.text), title: e.icon + ' ' + e.name, body: e.text, c: e.c });
   h += e.choices.map(function (c, i) {
     var chk = canChooseJournal(e.id, i), cost = journalCostText(c.cost), fx = journalFxText(c.fx);
     return '<button class="jchoice" data-jevent="' + e.id + '" data-jpick="' + i + '" ' + (chk.ok ? "" : "disabled") + '>' + c.label +

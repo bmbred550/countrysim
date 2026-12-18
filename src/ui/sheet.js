@@ -38,9 +38,13 @@ function refreshSheet(){
 
 function showEvent(){
   var ev=pendingEvent;
-  openSheet(ev.title,'<p style="line-height:1.65">'+ev.body+'</p>'+ev.choices.map(function(c,i){
+  // Midnight Atlas: text-only cards become a parchment postcard; cards with their own panels
+  // (election paths, bill seat lists) keep the plain layout so those panels stay readable.
+  var text=!/<(div|button|table)/i.test(ev.body);
+  var top=text?postcardHTML({art:eventArt(null,ev.title),body:ev.body}):'<p style="line-height:1.65">'+ev.body+'</p>';
+  openSheet(ev.title,top+'<div class="ma-choices">'+ev.choices.map(function(c,i){
     return '<button data-choice="'+i+'" style="width:100%;margin-bottom:8px;text-align:left">'+c.label+'</button>';
-  }).join(""),"event");
+  }).join("")+'</div>',"event");
   Array.prototype.forEach.call(document.querySelectorAll("[data-choice]"),function(b){
     b.onclick=function(){chooseEvent(+b.getAttribute("data-choice"));};});
 }
