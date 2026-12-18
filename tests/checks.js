@@ -992,7 +992,7 @@
         "US game: no US recognition without the US, no UN seat under China's veto");
       w.taiwanShift(-30, "KM"); assert(w.taiwanWish("KM") < w.taiwanWish("TN") - 30, "Region shift should move only that region");
       // screens
-      g.openScreen("journal"); d.querySelector('[data-jtab="tw"]').click(); assert(d.getElementById("twStatus"), "Journal Taiwan tab has no status card");
+      g.openScreen("journal"); d.querySelector('[data-jtab="tw"]').click(); assert(!d.getElementById("twStatus"), "Journal Taiwan tab should not repeat the status card");
       w.diploCountry = "tw"; g.openScreen("diplo"); assert(d.getElementById("twStatus"), "Taiwan Diplo panel has no status card");
       // China game: same drift at China's month end
       g = startChina(w, "prosperity"); t = w.ensureTaiwan(); w0 = w.taiwanWish(); play(w, 60);
@@ -1015,7 +1015,9 @@
       w.taiwanShift(80 - w.taiwanWish()); for (var i = 0; i < 8; i++) { t.last -= 360; w.tickTaiwan(g.G); }
       assert(t.steps.usrecog && !t.steps.unseat && t.stepPts === 32 && !t.full, "US game: US recognition should happen, UN seat never (steps " + t.stepPts + ")");
       g.openScreen("journal"); d.querySelector('[data-jtab="cn"]').click();
-      assert(d.querySelector('[data-twpol="ambiguity"]') && d.getElementById("twStatus"), "US Journal China tab should show the Taiwan policy");
+      assert(!d.getElementById("twStatus"), "US Journal China tab should not repeat the Taiwan card");
+      w.closeSheet(); w.diploCountry = "tw"; g.openScreen("diplo");
+      assert(d.querySelector('[data-twpol="ambiguity"]') && d.getElementById("twStatus"), "US Diplo Taiwan panel should show the Taiwan policy");
       // China game
       g = startChina(w, "prosperity"); t = w.ensureTaiwan(); g.G.influence = 20;
       assert(w.taiwanPolicyId() === "none" && !w.canTaiwanAction("drills").ok, "China starts on Do nothing, no actions");
@@ -1037,7 +1039,10 @@
       for (i = 0; i < 9; i++) { t.last -= 180; w.tickTaiwan(g.G); }
       assert(t.stepPts === 40 && t.full && t.steps.unseat && g.G.confidence === c0, "Supported Taiwan should reach a UN seat with no ⭐ cost (" + t.stepPts + ")");
       g.openScreen("menu"); d.querySelector('[data-menu="journal"]').click(); d.querySelector('[data-jtab="tw"]').click();
-      assert(d.querySelector('[data-twpol="claim"]') && d.querySelector('[data-twact="sponsor"]'), "China Journal Taiwan tab should show policy and actions");
+      assert(!d.getElementById("twStatus"), "China Journal Taiwan tab should not repeat the Taiwan card");
+      w.closeSheet(); w.cnPolTab = "congress"; g.openScreen("politics"); assert(!d.getElementById("twStatus"), "Party Congress tab has no Taiwan card");
+      d.querySelector('[data-cnptab2="taiwan"]').click();
+      assert(d.querySelector('[data-twpol="claim"]') && d.querySelector('[data-twact="sponsor"]') && d.getElementById("twStatus"), "Party → Taiwan tab should show status, policy and actions");
       return "US: Back Taipei, drift part, recognition, no UN seat · China: claim, incentives, blockade delay, talks reset, support → UN seat";
     } },
     { name: "Taiwan in a China game: Diplo, map, investment, old saves", run: function (w) {
@@ -1049,7 +1054,7 @@
         assert(w.cnDiplo("tw", "summit") && Math.abs(w.taiwanWish() - w0 + 1) < 1e-9, "Summit with Taiwan: wish −1");
         w.openScreen("diplo"); assert(!d.getElementById("twStatus") && d.querySelector('[data-cndip="us:deal"]'), "China Diplo should open on one country");
         d.querySelector('[data-cndtab="tw"]').click();
-        assert(d.querySelector('[data-cndip="tw:deal"]') && !d.querySelector('[data-cndip="us:deal"]') && d.getElementById("twStatus"), "China Diplo should show Taiwan and its status");
+        assert(d.querySelector('[data-cndip="tw:deal"]') && !d.querySelector('[data-cndip="us:deal"]') && !d.getElementById("twStatus"), "China Diplo should show Taiwan without repeating its status");
         // map view and region sheet
         w.closeSheet(); d.querySelector('[data-cnview="tw"]').click();
         assert(d.querySelectorAll("[data-twtile]").length === 22, "Taiwan map should have 22 tiles");
@@ -1153,7 +1158,7 @@
     { name: "Taiwan game: your steps, China's answers, pacts, demilitarising, invasion, Journal", run: function (w) {
       var g = startTaiwan(w, "green"), d = w.document, G = g.G, t = w.ensureTaiwan();
       // steps: locked until the wish is high enough, then yours for ◆3, one a year
-      w.openScreen("politics"); assert(d.getElementById("tpSecurity") && d.querySelectorAll("[data-twtake]").length === 6 && !d.querySelector("[data-twpol]"), "Politics: security card and 6 step buttons, no policy");
+      w.tpPolTab = "indep"; w.openScreen("politics"); assert(d.getElementById("tpSecurity") && d.querySelectorAll("[data-twtake]").length === 6 && !d.querySelector("[data-twpol]"), "Politics: security card and 6 step buttons, no policy");
       assert(d.querySelector('[data-twtake="referendum"]').disabled, "Referendum locked at 💭 50");
       w.taiwanShift(15); G.influence = 20; w.openScreen("politics");
       var cn0 = G.rel.cn, a0 = t.actual; d.querySelector('[data-twtake="referendum"]').click();
@@ -1201,7 +1206,10 @@
         assert(w.tpShare(tn) > 50 && w.tpShare(km) < w.tpShare(tn), "Green should lead in Tainan, trail on Kinmen");
         ["economy", "politics", "invest", "menu", "help", "news"].forEach(function (k) {
           w.openScreen(k); assert(d.getElementById("overlay").classList.contains("open"), k + " did not open"); });
-        w.openScreen("politics"); assert(d.getElementById("twStatus") && !d.querySelector("[data-twpol]"), "Politics should show Taiwan's status without a policy");
+        w.tpPolTab = "election"; w.openScreen("politics"); assert(!d.getElementById("twStatus") && d.querySelector('[data-tpptab="indep"]'), "Election tab should not show Taiwan's status");
+        d.querySelector('[data-tpptab="indep"]').click(); assert(d.getElementById("twStatus") && !d.querySelector("[data-twpol]"), "Independence tab should show Taiwan's status without a policy");
+        assert(!/💭/.test(d.getElementById("hud").textContent), "Top bar should not show the independence wish");
+        w.closeSheet(); w.openScreen("diplo"); d.querySelector('[data-tpdtab="cn"]').click(); assert(!d.getElementById("twStatus"), "Diplo should not repeat Taiwan's status");
         // region actions
         w.closeSheet(); d.querySelector('[data-tptile="TC"]').click();
         var tc = w.tpFind("TC"), m0 = w.tpMargin(tc).total, i0 = g.G.influence, t0 = g.G.treasury;
@@ -1221,6 +1229,38 @@
         start(w, "D", "balanced"); assert(!g.G.mode && d.querySelectorAll('[data-tile^="US:"]').length === 51, "US game broken after Taiwan mode");
         return "22 tiles · TN green, KM less · 6 screens · visit/invest · Y4 win at 👍80 · Y8 loss at 👍10 · save/load identical · US after ok";
       } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
+    } },
+    { name: "Taiwan game: Legislative Yuan seats, proposing, lobbying, laws and re-seating", run: function (w) {
+      var g = startTaiwan(w, "green"), d = w.document, G = g.G;
+      var c = w.tpLeg();
+      assert(c.seats.length === 20 && w.tpLegCount("green") + w.tpLegCount("blue") === 20 && w.tpLegCount("green") >= 6 && w.tpLegCount("green") <= 14, "20 seats, 6–14 a party");
+      var fx0 = w.tpLawFx(); assert(fx0.growth === 0 && fx0.revenue === 0 && fx0.infMul === 1 && fx0.mainland === 1, "No laws → no effects");
+      // the tab
+      w.tpPolTab = "legis"; w.openScreen("politics");
+      assert(d.querySelector(".hemi") && d.querySelectorAll("[data-tppropose]").length === 12, "Legislature tab: seats and 12 bills to propose");
+      // propose → 30-day debate → lobby to pass
+      G.influence = 24; d.querySelector('[data-tppropose="semis"]').click();
+      assert(c.bill && c.bill.by === "you" && G.influence === 21 && c.propCd === 180 && !g.pending, "Propose: ◆3, debate starts, no intro card for your own bill");
+      assert(d.getElementById("tpDebateCard") && d.getElementById("tpHudBill"), "Debate card and top-bar chip");
+      var no = []; c.bill.lean.forEach(function (l, i) { if (l <= 0) no.push(i); });
+      var inf = G.influence; w.tpLobby(no[0]); w.tpLobby(no[1]);
+      assert(G.influence === inf - 4 && c.bill.lean[no[0]] === 2, "Two lobbies cost ◆1 + ◆3");
+      c.bill.lean = c.bill.lean.map(function () { return 2; }); c.bill.voteDay = G.day; var chips = G.chips;
+      w.tpTickLeg(); assert(!c.bill && w.tpLawInForce("semis") && G.chips === chips + 5 && c.passed === 1, "Vote day: passed, 💾 +5");
+      assert(w.tpLawFx().revenue === -0.3, "Law in force adds its effect");
+      // an introduced bill pauses with the intro card
+      c.nextBill = G.day; c.propCd = 0; w.tpTickLeg(); assert(c.bill && g.pending && /Bill introduced/.test(g.pending.title), "A new bill pauses on the intro card");
+      g.chooseEvent(0); assert(!g.pending, "Let the debate run closes the card");
+      // the law expires; autonomy laws move Taiwan's autonomy
+      var t = w.ensureTaiwan(), pol0 = w.taiwanAutonomy(t).pol; c.laws.push({ id: "infiltration", until: G.day + 5 });
+      assert(Math.abs(w.taiwanAutonomy(t).pol - Math.min(20, pol0 + 3)) < 1e-9, "Anti-Infiltration Act: political autonomy +3");
+      G.day += 6; w.tpTickLeg(); assert(!w.tpLawInForce("infiltration"), "Laws expire");
+      // re-seated on election day
+      w.tpLegReseat(65); assert(w.tpLegCount("green") === 13, "65% of the vote → 13 seats");
+      w.tpLegReseat(20); assert(w.tpLegCount("green") === 6, "At least 6 seats");
+      assert(!/NaN|undefined/.test(d.getElementById("hud").textContent), "No NaN");
+      w.closeSheet(); start(w, "D", "balanced"); assert(!g.G.twLeg && !g.G.mode, "US game has no Legislative Yuan");
+      return "20 seats · propose ◆3 · lobby ◆n² · pass → 💾 +5 · intro card · autonomy +3 · expiry · re-seat 65% → 13";
     } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);

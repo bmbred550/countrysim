@@ -98,6 +98,7 @@ function tpGrowthTarget() {
     if (d.tariff > 0) add("🧾 tariffs on " + p.flag, Dp.tariff.growth);
   });
   add("🇨🇳 mainland investment", Math.min(Dp.mainland.growthMax, tpMainlandBn() * Dp.mainland.growthPerBn));
+  if (window.tpLawFx) add("🏛️ laws in force", tpLawFx().growth);
   var Q = P.question;
   if (G.dip.cn.deal > 0 && tpDemil()) add("🕊️ demilitarised trade package", P.demil.dealBonus);
   if (G.pact === "cn") add("🕊️ peace across the strait", P.pact.cn.growth);
@@ -115,7 +116,7 @@ function tpMargin(s) {
   add("🧭 local lean", s.ideo * party.sign * V.lean);
   add("👍 approval " + Math.round(G.approval) + "%", (G.approval - 50) * V.approval);
   add("📈 economy", (e.growth - 3) * V.growth);
-  add("💭 wish " + Math.round(taiwanWish(s.a)) + " vs your line " + Math.round(tpStance()), V.lineBonus - Math.abs(taiwanWish(s.a) - tpStance()) * V.lineGap);
+  add("🧭 " + Math.round(Math.abs(taiwanWish(s.a) - tpStance())) + " pts from your Taiwan line", V.lineBonus - Math.abs(taiwanWish(s.a) - tpStance()) * V.lineGap);
   if (s.visit > 0) add("🚶 visit", TP().region.visit.margin * s.visit / TP().region.visit.days);
   if (s.inv > 0) add("💼 investment", Math.min(TP().region.invest.marginMax, s.inv / 5 * TP().region.invest.marginPer5));
   var nSteps = tpStepCount();
@@ -142,7 +143,7 @@ function tpApprovalTarget() {
   if (G.treasury < 0) add("💸 empty treasury", -4);
   return { total: clamp(t, 5, 95), parts: parts };
 }
-function tpInfluenceRate() { return 0.2 + 1.4 / (1 + Math.exp(-(G.approval - 50) / 7)); }
+function tpInfluenceRate() { return (0.2 + 1.4 / (1 + Math.exp(-(G.approval - 50) / 7))) * (window.tpLawFx ? tpLawFx().infMul : 1); }
 
 // ---------- region actions ----------
 function tpVisit(s) {
@@ -169,11 +170,12 @@ function taiwanTickDay() {
   var D = 1 / 30, P = TP(), E = P.economy, e = G.econ;
   var gT = tpGrowthTarget().total;
   e.growth = clamp(e.growth + (gT - e.growth) * 0.02, -4, 9);
-  var iT = 1.6 + (e.growth - 3) * 0.6 - Math.max(0, tpOff("energy")) * P.budget.energyInfl;
+  var lf = window.tpLawFx ? tpLawFx() : { infl: 0, revenue: 0 };
+  var iT = 1.6 + (e.growth - 3) * 0.6 - Math.max(0, tpOff("energy")) * P.budget.energyInfl + lf.infl;
   e.infl = clamp(e.infl + (iT - e.infl) * 0.02, -2, 10);
   var uT = 3.7 - (e.growth - 3) * 0.4;
   e.unemp = clamp(e.unemp + (uT - e.unemp) * 0.02, 2, 12);
-  var revenue = E.revenue + (e.growth - 3) * 0.8, spend = tpSpend(), interest = G.debt * E.interest;
+  var revenue = E.revenue + (e.growth - 3) * 0.8 + lf.revenue, spend = tpSpend(), interest = G.debt * E.interest;
   G.lastNet = revenue - spend - interest; G.treasury += G.lastNet * D;
   if (G.treasury < 0) { G.debt += -G.treasury; G.treasury = 0; }
   tpReg().forEach(function (s) {
@@ -193,6 +195,7 @@ function taiwanTickDay() {
   ["drills", "sanc", "firm"].forEach(function (k) { if (G.press[k] > 0) G.press[k]--; });
   if (G.rearmAt && G.day >= G.rearmAt) { G.rearmAt = 0; G.taiwan.demil = false; G.taiwan.actual = twActualNow(G.taiwan); news("🛡️ Taiwan's armed forces are rebuilt — 🛡️ military autonomy back."); }
   if (G.invadeAt && G.day >= G.invadeAt && tpDemil() && !G.pact) { taiwanGameOver("twinvaded", "With no army and no protector, the People's Liberation Army landed. Taiwan's government has fallen."); renderAll(); return; }
+  if (window.tpTickLeg) tpTickLeg(); // 🏛️ Legislative Yuan: bills, debate, votes (src/systems/tw-legislature.js)
   if (G.day % 30 === 0) taiwanMonthEnd();
   if (G.day % 30 === 0 && window.tickJournal) tickJournal(G);
   if (G.day % 30 === 0 && window.tickTaiwan) tickTaiwan(G); // 💭 wish drift (Taiwan's steps are your choice in a Taiwan game)
@@ -208,15 +211,17 @@ function tpMonthlyStrait() {
   var P = TP(), B = P.budget, Dp = P.diplomacy, C = P.chips;
   var chipsT = clamp(C.start + tpOff("industry") * B.chipsPer, 0, 100);
   G.chips = clamp(G.chips + (chipsT - G.chips) * B.chipsSpeed, 0, 100);
-  var push = { us: tpOff("defence") * B.defUs + (G.chips - C.start) * C.us, cn: tpOff("defence") * B.defCn + (G.screen ? Dp.mainland.screenRel : 0) };
+  var lf = window.tpLawFx ? tpLawFx() : { usMo: 0, cnMo: 0, mainland: 1 };
+  var push = { us: tpOff("defence") * B.defUs + (G.chips - C.start) * C.us + lf.usMo, cn: tpOff("defence") * B.defCn + (G.screen ? Dp.mainland.screenRel : 0) + lf.cnMo };
   P.partners.forEach(function (p) { var base = p.base + (p.id === "cn" ? G.cnBaseAdj : 0); G.rel[p.id] = clamp(G.rel[p.id] + (base - G.rel[p.id]) * Dp.drift + (push[p.id] || 0), -100, 100); });
   tpQuestionMonth();
   var M = Dp.mainland;
   if (G.month % M.every === 0 && !G.screen && G.rel.cn > M.needRel) {
     var regs = tpReg().slice().sort(function (a, b) { return b.out - a.out; }), s = regs[G.mainlandN % regs.length], t = ensureTaiwan();
-    G.mainlandN++; t.cnInv = t.cnInv || {}; t.cnInv[s.a] = (t.cnInv[s.a] || 0) + M.amount;
-    taiwanShift(M.wish, s.a); t.actual = twActualNow(t);
-    news("🏭 Mainland firms invest " + fmt(M.amount) + " in " + s.n + " — 📈▲ 💭▼ there, 💰 autonomy▼.");
+    var amt = M.amount * lf.mainland;
+    G.mainlandN++; t.cnInv = t.cnInv || {}; t.cnInv[s.a] = (t.cnInv[s.a] || 0) + amt;
+    taiwanShift(M.wish * lf.mainland, s.a); t.actual = twActualNow(t);
+    news("🏭 Mainland firms invest " + fmt(amt) + " in " + s.n + " — 📈▲ 💭▼ there, 💰 autonomy▼.");
   }
 }
 
@@ -395,6 +400,7 @@ function taiwanElection() {
   G.lastVote = { day: G.day, share: share, regions: won };
   if (!win) { taiwanGameOver("twelection", party.icon + " " + party.name + " lost the presidential election with " + share.toFixed(1) + "% (" + won + "/22 regions)."); return; }
   G.termsWon++; G.nextElection += TP().electionEvery;
+  if (window.tpLegReseat) tpLegReseat(share);
   pendingEvent = { title: "🗳️ Election " + n + "/2 — " + party.icon + " " + party.name + " wins",
     body: "Your party wins <b>" + share.toFixed(1) + "%</b> of the vote and " + won + " of 22 regions." +
       (n === 1 ? " You serve a second term." : " Your party's candidate succeeds you, and the government carries on.") +

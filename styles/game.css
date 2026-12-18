@@ -320,6 +320,8 @@ button.dangerbtn{background:linear-gradient(180deg,#a83a32,#7d2a24);border-color
 .seat{min-height:44px;padding:4px 2px;position:relative;font-size:18px;border-width:2px}
 .seat.D{border-color:#4a90d9;background:linear-gradient(180deg,rgba(74,144,217,.42),rgba(20,40,80,.8))}
 .seat.R{border-color:#e0554d;background:linear-gradient(180deg,rgba(224,85,77,.42),rgba(80,24,20,.8))}
+.seat.green{border-color:#22a06b;background:linear-gradient(180deg,rgba(34,160,107,.42),rgba(12,60,40,.8))}
+.seat.blue{border-color:#2f6fdb;background:linear-gradient(180deg,rgba(47,111,219,.42),rgba(16,36,80,.8))}
 .seat.mod{background:var(--panel3);border-style:dashed}
 .seat.flipped{outline:3px solid var(--gold);outline-offset:-1px}
 .seat small{position:absolute;right:5px;top:2px;font-size:10px;color:var(--mut)}

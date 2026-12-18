@@ -60,9 +60,10 @@ function twInvDep(t) {
 function taiwanAutonomy(t) {
   t = t || G.taiwan; var A = TWD().autonomy;
   var trade = twTradeDep(t), inv = twInvDep(t), gap = twValueGap(), net = t.net || 0;
+  var lf = G && G.mode === "tw" && window.tpLawFx ? tpLawFx() : { econAut: 0, polAut: 0 }; // Taiwan game: laws in force
   return { trade: trade, inv: inv, gap: gap, net: net,
-    econ: A.each * (1 - (trade + inv) / 2),
-    pol: A.each * (A.polFloor + (1 - A.polFloor) * gap) * (1 - A.netCut * net),
+    econ: clamp(A.each * (1 - (trade + inv) / 2) + lf.econAut, 0, A.each),
+    pol: clamp(A.each * (A.polFloor + (1 - A.polFloor) * gap) * (1 - A.netCut * net) + lf.polAut, 0, A.each),
     mil: t.demil ? 0 : A.each };
 }
 function twActualNow(t) { var a = taiwanAutonomy(t); return clamp(a.econ + a.pol + a.mil + (t.stepPts || 0), 0, 100); }

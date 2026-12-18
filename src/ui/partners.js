@@ -164,7 +164,6 @@ function openPartnerRegion(s) {
     '<div class="sm mut">📍 here · 🇺🇸 ' + sgn(G.usIdeo) + ' · ' + d.flag + ' avg ' + Math.round(partnerIdeo(s.pid)) +
     (d.ideoAxis === "state-market" ? ' · 🟣 state-led … 🟠 market-led' : ' · 🟣 left … 🟠 right') + '</div>' +
     '<p class="sm mut">😊 follows 🤝 ' + Math.round(p.rel) + ' with ' + d.flag + ', minus 🏛️ US ownership. Game approximations.</p>';
-  if (s.pid === "tw" && window.taiwanRegionLine) h += taiwanRegionLine(s.a);
   if (pendingPInvest && (pendingPInvest.pid !== s.pid || pendingPInvest.a !== s.a)) pendingPInvest = null;
   h += partnerInvestCardHTML(s);
   openSheet(d.flag + " " + s.n, h, "pregion");
