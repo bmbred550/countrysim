@@ -537,3 +537,70 @@ button:focus-visible{outline:3px solid var(--na-brass);outline-offset:2px}
 /* Swing dot sized to the tile: the package's fixed 7px dot at 3px in covered the
    abbreviation on 12-column phone maps (tiles ~21-28px). 7px on large tiles, ~4px at 320px. */
 .tile.swing::after{top:max(1px,min(3px,5%));right:max(1px,min(3px,5%));width:clamp(4px,17%,7px);height:auto;aspect-ratio:1/1}
+
+/* Engineering note (Claude): the pack's :root tokens --ink/--gold/--serif/... are renamed with a
+   --ma- prefix below, same values. In the game --ink is the text colour and the country skins set
+   --ink/--gold on body, so the original names would have turned the ink fallbacks near-white. */
+/* Midnight Atlas — painted layer. Append after night-atlas.css in game.css.
+   Painter: Cucu. 70% ink / 20% parchment+pigment / 10% gold leaf. */
+:root{
+  --ma-ink:#0b132b; --ma-mineral:#1b4f5e; --ma-vermilion:#c7503a;
+  --ma-plum:#4a2e4f; --ma-parchment:#e8dcc3; --ma-gold:#c9a44a;
+  --ma-serif:Georgia,'Times New Roman',serif;
+}
+/* Painted header band for sheets: title overlaid, content scrolls below. */
+.arthead{position:relative;height:148px;border-radius:16px;overflow:hidden;
+  background:var(--ma-ink) center/cover no-repeat;margin:0 0 12px}
+.arthead::after{content:'';position:absolute;inset:0;
+  background:linear-gradient(180deg,transparent 35%,rgba(11,19,43,.88))}
+.arthead>h2,.arthead>.arthead-title{position:absolute;left:16px;right:16px;bottom:12px;
+  z-index:1;margin:0;color:var(--ma-parchment);font-family:var(--ma-serif);
+  font-size:26px;font-weight:600;letter-spacing:.02em}
+/* Event postcard: light parchment inset on the dark shell. */
+.postcard{background:var(--ma-parchment);color:#2a2118;border-radius:14px;
+  padding:10px 10px 14px;box-shadow:0 18px 44px rgba(0,0,0,.5);
+  transform:rotate(-.6deg)}
+.postcard img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;
+  border-radius:8px}
+.postcard h3{font-family:var(--ma-serif);font-size:24px;margin:12px 6px 4px}
+.postcard p{margin:0 6px;font-size:15px;line-height:1.45}
+.postcard .postmark{float:right;border:1.5px solid rgba(42,33,24,.45);
+  border-radius:50%;width:64px;height:64px;display:grid;place-items:center;
+  font-size:9px;letter-spacing:.12em;text-align:center;transform:rotate(8deg);
+  color:rgba(42,33,24,.7);margin:4px 2px 0 8px}
+/* Painted medallion replacing emoji in sector/education rows. */
+.medallion{width:52px;height:52px;border-radius:50%;object-fit:cover;
+  border:1.5px solid var(--ma-gold);flex:0 0 auto;background:var(--ma-ink)}
+.medallion--sm{width:38px;height:38px}
+/* Country choice card with painted miniature map. */
+.country-art{position:relative;border-radius:16px;overflow:hidden;min-height:104px;
+  background:var(--ma-ink) center/cover no-repeat;border:1px solid rgba(201,164,74,.45)}
+.country-art::after{content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,rgba(11,19,43,.9) 30%,transparent 75%)}
+.country-art>*{position:relative;z-index:1}
+/* Start poster backdrop. */
+.start-poster{background:var(--ma-ink) center/cover no-repeat}
+@media (prefers-reduced-motion:reduce){.postcard{transform:none}}
+
+/* ---------- Midnight Atlas slice 2: start poster + country cards (Claude, to Cucu's spec) ---------- */
+/* Poster painting from ART.startPoster (set inline by src/ui/start.js); this ink veil keeps the
+   title and cards readable over it, and is all that shows if the painting fails to load. */
+#start.start-poster{background-color:var(--ma-ink);background-position:center top;background-size:cover}
+#start.start-poster::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--ma-ink) 20%,transparent),color-mix(in srgb,var(--ma-ink) 55%,transparent) 32%,color-mix(in srgb,var(--ma-ink) 90%,transparent) 70%)}
+#start.start-poster>*{position:relative;z-index:1}
+.ma-poster{text-align:center;padding:10px 0 4px}
+.ma-kicker{font-size:11px;letter-spacing:.34em;text-transform:uppercase;color:var(--na-paper-dim)}
+.ma-title{font-family:var(--ma-serif);font-size:clamp(40px,12vw,56px);font-weight:600;line-height:1.05;margin:8px 0 2px;color:var(--ma-parchment)}
+.ma-title em{font-style:normal;color:var(--ma-gold)}
+.ma-rule{height:1px;margin:14px auto 18px;width:min(100%,420px);background:linear-gradient(90deg,transparent,var(--ma-gold),transparent)}
+.ma-countries{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0 0 8px}
+@media(min-width:700px){.ma-countries{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.country-art.partybtn{display:block;text-align:left;padding:14px 16px;background-color:var(--ma-ink)}
+.country-art h3{margin:0 0 3px;font-family:var(--ma-serif);font-size:19px;font-weight:600;color:var(--ma-parchment)}
+.country-art p{margin:0;max-width:62%;font-size:13px;line-height:1.5;color:var(--mut)}
+.country-art.sel{outline:none;border-color:var(--ma-gold);box-shadow:0 0 0 1px var(--ma-gold)}
+.ma-rules{margin:4px 0 10px}
+.ma-rules summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-family:var(--ma-serif);
+  letter-spacing:.08em;text-transform:uppercase;font-size:13px;color:var(--na-paper-dim)}
+.ma-rules summary::marker{color:var(--ma-gold)}
