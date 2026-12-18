@@ -48,7 +48,7 @@ function twValueGap() {
   return all ? d / all : 0.5;
 }
 function twTradeDep(t) {
-  var A = TWD().autonomy, x = A.trade0 + (t.tradeAdj || 0), d = G.mode === "cn" && G.dip && G.dip.tw;
+  var A = TWD().autonomy, x = A.trade0 + (t.tradeAdj || 0), d = G.dip && (G.mode === "cn" ? G.dip.tw : G.mode === "tw" ? G.dip.cn : null);
   if (d && d.deal > 0) x += A.tradeDeal;
   if (d && d.tariff > 0) x -= A.tradeTariff;
   return clamp(x, 0, 1);
@@ -298,5 +298,5 @@ Object.assign(window, {
   ensureTaiwan, taiwanWish, taiwanActual, taiwanShift, taiwanNeed, taiwanStepCheck, tickTaiwan, registerTaiwan, taiwanReunify,
   taiwanSide, taiwanPolicyData, taiwanPolicyId, taiwanPolicy, canSetTaiwanPolicy, setTaiwanPolicy, taiwanUsDriftParts,
   taiwanCnRelPush, taiwanConfPart, canTaiwanAction, doTaiwanAction, canUsRecognise, usRecogniseTaiwan,
-  taiwanCnDiplo, canCnInvestTaiwan, cnInvestTaiwanNext, cnInvestTaiwan, taiwanAutonomy, twValueGap, canTaiwanNet, taiwanNet,
+  taiwanCnDiplo, canCnInvestTaiwan, cnInvestTaiwanNext, cnInvestTaiwan, taiwanAutonomy, twActualNow, twValueGap, canTaiwanNet, taiwanNet,
 });

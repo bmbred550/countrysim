@@ -1113,6 +1113,43 @@
         return "sum of autonomies · deal 50% / tariffs 20% trade · $5bn −0.5 · network lv2 · same values → floor · demil −20 · old save 11";
       } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
     } },
+    { name: "Taiwan game: budget, chips, Diplo with the US, China, Germany and Mexico", run: function (w) {
+      var g = startTaiwan(w, "blue"), d = w.document, G = g.G;
+      assert(d.querySelectorAll("#dock [data-dock]").length === 7, "Taiwan dock should have 7 buttons");
+      // budget
+      w.openScreen("budget"); assert(d.querySelectorAll("[data-tpbud]").length === 10, "Budget should show 5 sectors");
+      var net0 = G.budget.reserve; d.querySelector('[data-tpbud="industry:1"]').click();
+      assert(G.budget.industry === 19 && G.budget.reserve === net0 - 1, "Budget +1 should take from unspent");
+      for (var i = 0; i < 9; i++) d.querySelector('[data-tpbud="social:-1"]').click();
+      assert(w.tpUnderfunded().length === 1 && w.tpApprovalTarget().parts.some(function (p) { return /underfunded/.test(p[0]); }), "Social below minimum should cost approval");
+      for (i = 0; i < 9; i++) d.querySelector('[data-tpbud="social:1"]').click();
+      // chips follow industry; growth parts list them
+      for (i = 0; i < 8; i++) d.querySelector('[data-tpbud="industry:1"]').click();
+      var c0 = G.chips; play(w, 360); assert(G.chips > c0 + 5, "💾 chips should rise with Industry: " + c0 + " → " + G.chips);
+      assert(w.tpGrowthTarget().parts.some(function (p) { return /chips/.test(p[0]) && p[1] > 0; }), "Chips should add growth");
+      assert(G.rel.us > 35, "Chips should warm the US: " + G.rel.us);
+      // mainland investment: 2 rounds by month 12, none when screened
+      var bn = w.tpMainlandBn(); assert(bn === 4, "Mainland firms should invest $2bn every 6 months: " + bn);
+      // Diplo picker and China actions
+      w.openScreen("diplo"); assert(d.getElementById("pickerBox") && d.querySelectorAll("[data-tpdtab]").length === 4, "Diplo should have the picker with 4 countries");
+      d.querySelector('[data-tpdtab="cn"]').click();
+      var t = w.ensureTaiwan(), econ0 = w.taiwanAutonomy(t).econ, wish0 = w.taiwanWish();
+      g.G.influence = 20; d.querySelector('[data-tpdip="cn:deal"]').click();
+      assert(G.dip.cn.deal > 0 && w.taiwanAutonomy(t).econ < econ0 - 1 && w.taiwanWish() < wish0 - 1.9, "Cross-strait deal: econ autonomy and wish down");
+      assert(w.tpGrowthTarget().parts.some(function (p) { return /🇨🇳 trade deal/.test(p[0]); }), "Deal should add growth");
+      d.querySelector('[data-tpscreen="1"]').click(); assert(G.screen, "Screening on");
+      play(w, 720); assert(w.tpMainlandBn() === bn, "No mainland money while screened");
+      // US actions
+      d.querySelector ? w.openScreen("diplo") : 0; tpd(); function tpd() { var b = d.querySelector('[data-tpdtab="us"]'); if (b) b.click(); }
+      g.G.influence = 20; g.G.treasury = 50; var us0 = G.rel.us, cn0 = G.rel.cn, ch0 = G.chips;
+      d.querySelector('[data-tpdip="us:arms"]').click(); assert(G.arms === 1 && G.rel.us > us0 && G.rel.cn < cn0 && G.treasury === 45, "Arms purchase");
+      d.querySelector('[data-tpdip="us:plant"]').click(); assert(G.chips === ch0 - 4 && G.usCd.plant > 0, "Chip plant in the US");
+      ["de", "mx"].forEach(function (id) { w.openScreen("diplo"); d.querySelector('[data-tpdtab="' + id + '"]').click(); d.querySelector('[data-tpdip="' + id + ':summit"]').click(); assert(G.dip[id].cd > 0, id + " summit"); });
+      ["budget", "economy", "diplo", "menu", "help"].forEach(function (k) { w.openScreen(k); assert(d.getElementById("overlay").classList.contains("open"), k + " did not open"); });
+      assert(!/NaN|undefined/.test(d.getElementById("hud").textContent + d.getElementById("sheetBody").textContent), "No NaN/undefined");
+      w.closeSheet(); start(w, "D", "balanced"); assert(!g.G.mode, "US game after Taiwan");
+      return "7-button dock · budget +/− · underfunded 👍 · 💾 " + Math.round(ch0) + " · 🇨🇳 $" + bn + "bn · deal/screen · arms/plant · DE/MX summits";
+    } },
     { name: "Taiwan game: start, screens, region actions, elections, save and load", run: function (w) {
       var ls = w.localStorage, key = "countrysim.save", backup = ls.getItem(key);
       try {

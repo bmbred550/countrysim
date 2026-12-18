@@ -126,7 +126,11 @@ Pick 🇹🇼 **Taiwan** at the top of the start screen, then a party: 🟢 Gree
 - 👍 **Approval** follows growth, jobs, prices and how close the country's mood is to your line.
 - Tap a region to 🎤 campaign there (◆1, a few points for six months) or 🏗️ invest $5bn (a lasting boost and development).
 - The Map colours regions by your vote, the independence wish, the economy or investment. Politics shows Taiwan's two bars; in a Taiwan game no step toward independence happens on its own.
-- Coming next: the budget and chip economy, diplomacy with the US, China, Germany and Mexico, and the Taiwan question as your own choice.
+- 🏛️ **Budget**: 🛡️ Defence (warms the US, cools China), 💾 Industry (builds the chip stock), 🧑‍🤝‍🧑 Social (approval), 🎓 Education (growth) and ⚡ Energy (prices; shortages below the minimum). A sector below its minimum costs approval.
+- 💾 **Chips**, the silicon shield: the chip stock follows Industry spending and adds growth and US goodwill.
+- 🤝 **Diplo** with the US, China, Germany and Mexico (search box): summits, trade deals for growth, tariffs. From the US you can buy arms or open a chip plant there (goodwill, but fewer chips at home). With China: talks, a cross-strait trade deal (more growth, but less economic autonomy and a lower wish) and 🔍 screening of mainland investment, which otherwise arrives every six months.
+- Doing nothing loses the Year 8 election. Campaigning and investing is enough for Green; Blue also needs cross-strait diplomacy.
+- Coming next: the Taiwan question as your own choice, and demilitarising.
 
 ## Notes
 

@@ -35,7 +35,63 @@ function taiwanFreshGame(partyId) {
     twReg: window.GameData.countries.tw.regions.map(tpMakeReg),
   };
   g.econ.hist.push({ g: g.econ.growth, i: g.econ.infl, f: g.econ.unemp });
+  tpEnsure(g);
   return g;
+}
+
+// Budget, chips and diplomacy state (also fills them in on saves made before they existed).
+function tpEnsure(g) {
+  g = g || G; var P = TP();
+  if (!g.budget) g.budget = Object.assign({}, P.budget.start);
+  if (g.chips == null) g.chips = P.chips.start;
+  if (!g.rel) { g.rel = {}; P.partners.forEach(function (p) { g.rel[p.id] = p.start; }); }
+  if (!g.dip) { g.dip = {}; P.partners.forEach(function (p) { g.dip[p.id] = { deal: 0, tariff: 0, cd: 0 }; }); }
+  if (!g.usCd) g.usCd = { arms: 0, plant: 0 };
+  if (g.screen == null) g.screen = false;
+  if (g.arms == null) g.arms = 0;
+  if (g.mainlandN == null) g.mainlandN = 0;
+  return g;
+}
+
+// ---------- budget ----------
+function tpSector(id) { return TP().budget.sectors.filter(function (c) { return c.id === id; })[0]; }
+function tpUnderfunded() { return TP().budget.sectors.filter(function (c) { return G.budget[c.id] < c.min; }); }
+function tpSpend() { var B = TP().budget; return B.total * (100 - G.budget.reserve) / 100; }
+function tpBudgetShift(id, d) {
+  var b = G.budget;
+  if (d > 0) {
+    var from = b.reserve > 0 ? "reserve" : null;
+    if (!from) { var best = null; Object.keys(b).forEach(function (k) { if (k !== id && k !== "reserve" && (!best || b[k] > b[best])) best = k; }); from = best; }
+    if (!from || b[from] <= 0) return false;
+    b[from]--; b[id]++;
+  } else {
+    if (b[id] <= 0) return false;
+    b[id]--; b.reserve++;
+  }
+  return true;
+}
+function tpOff(id) { return G.budget[id] - tpSector(id).base; }
+
+// ---------- economy ----------
+function tpMainlandBn() { var t = G.taiwan, bn = 0; if (t && t.cnInv) for (var k in t.cnInv) bn += t.cnInv[k]; return bn; }
+// Trend growth, itemised: {total, parts}.
+function tpGrowthTarget() {
+  var P = TP(), E = P.economy, B = P.budget, Dp = P.diplomacy, parts = [], t = E.growth;
+  function add(label, v) { if (Math.abs(v) >= 0.01) { parts.push([label, v]); t += v; } }
+  add("⏳ maturing economy", -G.day / 360 * E.slowdown);
+  var invStock = 0; tpReg().forEach(function (s) { invStock += s.inv; });
+  add("💼 region investment", Math.min(1, invStock * 0.01));
+  add("💾 chips " + Math.round(G.chips), (G.chips - P.chips.start) * P.chips.growth);
+  add("🎓 education", tpOff("education") * B.education);
+  var en = G.budget.energy, emin = tpSector("energy").min;
+  if (en < emin) add("⚡ power shortages", -(emin - en) * B.shortage);
+  P.partners.forEach(function (p) {
+    var d = G.dip[p.id];
+    if (d.deal > 0) add("📦 " + p.flag + " trade deal", Dp.deal.growth[p.id] || 0);
+    if (d.tariff > 0) add("🧾 tariffs on " + p.flag, Dp.tariff.growth);
+  });
+  add("🇨🇳 mainland investment", Math.min(Dp.mainland.growthMax, tpMainlandBn() * Dp.mainland.growthPerBn));
+  return { total: t, parts: parts };
 }
 
 // ---------- votes ----------
@@ -66,6 +122,8 @@ function tpApprovalTarget() {
   add("👷 jobs " + e.unemp.toFixed(1) + "%", -(e.unemp - 3.7) * A.unemp);
   if (e.infl > 2) add("🔥 prices " + e.infl.toFixed(1) + "%", -(e.infl - 2) * A.infl);
   add("💭 wish " + Math.round(taiwanWish()) + " vs your line " + Math.round(tpStance()), A.lineBonus - Math.abs(taiwanWish() - tpStance()) * A.lineGap);
+  add("🧑‍🤝‍🧑 social spending", tpOff("social") * TP().budget.social);
+  var uf = tpUnderfunded(); if (uf.length) add("⚠️ underfunded: " + uf.map(function (c) { return c.icon; }).join(""), -uf.length * TP().budget.underfunded);
   if (G.treasury < 0) add("💸 empty treasury", -4);
   return { total: clamp(t, 5, 95), parts: parts };
 }
@@ -92,15 +150,15 @@ function tpInvest(s) {
 function taiwanTickDay() {
   if (!G || G.over || pendingEvent) return;
   G.day++; G.month = Math.floor(G.day / 30);
+  tpEnsure();
   var D = 1 / 30, P = TP(), E = P.economy, e = G.econ;
-  var invStock = 0; tpReg().forEach(function (s) { invStock += s.inv; });
-  var gT = E.growth - G.day / 360 * E.slowdown + Math.min(1, invStock * 0.01);
+  var gT = tpGrowthTarget().total;
   e.growth = clamp(e.growth + (gT - e.growth) * 0.02, -4, 9);
-  var iT = 1.6 + (e.growth - 3) * 0.6;
+  var iT = 1.6 + (e.growth - 3) * 0.6 - Math.max(0, tpOff("energy")) * P.budget.energyInfl;
   e.infl = clamp(e.infl + (iT - e.infl) * 0.02, -2, 10);
   var uT = 3.7 - (e.growth - 3) * 0.4;
   e.unemp = clamp(e.unemp + (uT - e.unemp) * 0.02, 2, 12);
-  var revenue = E.revenue + (e.growth - 3) * 0.8, spend = E.spend, interest = G.debt * E.interest;
+  var revenue = E.revenue + (e.growth - 3) * 0.8, spend = tpSpend(), interest = G.debt * E.interest;
   G.lastNet = revenue - spend - interest; G.treasury += G.lastNet * D;
   if (G.treasury < 0) { G.debt += -G.treasury; G.treasury = 0; }
   tpReg().forEach(function (s) {
@@ -115,6 +173,8 @@ function taiwanTickDay() {
   var at = tpApprovalTarget(); G.lastParts = at.parts;
   G.approval = clamp(G.approval + (at.total - G.approval) * P.approval.speed * D * 3, 5, 95);
   G.influence = clamp(G.influence + tpInfluenceRate() * D, 0, 24);
+  P.partners.forEach(function (p) { var d = G.dip[p.id]; if (d.deal > 0) d.deal--; if (d.tariff > 0) d.tariff--; if (d.cd > 0) d.cd--; });
+  if (G.usCd.arms > 0) G.usCd.arms--; if (G.usCd.plant > 0) G.usCd.plant--;
   if (G.day % 30 === 0) taiwanMonthEnd();
   if (G.day % 30 === 0 && window.tickJournal) tickJournal(G);
   if (G.day % 30 === 0 && window.tickTaiwan) tickTaiwan(G); // 💭 wish drift (Taiwan's steps are your choice in a Taiwan game)
@@ -125,8 +185,25 @@ function taiwanTickDay() {
   if (sheetKind && !pendingEvent) refreshSheet();
 }
 
+// Month end: 💾 chips move toward the budget's target, relations drift toward base plus budget pushes, mainland investment.
+function tpMonthlyStrait() {
+  var P = TP(), B = P.budget, Dp = P.diplomacy, C = P.chips;
+  var chipsT = clamp(C.start + tpOff("industry") * B.chipsPer, 0, 100);
+  G.chips = clamp(G.chips + (chipsT - G.chips) * B.chipsSpeed, 0, 100);
+  var push = { us: tpOff("defence") * B.defUs + (G.chips - C.start) * C.us, cn: tpOff("defence") * B.defCn + (G.screen ? Dp.mainland.screenRel : 0) };
+  P.partners.forEach(function (p) { G.rel[p.id] = clamp(G.rel[p.id] + (p.base - G.rel[p.id]) * Dp.drift + (push[p.id] || 0), -100, 100); });
+  var M = Dp.mainland;
+  if (G.month % M.every === 0 && !G.screen && G.rel.cn > M.needRel) {
+    var regs = tpReg().slice().sort(function (a, b) { return b.out - a.out; }), s = regs[G.mainlandN % regs.length], t = ensureTaiwan();
+    G.mainlandN++; t.cnInv = t.cnInv || {}; t.cnInv[s.a] = (t.cnInv[s.a] || 0) + M.amount;
+    taiwanShift(M.wish, s.a); t.actual = twActualNow(t);
+    news("🏭 Mainland firms invest " + fmt(M.amount) + " in " + s.n + " — 📈▲ 💭▼ there, 💰 autonomy▼.");
+  }
+}
+
 function taiwanMonthEnd() {
   var e = G.econ;
+  tpMonthlyStrait();
   e.hist.push({ g: e.growth, i: e.infl, f: e.unemp }); if (e.hist.length > 37) e.hist.shift();
   var left = G.nextElection - G.day;
   news("📈 " + e.growth.toFixed(1) + "% · 🔥 " + e.infl.toFixed(1) + "% · 👷 " + e.unemp.toFixed(1) + "% · 👍 " + Math.round(G.approval) + "% · 🗳️ " + tpNationalShare().toFixed(1) + "%.");
@@ -144,6 +221,52 @@ function taiwanMonthEnd() {
     ];
     evs[Math.floor(rnd() * evs.length)]();
   }
+}
+
+// ---------- diplomacy ----------
+function tpPartner(pid) { return TP().partners.filter(function (p) { return p.id === pid; })[0]; }
+function tpDiploNeed(pid) { var Dp = TP().diplomacy.deal; return pid === "cn" ? Dp.needRelCn : Dp.needRel; }
+function tpDiplo(pid, act) {
+  var Dp = TP().diplomacy, d = G.dip[pid], p = tpPartner(pid), cn = pid === "cn";
+  if (!d || !p) return false;
+  if (act === "summit") {
+    if (d.cd > 0) { toast("⏳ " + d.cd + "d"); return false; }
+    if (G.influence < Dp.summit.cost) { toast("Need ◆" + Dp.summit.cost); return false; }
+    G.influence -= Dp.summit.cost; d.cd = Dp.summit.cooldown; G.rel[pid] = clamp(G.rel[pid] + Dp.summit.rel, -100, 100);
+    news((cn ? "🤝 Cross-strait talks" : "🤝 Summit with " + p.flag + " " + p.name) + " — 🤝 +" + Dp.summit.rel + ".");
+  } else if (act === "deal") {
+    if (d.deal > 0) { toast("📦 deal already running"); return false; }
+    if (G.rel[pid] < tpDiploNeed(pid)) { toast("🤝 needs ≥ " + tpDiploNeed(pid)); return false; }
+    if (G.influence < Dp.deal.cost) { toast("Need ◆" + Dp.deal.cost); return false; }
+    G.influence -= Dp.deal.cost; d.deal = Dp.deal.days; d.tariff = 0; G.rel[pid] = clamp(G.rel[pid] + Dp.deal.rel, -100, 100);
+    news("📦 " + (cn ? "Cross-strait trade agreement" : "Trade deal with " + p.flag + " " + p.name) + " — 📈▲ for " + Dp.deal.days + "d" + (cn ? ", 💰 autonomy▼." : "."));
+  } else if (act === "tariff") {
+    if (d.tariff > 0) { d.tariff = 0; news("🧾 Tariffs on " + p.flag + " lifted."); return true; }
+    d.tariff = Dp.tariff.days; d.deal = 0; G.rel[pid] = clamp(G.rel[pid] + Dp.tariff.rel, -100, 100);
+    news("🧾 Tariffs on " + p.flag + " " + p.name + " — 🤝▼" + (cn ? ", 💰 autonomy▲." : "."));
+  } else if (act === "arms" && pid === "us") {
+    var A = Dp.arms;
+    if (G.usCd.arms > 0) { toast("⏳ " + G.usCd.arms + "d"); return false; }
+    if (G.influence < A.cost || G.treasury < A.money) { toast("Need ◆" + A.cost + " + " + fmt(A.money)); return false; }
+    G.influence -= A.cost; G.treasury -= A.money; G.usCd.arms = A.cooldown; G.arms++;
+    G.rel.us = clamp(G.rel.us + A.rel, -100, 100); G.rel.cn = clamp(G.rel.cn + A.cnRel, -100, 100);
+    news("🛡️ US arms package bought — 🇺🇸🤝 +" + A.rel + ", 🇨🇳🤝 " + A.cnRel + ".");
+  } else if (act === "plant" && pid === "us") {
+    var Pl = Dp.plant;
+    if (G.usCd.plant > 0) { toast("⏳ " + G.usCd.plant + "d"); return false; }
+    if (G.influence < Pl.cost) { toast("Need ◆" + Pl.cost); return false; }
+    G.influence -= Pl.cost; G.usCd.plant = Pl.cooldown; G.chips = clamp(G.chips + Pl.chips, 0, 100);
+    G.rel.us = clamp(G.rel.us + Pl.rel, -100, 100);
+    news("🏗️ A Taiwanese chipmaker opens a plant in the US — 🇺🇸🤝 +" + Pl.rel + ", 💾 " + Pl.chips + ".");
+  } else return false;
+  if (cn && Dp.cnWish[act] && !(act === "tariff" && d.tariff <= 0)) taiwanShift(Dp.cnWish[act]);
+  if (G.taiwan) G.taiwan.actual = twActualNow(G.taiwan);
+  return true;
+}
+function tpSetScreen(on) {
+  if (G.screen === on) return;
+  G.screen = on;
+  news(on ? "🔍 Mainland investment screened — no new mainland money, 🇨🇳🤝▼ each month." : "🔓 Mainland investment allowed again.");
 }
 
 function taiwanElection() {
@@ -168,4 +291,5 @@ function taiwanGameOver(kind, detail) {
 }
 
 Object.assign(window, { TP, tpParty, tpReg, tpFind, tpStance, taiwanFreshGame, tpMargin, tpShare, tpNationalShare, tpApprovalTarget,
-  tpInfluenceRate, tpVisit, tpInvest, taiwanTickDay, taiwanMonthEnd, taiwanElection, taiwanGameOver });
+  tpInfluenceRate, tpVisit, tpInvest, tpEnsure, tpSector, tpUnderfunded, tpSpend, tpBudgetShift, tpGrowthTarget, tpMainlandBn,
+  tpMonthlyStrait, tpPartner, tpDiploNeed, tpDiplo, tpSetScreen, taiwanTickDay, taiwanMonthEnd, taiwanElection, taiwanGameOver });

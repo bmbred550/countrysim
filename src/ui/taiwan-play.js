@@ -3,7 +3,7 @@
 // builds HTML from the game globals and publishes its functions on window. src/ui/hud.js and sheet.js hand
 // over to these when G.mode === "tw".
 
-var tpMapMode = "vote", tpRegSort = "margin";
+var tpMapMode = "vote", tpRegSort = "margin", tpDiploCountry = "us";
 function tpWire(sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); }
 function tpPartsHTML(parts) {
   return parts.map(function (p) {
@@ -13,6 +13,7 @@ function tpPartsHTML(parts) {
 
 // ---------- top bar ----------
 function tpRenderHUD() {
+  tpEnsure();
   var e = G.econ, party = tpParty(), left = Math.max(0, G.nextElection - G.day), share = tpNationalShare();
   document.getElementById("hud").innerHTML =
     '<div class="stat" id="clockbox"><span class="date">📅 ' + dateStr() + '</span>' +
@@ -73,11 +74,13 @@ function tpRenderMap() {
 }
 
 // ---------- dock ----------
-var TP_DOCK = [["map", "🗺️", "Map"], ["economy", "📈", "Economy"], ["politics", "🗳️", "Politics"], ["invest", "🏞️", "Regions"], ["menu", "☰", "Menu"]];
+var TP_DOCK = [["map", "🗺️", "Map"], ["budget", "🏛️", "Budget"], ["economy", "📈", "Economy"], ["politics", "🗳️", "Politics"],
+  ["invest", "🏞️", "Regions"], ["diplo", "🤝", "Diplo"], ["menu", "☰", "Menu"]];
 function tpRenderDock() {
   document.getElementById("dock").innerHTML = TP_DOCK.map(function (d) {
-    var badge = (d[0] === "politics" && (G.nextElection - G.day <= 180 || tpNationalShare() < 50)) ? '<span class="badge">!</span>' : "";
-    var sel = sheetKind === d[0] || (d[0] === "invest" && sheetKind === "tpreg") || (d[0] === "menu" && ["news", "help"].indexOf(sheetKind) >= 0);
+    var badge = (d[0] === "politics" && (G.nextElection - G.day <= 180 || tpNationalShare() < 50)) || (d[0] === "budget" && tpUnderfunded().length) ? '<span class="badge">!</span>'
+      : (d[0] === "menu" && window.journalCount && journalCount()) ? '<span class="badge">❗</span>' : "";
+    var sel = sheetKind === d[0] || (d[0] === "invest" && sheetKind === "tpreg") || (d[0] === "menu" && ["news", "help", "journal"].indexOf(sheetKind) >= 0);
     return '<button data-dock="' + d[0] + '" class="' + (sel ? "sel" : "") + '" aria-label="' + d[2] + '"><span class="ic">' + d[1] + '</span><span class="lbl">' + d[2] + '</span>' + badge + '</button>';
   }).join("");
   tpWire("[data-dock]", function (b) { b.onclick = function () { openScreen(b.getAttribute("data-dock")); }; });
@@ -86,7 +89,7 @@ function tpRenderDock() {
 
 // openScreen() in src/ui/sheet.js calls this first in Taiwan mode; true = handled here.
 function tpOpenScreen(k) {
-  if (k === "economy") openTpEconomy(); else if (k === "politics") openTpPolitics(); else if (k === "invest") openTpRegions();
+  if (k === "budget") openTpBudget(); else if (k === "diplo") openTpDiplo(); else if (k === "economy") openTpEconomy(); else if (k === "politics") openTpPolitics(); else if (k === "invest") openTpRegions();
   else if (k === "menu") openTpMenu(); else if (k === "help") openTpHelp();
   else if (k === "tpreg") { if (selected && selected.country === "TW") openTpRegion(selected); }
   else if (k === "end") { /* game-over card stays */ }
@@ -96,7 +99,7 @@ function tpOpenScreen(k) {
 
 // ---------- Economy ----------
 function openTpEconomy() {
-  var e = G.econ;
+  var e = G.econ, gt = tpGrowthTarget();
   var tiles = [["📈 GROWTH", e.growth.toFixed(1) + "%", e.growth >= 3 ? "up" : e.growth < 1.5 ? "down" : "gold", "🎯 3%+"],
     ["🔥 INFLATION", e.infl.toFixed(1) + "%", e.infl > 3 ? "down" : "up", "🎯 ≤2%"],
     ["👷 JOBLESS", e.unemp.toFixed(1) + "%", e.unemp > 4.5 ? "down" : "up", "🎯 ≤3.7%"],
@@ -110,8 +113,61 @@ function openTpEconomy() {
     line("g", "#2dd4bf") + line("i", "#ff6f61") + line("f", "#e8b64c") + '</svg><div class="sm mut">🩵 📈 growth · 🔴 🔥 inflation · 🟡 👷 jobless</div>';
   var h = '<div class="ecotiles">' + tiles.map(function (t) { return '<div class="ecotile"><small>' + t[0] + '</small><span class="v ' + t[2] + '">' + t[1] + '</span><div class="z">' + t[3] + '</div></div>'; }).join("") + '</div>' +
     '<div class="card" style="margin-bottom:9px"><h3>📊 ' + (hist.length - 1) + 'mo</h3>' + chart + '</div>' +
-    '<div class="diagram">Levers: 💼 region investment (📈▲ 👷▼). Budget, 💾 chips and trade come with the next update.</div>';
+    '<div class="card" style="margin-bottom:9px"><h3>📈 Trend growth → ' + gt.total.toFixed(1) + '%</h3>' + tpPartsHTML([["base", TP().economy.growth]].concat(gt.parts)) + '</div>' +
+    '<div class="card" style="margin-bottom:9px"><h3>💾 Chip industry ' + Math.round(G.chips) + '/100</h3>' +
+      meterHTML("💾 silicon shield", G.chips, 0, 100, "#2dd4bf", Math.round(G.chips) + " · start " + TP().chips.start, TP().chips.start) +
+      '<p class="sm mut" style="line-height:1.6">Follows 💾 Industry in the Budget. Above ' + TP().chips.start + ': 📈 +' + TP().chips.growth + ' and 🇺🇸🤝 a little each month per point. 🏗️ US plants lower it.</p></div>' +
+    '<div class="kv"><div><small>💵 REVENUE − SPENDING</small>' + sgn(G.lastNet, 1) + '/mo</div><div><small>🇨🇳 MAINLAND $</small>' + fmt(tpMainlandBn()) + (G.screen ? ' · 🔍 screened' : '') + '</div></div>';
   openSheet("📈 Economy", h, "economy");
+}
+
+// ---------- Budget ----------
+function openTpBudget() {
+  var B = TP().budget;
+  var h = '<div class="kv" style="margin-bottom:9px"><div><small>💰 TREASURY</small><b>' + fmt(G.treasury) + '</b> ' + sgn(G.lastNet, 1) + '/mo</div>' +
+    '<div><small>💳 DEBT</small><b>' + fmt(G.debt) + '</b></div><div><small>🏛️ SPENDING</small>' + fmt(tpSpend(), 1) + '/mo of ' + fmt(B.total) + '</div></div>';
+  h += B.sectors.map(function (c) {
+    var low = G.budget[c.id] < c.min;
+    return '<div class="sector' + (low ? " warn" : "") + '"><div class="shead"><b>' + c.icon + ' ' + c.name + '</b><span class="sm mut">min ' + c.min + '%' + (low ? ' · <span class="down">⚠️ underfunded 👍 −' + B.underfunded + '</span>' : "") + '</span></div>' +
+      '<div class="whyline">' + c.fx + '</div>' +
+      '<div class="stepper"><span class="grow"><b>' + G.budget[c.id] + '%</b> <span class="sm mut">= ' + fmt(B.total * G.budget[c.id] / 100, 1) + '/mo</span></span>' +
+      '<button data-tpbud="' + c.id + ':-1" aria-label="Decrease ' + c.name + ' by 1 percent">−</button><span class="val">' + G.budget[c.id] + '%</span>' +
+      '<button data-tpbud="' + c.id + ':1" aria-label="Increase ' + c.name + ' by 1 percent">+</button></div></div>';
+  }).join("");
+  h += '<div class="sector"><div class="shead"><b>🏦 Unspent (kept in the treasury)</b></div><div class="stepper"><span class="grow"><b>' + G.budget.reserve + '%</b> <span class="sm mut">+ taps take from here first</span></span></div></div>';
+  openSheet("🏛️ Budget", h, "budget");
+  tpWire("[data-tpbud]", function (b) { b.onclick = function () { var p = b.getAttribute("data-tpbud").split(":"); if (tpBudgetShift(p[0], +p[1])) { openTpBudget(); tpRenderHUD(); tpRenderDock(); } }; });
+}
+
+// ---------- Diplo ----------
+function openTpDiplo() {
+  var P = TP(), Dp = P.diplomacy, list = P.partners;
+  if (!list.some(function (p) { return p.id === tpDiploCountry; })) tpDiploCountry = list[0].id;
+  var p = tpPartner(tpDiploCountry), d = G.dip[p.id], r = G.rel[p.id], need = tpDiploNeed(p.id), cn = p.id === "cn";
+  var h = countryPickerHTML(list.map(function (x) { return [x.id, x.flag, x.name]; }), tpDiploCountry, "tw", "data-tpdtab") +
+    '<div class="card" style="margin-bottom:9px"><h3>' + p.flag + ' ' + p.name + ' <span class="sm mut">🤝 ' + Math.round(r) + ' (→ ' + p.base + ')</span></h3>' +
+    '<div class="sm" style="line-height:1.6">' + (d.deal > 0 ? '📦 deal ' + d.deal + 'd · 📈 +' + (Dp.deal.growth[p.id] || 0) + ' ' : "") + (d.tariff > 0 ? '🧾 our tariffs ' + d.tariff + 'd ' : "") +
+      (d.deal <= 0 && d.tariff <= 0 ? '<span class="mut">no deal, no tariffs</span>' : "") + '</div>' +
+    '<div class="btnrow"><button data-tpdip="' + p.id + ':summit" ' + (d.cd > 0 || G.influence < Dp.summit.cost ? "disabled" : "") + '>🤝 ' + (cn ? "Talks" : "Summit") + ' ◆' + Dp.summit.cost + (d.cd > 0 ? ' ⏳' + d.cd + 'd' : ' +' + Dp.summit.rel) + '</button>' +
+    '<button data-tpdip="' + p.id + ':deal" ' + (d.deal > 0 || r < need || G.influence < Dp.deal.cost ? "disabled" : "") + '>📦 ' + (cn ? "Cross-strait deal" : "Trade deal") + ' ◆' + Dp.deal.cost + '</button>' +
+    '<button data-tpdip="' + p.id + ':tariff">' + (d.tariff > 0 ? '🧾 Lift tariffs' : '🧾 Tariffs ' + Dp.tariff.rel) + '</button></div>';
+  if (p.id === "us") {
+    var A = Dp.arms, Pl = Dp.plant;
+    h += '<div class="btnrow"><button data-tpdip="us:arms" ' + (G.usCd.arms > 0 || G.influence < A.cost || G.treasury < A.money ? "disabled" : "") + '>🛡️ Arms ◆' + A.cost + ' + ' + fmt(A.money) + (G.usCd.arms > 0 ? ' ⏳' + G.usCd.arms + 'd' : '') + '</button>' +
+      '<button data-tpdip="us:plant" ' + (G.usCd.plant > 0 || G.influence < Pl.cost ? "disabled" : "") + '>🏗️ Chip plant in US ◆' + Pl.cost + (G.usCd.plant > 0 ? ' ⏳' + G.usCd.plant + 'd' : '') + '</button></div>' +
+      '<p class="sm mut" style="line-height:1.6">🛡️ arms: 🇺🇸🤝 +' + A.rel + ', 🇨🇳🤝 ' + A.cnRel + ' (' + G.arms + ' bought) · 🏗️ plant: 🇺🇸🤝 +' + Pl.rel + ', 💾 ' + Pl.chips + ' · 🛡️ Defence and 💾 chips raise 🇺🇸🤝 each month</p>';
+  }
+  if (cn) {
+    h += '<div class="btnrow"><button data-tpscreen="1" class="' + (G.screen ? "sel" : "") + '">🔍 Screen mainland money</button><button data-tpscreen="0" class="' + (!G.screen ? "sel" : "") + '">🔓 Allow it</button></div>' +
+      '<p class="sm mut" style="line-height:1.6">🇨🇳 $ in Taiwan: ' + fmt(tpMainlandBn()) + '. Allowed: ' + fmt(Dp.mainland.amount) + ' every ' + Dp.mainland.every + ' months (🤝 > ' + Dp.mainland.needRel + '), 📈▲ 💭▼, 💰 autonomy▼. Screened: 🇨🇳🤝 ' + Dp.mainland.screenRel + '/mo.<br>' +
+      '🤝 talks 💭 ' + Dp.cnWish.summit + ' · 📦 deal 💭 ' + Dp.cnWish.deal + ' (needs 🤝 ≥ ' + need + ', 💰 autonomy▼) · 🧾 tariffs 💭 +' + Dp.cnWish.tariff + ' (💰 autonomy▲)</p>';
+  }
+  h += '</div><p class="sm mut" style="line-height:1.6">📦 deal ' + Dp.deal.days + 'd (needs 🤝 ≥ ' + Dp.deal.needRel + ') · 🧾 tariffs 📈 ' + Dp.tariff.growth + ' · relations drift back toward base</p>';
+  if (cn && window.taiwanBarsHTML) h += taiwanBarsHTML({ noPolicy: true });
+  openSheet("🤝 Diplomacy", h, "diplo");
+  wireCountryPicker("tw", "data-tpdtab", function (id) { tpDiploCountry = id; openTpDiplo(); });
+  tpWire("[data-tpdip]", function (b) { b.onclick = function () { var q = b.getAttribute("data-tpdip").split(":"); if (tpDiplo(q[0], q[1])) { openTpDiplo(); tpRenderHUD(); } }; });
+  tpWire("[data-tpscreen]", function (b) { b.onclick = function () { tpSetScreen(b.getAttribute("data-tpscreen") === "1"); openTpDiplo(); }; });
 }
 
 // ---------- Politics ----------
@@ -174,7 +230,9 @@ function openTpMenu() {
   var items = [["news", "📰", "News", "events · monthly prints"], ["help", "❓", "Help", "🔣 legend · rules · 💾 save"],
     ["economy", "📈", "Economy", "📈" + G.econ.growth.toFixed(1) + "% 🔥" + G.econ.infl.toFixed(1) + "%"],
     ["politics", "🗳️", "Politics", "🗳️ " + tpNationalShare().toFixed(1) + "% · 👍 " + Math.round(G.approval) + "%"],
-    ["invest", "🏞️", "Regions", "22 · 💰 " + fmt(G.treasury)]];
+    ["invest", "🏞️", "Regions", "22 · 💰 " + fmt(G.treasury)],
+    ["budget", "🏛️", "Budget", "💰 " + fmt(G.treasury) + " · " + sgn(G.lastNet, 1) + "/mo"],
+    ["diplo", "🤝", "Diplo", TP().partners.length + " countries"]];
   var h = '<div class="menugrid">' + items.map(function (m) {
     return '<button class="menubtn" data-menu="' + m[0] + '" aria-label="' + m[2] + '"><span class="ic">' + m[1] + '</span><span class="lbl">' + m[2] + '</span><span class="sub">' + m[3] + '</span></button>'; }).join("") + '</div>';
   h += '<button id="saveBtn" style="width:100%;margin-bottom:8px">💾 Save now</button><button id="restartBtn" style="width:100%">🔄 Restart</button>';
@@ -188,7 +246,9 @@ function openTpHelp() {
     '<div class="diagram"><b>🗳️ Each region</b> votes by 🧭 its lean (' + tpParty().icon + ' ' + tpParty().name + ' is stronger ' + (G.party === "green" ? "in the south" : "in the north and on the islands") + ') · 👍 approval · 📈 growth · 💭 how far its independence wish is from your line (' + Math.round(tpStance()) + ') · 🚶 visits · 💼 investment · ⏳ −' + V.fatigue + ' per term served.</div>' +
     '<div class="diagram"><b>👍 Approval</b> follows 📈 growth (3%+), 👷 jobs, 🔥 prices and 💭 the national wish vs your line. ◆ grows faster with approval.</div>' +
     '<div class="diagram"><b>🏞️ Regions</b> 🚶 visit ◆' + R.visit.cost + ' (⏳' + R.visit.cooldown + 'd) · 💼 invest ' + fmt(R.invest.amount) + '.</div>' +
-    '<div class="diagram"><b>🇹🇼 Status</b> 💭 independence wish drifts up over time · 🏛️ actual independence = 💰 economic + 🗳️ political + 🛡️ military autonomy + 📜 formal steps (Politics tab). Taking steps, the budget, 💾 chips and diplomacy come in the next updates.</div>' +
+    '<div class="diagram"><b>🏛️ Budget</b> 🛡️ Defence (🇺🇸🤝▲ 🇨🇳🤝▼) · 💾 Industry (chip stock → 📈 and 🇺🇸🤝) · 🧑‍🤝‍🧑 Social (👍) · 🎓 Education (📈) · ⚡ Energy (🔥▼, shortages below the minimum). Below a minimum: 👍 −' + TP().budget.underfunded + '.</div>' +
+    '<div class="diagram"><b>🤝 Diplo</b> 🇺🇸 🇨🇳 🇩🇪 🇲🇽: summits, trade deals (📈) and tariffs. 🇺🇸 arms and chip plants. 🇨🇳 cross-strait deal (📈 but 💰 autonomy▼, 💭▼) and 🔍 screening of mainland investment.</div>' +
+    '<div class="diagram"><b>🇹🇼 Status</b> 💭 independence wish drifts up over time · 🏛️ actual independence = 💰 economic + 🗳️ political + 🛡️ military autonomy + 📜 formal steps (Politics tab). Taking steps comes in the next update.</div>' +
     '<div class="diagram"><b>🔣 Legend</b><br>👍 approval · 🗳️ vote share · 💭 independence wish · 🏛️ actual independence · ◆ political capital · 💰 treasury · 💳 debt · ⏳ cooldown</div>' +
     '<div class="diagram"><b>💾 Save</b> autosave each month (this browser only) · one slot</div>' +
     '<button id="saveBtn" style="width:100%;margin-bottom:8px">💾 Save now</button><button id="restartBtn" style="width:100%">🔄 Restart</button>';
@@ -211,5 +271,5 @@ function openTaiwanEnd(title, detail) {
   window.showEndCard(); renderAll();
 }
 
-Object.assign(window, { tpRenderHUD, tpRenderMap, tpRenderDock, tpOpenScreen, openTpEconomy, openTpPolitics, openTpRegions, openTpRegion,
+Object.assign(window, { tpRenderHUD, tpRenderMap, tpRenderDock, tpOpenScreen, openTpBudget, openTpDiplo, openTpEconomy, openTpPolitics, openTpRegions, openTpRegion,
   openTpMenu, openTpHelp, openTaiwanEnd });
