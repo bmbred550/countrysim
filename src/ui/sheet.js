@@ -24,6 +24,7 @@ function closeSheet(){document.getElementById("overlay").classList.remove("open"
 
 function openScreen(k){
   if(G&&G.mode==="cn"&&k!=="map"&&k!=="news"&&cnOpenScreen(k))return; // 🇨🇳 China mode screens (src/ui/china.js)
+  if(G&&G.mode==="tw"&&k!=="map"&&k!=="news"&&tpOpenScreen(k))return; // 🇹🇼 Taiwan mode screens (src/ui/taiwan-play.js)
   if(k==="map"){closeSheet();return;}
   if(k==="budget")openBudget(); else if(k==="economy")openEconomy();
   else if(k==="politics")openPolitics(); else if(k==="invest")openInvest();

@@ -40,6 +40,15 @@
     return w.__game;
   }
 
+  // Start a Taiwan-mode game the same way the start screen does (🇹🇼 country, then a party).
+  function startTaiwan(w, party) {
+    w.document.querySelector('[data-country="tw"]').click();
+    w.pendingTwParty = party || "green";
+    w.document.getElementById("startBtn").click();
+    w.pendingCountry = "us"; w.renderStances();
+    return w.__game;
+  }
+
   function snapshot(w) {
     var g = w.__game;
     return JSON.stringify({ G: g.G, US: g.US, MX: g.MX, PR: g.PR, rng: g.RNG.s });
@@ -966,16 +975,18 @@
     } },
     { name: "Taiwan status: independence wish drifts, actual independence moves by steps", run: function (w) {
       var g = start(w, "D", "balanced"), d = w.document, t = w.ensureTaiwan();
-      assert(Math.abs(w.taiwanWish() - 50) < 1e-9 && t.actual === 20, "Taiwan should start at wish 50, actual 20");
+      var au = w.taiwanAutonomy(t), a0 = t.actual;
+      assert(Math.abs(w.taiwanWish() - 50) < 1e-9 && Math.abs(au.econ - 15.5) < 1e-9 && au.mil === 20 && a0 > 45 && a0 < 55 && t.stepPts === 0,
+        "Taiwan should start at wish 50, actual ~50 from autonomies (got " + a0 + ")");
       assert(w.taiwanWish("TN") > w.taiwanWish() && w.taiwanWish("KM") < w.taiwanWish(), "Tainan should want independence more, Kinmen less");
       var w0 = w.taiwanWish(); play(w, 360);
-      assert(Math.abs(w.taiwanWish() - w0 - 1.5) < 1e-6 && t.actual === 20, "Wish should drift +1.5 in a year with no step, got " + (w.taiwanWish() - w0));
+      assert(Math.abs(w.taiwanWish() - w0 - 1.5) < 1e-6 && t.actual === a0, "Wish should drift +1.5 in a year with no step, got " + (w.taiwanWish() - w0));
       // referendum at wish 60, then nothing for a year, then recognitions (constitution needs 70)
       w.taiwanShift(60 - w.taiwanWish()); var cn0 = g.G.partners.cn.rel;
       w.tickTaiwan(g.G);
-      assert(t.steps.referendum === 1 && t.actual === 30 && Math.abs(g.G.partners.cn.rel - (cn0 - 4)) < 1e-9, "Referendum: actual +10, China −4");
-      w.tickTaiwan(g.G); assert(t.actual === 30, "Two steps in one year");
-      t.last -= 360; w.tickTaiwan(g.G); assert(t.steps.recognition === 1 && t.actual === 35, "Recognition should come next at wish 60");
+      assert(t.steps.referendum === 1 && Math.abs(t.actual - a0 - 5) < 1e-9 && Math.abs(g.G.partners.cn.rel - (cn0 - 4)) < 1e-9, "Referendum: actual +5, China −4");
+      w.tickTaiwan(g.G); assert(t.stepPts === 5, "Two steps in one year");
+      t.last -= 360; w.tickTaiwan(g.G); assert(t.steps.recognition === 1 && t.stepPts === 8, "Recognition should come next at wish 60");
       w.taiwanShift(40); for (var i = 0; i < 8; i++) { t.last -= 360; w.tickTaiwan(g.G); }
       assert(!t.steps.usrecog && !t.steps.unseat && t.steps.constitution && t.steps.recognition === 3 && t.steps.unobserver,
         "US game: no US recognition without the US, no UN seat under China's veto");
@@ -1002,7 +1013,7 @@
       var rc = w.canUsRecognise(); assert(w.usRecogniseTaiwan() && t.usRecognised && !w.canUsRecognise().ok, "US recognition failed: " + rc.why + " ◆" + g.G.influence);
       w.journalApply({ wish: 3 }); assert(Math.abs(w.taiwanWish() - w0 - 3.225) < 1e-9, "Journal wish effect failed");
       w.taiwanShift(80 - w.taiwanWish()); for (var i = 0; i < 8; i++) { t.last -= 360; w.tickTaiwan(g.G); }
-      assert(t.steps.usrecog && !t.steps.unseat && t.actual === 80, "US game: US recognition should happen, UN seat never (actual " + t.actual + ")");
+      assert(t.steps.usrecog && !t.steps.unseat && t.stepPts === 32 && !t.full, "US game: US recognition should happen, UN seat never (steps " + t.stepPts + ")");
       g.openScreen("journal"); d.querySelector('[data-jtab="cn"]').click();
       assert(d.querySelector('[data-twpol="ambiguity"]') && d.getElementById("twStatus"), "US Journal China tab should show the Taiwan policy");
       // China game
@@ -1017,13 +1028,14 @@
       // reunification talks
       w.taiwanShift(20 - w.taiwanWish()); g.G.month = Math.max(g.G.month, 12); w.tickJournal(g.G);
       var j = w.ensureJournal(); assert(j.events.cnm_tw_talks && j.events.cnm_tw_talks.state === "open", "Reunification talks did not open");
-      t.actual = 40; t.steps = { referendum: 1 }; var c0 = g.G.confidence; g.G.influence = 5;
-      assert(w.chooseJournal("cnm_tw_talks", 0) && t.actual === 20 && !t.steps.referendum && g.G.confidence === Math.min(100, c0 + 15), "Talks should reset independence, ⭐+15");
+      t.stepPts = 5; t.steps = { referendum: 1 }; var c0 = g.G.confidence; g.G.influence = 5;
+      assert(w.chooseJournal("cnm_tw_talks", 0) && t.stepPts === 0 && t.demil && w.taiwanAutonomy(t).mil === 0 && !t.steps.referendum && g.G.confidence === Math.min(100, c0 + 15),
+        "Talks should undo the steps, end Taiwan's own army, ⭐+15");
       // support independence → steps every 6 months, no veto, full independence
       t.polDay -= 360; assert(w.setTaiwanPolicy("support") && w.taiwanNeed("noVeto"), "Support should lift the veto");
       g.G.rel.us = -50; w.taiwanShift(90 - w.taiwanWish()); c0 = g.G.confidence;
       for (i = 0; i < 9; i++) { t.last -= 180; w.tickTaiwan(g.G); }
-      assert(t.actual === 100 && t.full && t.steps.unseat && g.G.confidence === c0, "Supported Taiwan should reach a UN seat with no ⭐ cost (" + t.actual + ")");
+      assert(t.stepPts === 40 && t.full && t.steps.unseat && g.G.confidence === c0, "Supported Taiwan should reach a UN seat with no ⭐ cost (" + t.stepPts + ")");
       g.openScreen("menu"); d.querySelector('[data-menu="journal"]').click(); d.querySelector('[data-jtab="tw"]').click();
       assert(d.querySelector('[data-twpol="claim"]') && d.querySelector('[data-twact="sponsor"]'), "China Journal Taiwan tab should show policy and actions");
       return "US: Back Taipei, drift part, recognition, no UN seat · China: claim, incentives, blockade delay, talks reset, support → UN seat";
@@ -1078,6 +1090,138 @@
       d.querySelector('[data-cndtab="de"]').click(); assert(d.querySelector('[data-cndip="de:summit"]') && !d.querySelector('[data-cndip="us:summit"]'), "China picker failed");
       return "empty → 4 · 'tai' → 🇹🇼 · no match note · pick 🇩🇪 → recent · survives a day · China: one card, no top-bar relations";
     } },
+    { name: "Taiwan autonomies: trade, investment, values, influence network, army, old saves", run: function (w) {
+      var ls = w.localStorage, key = "countrysim.save", backup = ls.getItem(key);
+      try {
+        var g = startChina(w, "prosperity"), t = w.ensureTaiwan(), au = w.taiwanAutonomy(t), a0 = t.actual;
+        assert(Math.abs(a0 - (au.econ + au.pol + au.mil)) < 1e-9 && au.net === 1, "Actual should be the sum of the autonomies, network lv1");
+        g.G.influence = 20; g.G.rel.tw = 10;
+        assert(w.cnDiplo("tw", "deal") && Math.abs(w.taiwanAutonomy(t).trade - 0.5) < 1e-9 && w.ensureTaiwan().actual < a0, "Trade deal should raise trade dependence to 50%");
+        assert(w.cnDiplo("tw", "tariff") && Math.abs(w.taiwanAutonomy(t).trade - 0.2) < 1e-9, "Tariffs should cut trade dependence to 20%");
+        var e0 = w.taiwanAutonomy(t).econ; w.cnInvestTaiwan("TN"); assert(Math.abs(w.taiwanAutonomy(t).econ - (e0 - 20 * 0.05 / 2)) < 1e-9, "$5bn should cost 0.5 economic autonomy");
+        var p0 = w.taiwanAutonomy(t).pol; assert(w.taiwanNet(1) && t.net === 2 && w.taiwanAutonomy(t).pol < p0, "Expanding the network should lower political autonomy");
+        assert(!w.canTaiwanNet(1).ok, "Network cooldown missing");
+        t.values = Object.assign({}, w.GameData.countries.cn.values); var gapPol = w.taiwanAutonomy(t).pol;
+        assert(w.twValueGap() === 0 && Math.abs(gapPol - 20 * 0.5 * 0.8) < 1e-9, "Same values as China: political autonomy at its floor");
+        delete t.values; t.demil = true; assert(w.ensureTaiwan().actual < a0 - 15, "Demilitarising should drop the 20 military points");
+        t.demil = false;
+        // a US game: China's network sits at lv1, no exposure rolls
+        g = start(w, "D", "balanced"); t = w.ensureTaiwan(); assert(t.net === 1 && !w.canTaiwanNet(1).ok, "US game: network fixed at lv1");
+        // an old save (before the autonomies) re-counts its steps
+        play(w, 60); t.steps = { referendum: 1, recognition: 2 }; delete t.stepPts; delete t.net; g.saveGame(true);
+        assert(g.loadGame() && w.ensureTaiwan().stepPts === 11 && g.G.taiwan.net === 1, "Old save steps should re-count to 11");
+        return "sum of autonomies · deal 50% / tariffs 20% trade · $5bn −0.5 · network lv2 · same values → floor · demil −20 · old save 11";
+      } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
+    } },
+    { name: "Taiwan game: budget, chips, Diplo with the US, China, Germany and Mexico", run: function (w) {
+      var g = startTaiwan(w, "blue"), d = w.document, G = g.G;
+      assert(d.querySelectorAll("#dock [data-dock]").length === 7, "Taiwan dock should have 7 buttons");
+      // budget
+      w.openScreen("budget"); assert(d.querySelectorAll("[data-tpbud]").length === 10, "Budget should show 5 sectors");
+      var net0 = G.budget.reserve; d.querySelector('[data-tpbud="industry:1"]').click();
+      assert(G.budget.industry === 19 && G.budget.reserve === net0 - 1, "Budget +1 should take from unspent");
+      for (var i = 0; i < 9; i++) d.querySelector('[data-tpbud="social:-1"]').click();
+      assert(w.tpUnderfunded().length === 1 && w.tpApprovalTarget().parts.some(function (p) { return /underfunded/.test(p[0]); }), "Social below minimum should cost approval");
+      for (i = 0; i < 9; i++) d.querySelector('[data-tpbud="social:1"]').click();
+      // chips follow industry; growth parts list them
+      for (i = 0; i < 8; i++) d.querySelector('[data-tpbud="industry:1"]').click();
+      var c0 = G.chips; play(w, 360); assert(G.chips > c0 + 5, "💾 chips should rise with Industry: " + c0 + " → " + G.chips);
+      assert(w.tpGrowthTarget().parts.some(function (p) { return /chips/.test(p[0]) && p[1] > 0; }), "Chips should add growth");
+      assert(G.rel.us > 35, "Chips should warm the US: " + G.rel.us);
+      // mainland investment: 2 rounds by month 12, none when screened
+      var bn = w.tpMainlandBn(); assert(bn === 4, "Mainland firms should invest $2bn every 6 months: " + bn);
+      // Diplo picker and China actions
+      w.openScreen("diplo"); assert(d.getElementById("pickerBox") && d.querySelectorAll("[data-tpdtab]").length === 4, "Diplo should have the picker with 4 countries");
+      d.querySelector('[data-tpdtab="cn"]').click();
+      var t = w.ensureTaiwan(), econ0 = w.taiwanAutonomy(t).econ, wish0 = w.taiwanWish();
+      g.G.influence = 20; d.querySelector('[data-tpdip="cn:deal"]').click();
+      assert(G.dip.cn.deal > 0 && w.taiwanAutonomy(t).econ < econ0 - 1 && w.taiwanWish() < wish0 - 1.9, "Cross-strait deal: econ autonomy and wish down");
+      assert(w.tpGrowthTarget().parts.some(function (p) { return /🇨🇳 trade deal/.test(p[0]); }), "Deal should add growth");
+      d.querySelector('[data-tpscreen="1"]').click(); assert(G.screen, "Screening on");
+      play(w, 720); assert(w.tpMainlandBn() === bn, "No mainland money while screened");
+      // US actions
+      d.querySelector ? w.openScreen("diplo") : 0; tpd(); function tpd() { var b = d.querySelector('[data-tpdtab="us"]'); if (b) b.click(); }
+      g.G.influence = 20; g.G.treasury = 50; var us0 = G.rel.us, cn0 = G.rel.cn, ch0 = G.chips;
+      d.querySelector('[data-tpdip="us:arms"]').click(); assert(G.arms === 1 && G.rel.us > us0 && G.rel.cn < cn0 && G.treasury === 45, "Arms purchase");
+      d.querySelector('[data-tpdip="us:plant"]').click(); assert(G.chips === ch0 - 4 && G.usCd.plant > 0, "Chip plant in the US");
+      ["de", "mx"].forEach(function (id) { w.openScreen("diplo"); d.querySelector('[data-tpdtab="' + id + '"]').click(); d.querySelector('[data-tpdip="' + id + ':summit"]').click(); assert(G.dip[id].cd > 0, id + " summit"); });
+      ["budget", "economy", "diplo", "menu", "help"].forEach(function (k) { w.openScreen(k); assert(d.getElementById("overlay").classList.contains("open"), k + " did not open"); });
+      assert(!/NaN|undefined/.test(d.getElementById("hud").textContent + d.getElementById("sheetBody").textContent), "No NaN/undefined");
+      w.closeSheet(); start(w, "D", "balanced"); assert(!g.G.mode, "US game after Taiwan");
+      return "7-button dock · budget +/− · underfunded 👍 · 💾 " + Math.round(ch0) + " · 🇨🇳 $" + bn + "bn · deal/screen · arms/plant · DE/MX summits";
+    } },
+    { name: "Taiwan game: your steps, China's answers, pacts, demilitarising, invasion, Journal", run: function (w) {
+      var g = startTaiwan(w, "green"), d = w.document, G = g.G, t = w.ensureTaiwan();
+      // steps: locked until the wish is high enough, then yours for ◆3, one a year
+      w.openScreen("politics"); assert(d.getElementById("tpSecurity") && d.querySelectorAll("[data-twtake]").length === 6 && !d.querySelector("[data-twpol]"), "Politics: security card and 6 step buttons, no policy");
+      assert(d.querySelector('[data-twtake="referendum"]').disabled, "Referendum locked at 💭 50");
+      w.taiwanShift(15); G.influence = 20; w.openScreen("politics");
+      var cn0 = G.rel.cn, a0 = t.actual; d.querySelector('[data-twtake="referendum"]').click();
+      assert(t.steps.referendum === 1 && G.influence === 17 && G.rel.cn === cn0 - 10 && t.actual > a0 + 4.9 && G.press.drills > 0, "Referendum: ◆3, 🇨🇳 −10, +5, drills");
+      assert(w.tpGrowthTarget().parts.some(function (p) { return /drills/.test(p[0]); }), "Drills hit growth");
+      var tn = w.tpMargin(w.tpFind("TN")).parts.filter(function (p) { return /step/.test(p[0]); })[0], km = w.tpMargin(w.tpFind("KM")).parts.filter(function (p) { return /step/.test(p[0]); })[0];
+      assert(tn && tn[1] > 0 && km && km[1] < 0, "A step helps in the south, hurts on Kinmen");
+      assert(!w.tpCanStep("recognition").ok && /⏳/.test(w.tpCanStep("recognition").why), "One step a year");
+      assert(!w.taiwanNeed("usRecognises") && /🇺🇸🤝/.test(w.taiwanNeedText("usRecognises")), "US recognition needs US relations in a Taiwan game");
+      // China's answers: sanctions and the blockade threat (a decision card)
+      G.rel.cn = -70; t.stepPts = 30; t.actual = w.twActualNow(t); assert(w.taiwanActual() >= 70, "actual ≥ 70 for the test");
+      G.rel.us = 60; w.tpQuestionMonth(); assert(G.press.sanc > 0 && g.pending && /Blockade/.test(g.pending.title), "Sanctions and blockade threat");
+      var ap0 = G.approval; g.chooseEvent(0); assert(G.approval > ap0 + 3 && !g.pending, "Standing firm with US backing works");
+      // pacts
+      G.rel.us = 65; G.influence = 20; w.openScreen("diplo"); d.querySelector('[data-tpdtab="us"]').click();
+      assert(!d.querySelector('[data-tppact="us"]').disabled, "US pact available at 🇺🇸🤝 65");
+      // demilitarise without a pact → countdown → invasion
+      G.pact = null; G.rel.us = 35; var def = G.budget.defence, res = G.budget.reserve;
+      w.openScreen("politics"); d.querySelector('[data-tpsec="demil"]').click();
+      assert(t.demil && w.taiwanAutonomy(t).mil === 0 && G.budget.defence === 2 && G.budget.reserve === res + def - 2 && G.invadeAt === G.day + 360, "Demilitarise: defence 2%, autonomy 0, countdown 360d");
+      assert(!w.tpUnderfunded().some(function (c) { return c.id === "defence"; }) && d.getElementById("tpThreat"), "No underfunded defence; HUD warning");
+      // a pact clears the threat, a lapse brings it back sooner
+      G.rel.us = 65; G.influence = 20; assert(w.tpPact("us") && !G.invadeAt, "US pact clears the threat");
+      G.rel.us = 30; w.tpQuestionMonth(); assert(!G.pact && G.invadeAt === G.day + 180, "Pact lapses → 180d");
+      play(w, G.day + 181);
+      assert(G.over && G.endKind === "twinvaded", "No protection → invaded: " + G.endKind);
+      // Journal in a Taiwan game
+      g = startTaiwan(w, "blue"); G = g.G; w.openScreen("journal");
+      assert(d.querySelectorAll("[data-jgoal]").length >= 3 && /Taiwan/.test(d.getElementById("sheetTitle") ? d.getElementById("sheetTitle").textContent : "Taiwan"), "Journal shows Taiwan goals");
+      // rearm
+      w.tpDemilitarise(); G.treasury = 100; G.influence = 20; assert(w.tpRearm() && G.rearmAt > G.day, "Rearm starts");
+      w.tpPact; G.rel.cn = 40; G.influence = 20; assert(w.tpPact("cn") && G.pact === "cn" && !G.invadeAt, "Peace agreement protects");
+      play(w, G.rearmAt + 1); assert(!w.ensureTaiwan().demil, "Army rebuilt after 720d");
+      assert(!/NaN|undefined/.test(d.getElementById("hud").textContent), "No NaN");
+      w.closeSheet(); start(w, "D", "balanced"); assert(!g.G.mode, "US game after Taiwan");
+      return "steps ◆3 · drills · south+/Kinmen− · sanctions + blockade card · demil → 360d · pact lapse → 180d → invaded · Journal · rearm · peace";
+    } },
+    { name: "Taiwan game: start, screens, region actions, elections, save and load", run: function (w) {
+      var ls = w.localStorage, key = "countrysim.save", backup = ls.getItem(key);
+      try {
+        var g = startTaiwan(w, "green"), d = w.document;
+        assert(g.G.mode === "tw" && g.G.twReg.length === 22 && d.querySelectorAll("[data-tptile]").length === 22, "Taiwan game should start with 22 region tiles");
+        assert(/Green/.test(d.getElementById("hud").textContent) && !/🇩🇪\s*-?\d/.test(d.getElementById("hud").textContent), "Top bar should show the party, no relations");
+        var tn = w.tpFind("TN"), km = w.tpFind("KM");
+        assert(w.tpShare(tn) > 50 && w.tpShare(km) < w.tpShare(tn), "Green should lead in Tainan, trail on Kinmen");
+        ["economy", "politics", "invest", "menu", "help", "news"].forEach(function (k) {
+          w.openScreen(k); assert(d.getElementById("overlay").classList.contains("open"), k + " did not open"); });
+        w.openScreen("politics"); assert(d.getElementById("twStatus") && !d.querySelector("[data-twpol]"), "Politics should show Taiwan's status without a policy");
+        // region actions
+        w.closeSheet(); d.querySelector('[data-tptile="TC"]').click();
+        var tc = w.tpFind("TC"), m0 = w.tpMargin(tc).total, i0 = g.G.influence, t0 = g.G.treasury;
+        d.querySelector('[data-tpact="visit"]').click(); assert(g.G.influence === i0 - 1 && w.tpMargin(tc).total > m0 + 3.9, "Visit: ◆1, margin +4");
+        d.querySelector('[data-tpact="invest"]').click(); assert(g.G.treasury === t0 - 5 && tc.inv === 5, "Invest: $5bn");
+        assert(!w.canTaiwanAction || !w.ensureTaiwan().steps.referendum, "No automatic steps in a Taiwan game");
+        // elections: a win, then a loss
+        play(w, 1439); g.G.approval = 80; play(w, 1441);
+        assert(g.G.termsWon === 1 && !g.G.over && g.G.lastVote && g.G.lastVote.share >= 50, "Year 4 election should be won at 👍 80");
+        play(w, 2879); g.G.approval = 10; play(w, 2881);
+        assert(g.G.over && g.G.endKind === "twelection", "Year 8 election should be lost at 👍 10");
+        // save and load continue exactly
+        g = startTaiwan(w, "blue"); play(w, 120); assert(g.saveGame(true), "Taiwan save refused");
+        var saved = ls.getItem(key); play(w, 400); var a = snapshot(w);
+        ls.setItem(key, saved); assert(g.loadGame() && g.G.mode === "tw" && g.G.party === "blue", "Taiwan save did not load");
+        play(w, 400); assert(snapshot(w) === a, "Loaded Taiwan game drifted");
+        start(w, "D", "balanced"); assert(!g.G.mode && d.querySelectorAll('[data-tile^="US:"]').length === 51, "US game broken after Taiwan mode");
+        return "22 tiles · TN green, KM less · 6 screens · visit/invest · Y4 win at 👍80 · Y8 loss at 👍10 · save/load identical · US after ok";
+      } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
+    } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);
       if (!golden) return { rows: rows, info: "no recorded golden run to compare" };
@@ -1091,5 +1235,5 @@
     } }
   ];
 
-  root.GAME_CHECKS = { CHECKS: CHECKS, start: start, play: play, snapshot: snapshot, goldenRun: goldenRun, actionsRun: actionsRun };
+  root.GAME_CHECKS = { CHECKS: CHECKS, start: start, startTaiwan: startTaiwan, play: play, snapshot: snapshot, goldenRun: goldenRun, actionsRun: actionsRun };
 })(typeof window !== "undefined" ? window : globalThis);
