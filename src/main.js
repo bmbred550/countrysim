@@ -66,6 +66,7 @@ import "./ui/congress.js?v=46";
 import "./ui/journal.js?v=46";
 import "./ui/taiwan.js?v=46";
 import "./ui/taiwan-play.js?v=46";
+import "./ui/tw-legislature.js?v=46";
 import "./ui/china.js?v=46";
 import "./ui/start.js?v=46";
 

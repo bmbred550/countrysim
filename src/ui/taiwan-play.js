@@ -5,7 +5,7 @@
 
 var tpMapMode = "vote", tpRegSort = "margin", tpDiploCountry = "us";
 // 🗳️ Politics tabs, in the same order as the US: election · legislature · the country question (independence).
-var tpPolTab = "election";
+window.tpPolTab = "election";
 function tpWire(sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); }
 function tpPartsHTML(parts) {
   return parts.map(function (p) {
@@ -27,6 +27,7 @@ function tpRenderHUD() {
     '<span class="stat" title="👍 Approval"><small>👍</small><span class="' + (G.approval < 45 ? "down" : "up") + '">' + Math.round(G.approval) + '%</span></span>' +
     '<span class="stat goldstat" title="Treasury"><small>💰</small><span class="v">' + fmt(G.treasury) + '</span> <span class="sm ' + (G.lastNet >= 0 ? "up" : "down") + '">' + sgn(G.lastNet, 1) + '/mo</span></span>' +
     '<span class="stat" title="◆ political capital — grows faster with 👍 approval (cap ◆24)"><small>◆</small>' + Math.floor(G.influence) + ' <span class="sm mut">+' + tpInfluenceRate().toFixed(1) + '/mo</span></span>' +
+    (window.tpLegChipHTML ? tpLegChipHTML() : "") +
     (G.invadeAt ? '<button class="stat chip down" id="tpThreat" title="Unprotected: invasion threat"><small>⚠️ UNPROTECTED</small>' + Math.max(0, G.invadeAt - G.day) + 'd</button>' : "") +
     '<span class="stat" title="Economy: growth / inflation / jobless"><small>📈 ECON</small>' + e.growth.toFixed(1) + '% · 🔥' + e.infl.toFixed(1) + '% · 👷' + e.unemp.toFixed(1) + '%</span>' +
     '<span class="speed"><button id="btnDay" title="Advance one day">+Day ▸</button>' +
@@ -36,7 +37,8 @@ function tpRenderHUD() {
     '<button data-speed="3" class="' + (speed === 3 ? "sel" : "") + '" title="Fastest">⏩</button></span>';
   document.getElementById("btnDay").onclick = function () { setSpeed(0); if (reshowEvent()) return; tickDay(); };
   document.getElementById("btnPause").onclick = function () { setSpeed(0); };
-  if (document.getElementById("tpThreat")) document.getElementById("tpThreat").onclick = function () { tpPolTab = "indep"; openScreen("politics"); };
+  if (document.getElementById("tpHudBill")) document.getElementById("tpHudBill").onclick = function () { tpOpenDebate(); };
+  if (document.getElementById("tpThreat")) document.getElementById("tpThreat").onclick = function () { window.tpPolTab = "indep"; openScreen("politics"); };
   tpWire("[data-speed]", function (b) { b.onclick = function () { setSpeed(+b.getAttribute("data-speed")); reshowEvent(); }; });
 }
 
@@ -185,19 +187,19 @@ function tpPoliticsTabs() {
 }
 function openTpPolitics() {
   var tabs = tpPoliticsTabs();
-  if (!tabs.some(function (t) { return t[0] === tpPolTab; })) tpPolTab = "election";
+  if (!tabs.some(function (t) { return t[0] === window.tpPolTab; })) window.tpPolTab = "election";
   var top = '<div class="tabs ptabs" role="tablist">' + tabs.map(function (t) {
-      return '<button role="tab" data-tpptab="' + t[0] + '" aria-selected="' + (tpPolTab === t[0]) + '" class="' + (tpPolTab === t[0] ? "sel" : "") + '">' + t[1] + '</button>'; }).join("") + '</div>' +
+      return '<button role="tab" data-tpptab="' + t[0] + '" aria-selected="' + (window.tpPolTab === t[0]) + '" class="' + (window.tpPolTab === t[0] ? "sel" : "") + '">' + t[1] + '</button>'; }).join("") + '</div>' +
     '<div class="infpill" title="Political capital: balance and monthly gain">◆ <b>' + Math.floor(G.influence) + '</b> <span class="sm mut">/ 24 · +' + tpInfluenceRate().toFixed(1) + '/mo</span></div>';
-  var body = tpPolTab === "indep" ? tpIndepHTML() : tpPolTab === "legis" ? tpLegTabHTML() : tpElectionHTML();
+  var body = window.tpPolTab === "indep" ? tpIndepHTML() : window.tpPolTab === "legis" ? tpLegTabHTML() : tpElectionHTML();
   openSheet("🗳️ Politics", top + body, "politics");
   tpWire("[data-tpptab]", function (b) { b.onclick = function () {
-    tpPolTab = b.getAttribute("data-tpptab"); document.getElementById("sheetBody").scrollTop = 0; openTpPolitics(); document.getElementById("sheetBody").scrollTop = 0; }; });
-  if (tpPolTab === "indep") {
+    window.tpPolTab = b.getAttribute("data-tpptab"); document.getElementById("sheetBody").scrollTop = 0; openTpPolitics(); document.getElementById("sheetBody").scrollTop = 0; }; });
+  if (window.tpPolTab === "indep") {
     tpWireSecurity(openTpPolitics);
     if (window.wireTaiwanCard) wireTaiwanCard(openTpPolitics);
   }
-  if (tpPolTab === "legis" && window.tpWireLeg) tpWireLeg(openTpPolitics);
+  if (window.tpPolTab === "legis" && window.tpWireLeg) tpWireLeg(openTpPolitics);
   tpWire("[data-tpr]", function (b) { b.onclick = function () { selected = tpFind(b.getAttribute("data-tpr")); openTpRegion(selected); }; });
 }
 function tpElectionHTML() {
@@ -301,6 +303,7 @@ function openTpHelp() {
   var h = '<div class="diagram"><b>🎯 Goal</b><br>Lead Taiwan for 10 years. 🗳️ Presidential elections in <b>Year 4 and Year 8</b>: 50%+ of the popular vote wins. Win both and reach Year 10.</div>' +
     '<div class="diagram"><b>🗳️ Each region</b> votes by 🧭 its lean (' + tpParty().icon + ' ' + tpParty().name + ' is stronger ' + (G.party === "green" ? "in the south" : "in the north and on the islands") + ') · 👍 approval · 📈 growth · 💭 how far its independence wish is from your line (' + Math.round(tpStance()) + ') · 🚶 visits · 💼 investment · ⏳ −' + V.fatigue + ' per term served.</div>' +
     '<div class="diagram"><b>👍 Approval</b> follows 📈 growth (3%+), 👷 jobs, 🔥 prices and 💭 the national wish vs your line. ◆ grows faster with approval.</div>' +
+    '<div class="diagram"><b>🏛️ Legislative Yuan</b> 20 seats from the popular vote, elected with the president. A bill comes every 3–5 months and is debated for 30 days: lobby legislators for ◆ (n lobbies = ◆n²), 11 votes pass it, laws last 3 years. Propose your own bill for ◆' + TPL_PROPOSE_COST + ' every 6 months. In 🗳️ Politics → 🏛️ Legislature.</div>' +
     '<div class="diagram"><b>🏞️ Regions</b> 🚶 visit ◆' + R.visit.cost + ' (⏳' + R.visit.cooldown + 'd) · 💼 invest ' + fmt(R.invest.amount) + '.</div>' +
     '<div class="diagram"><b>🏛️ Budget</b> 🛡️ Defence (🇺🇸🤝▲ 🇨🇳🤝▼) · 💾 Industry (chip stock → 📈 and 🇺🇸🤝) · 🧑‍🤝‍🧑 Social (👍) · 🎓 Education (📈) · ⚡ Energy (🔥▼, shortages below the minimum). Below a minimum: 👍 −' + TP().budget.underfunded + '.</div>' +
     '<div class="diagram"><b>🤝 Diplo</b> 🇺🇸 🇨🇳 🇩🇪 🇲🇽: summits, trade deals (📈) and tariffs. 🇺🇸 arms and chip plants. 🇨🇳 cross-strait deal (📈 but 💰 autonomy▼, 💭▼) and 🔍 screening of mainland investment.</div>' +
