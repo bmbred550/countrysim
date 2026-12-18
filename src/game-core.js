@@ -493,6 +493,8 @@ function clearSave(){Engine.save.clear(localStorage);}
 function restoreStates(list,saved){
   var byA={};(saved||[]).forEach(function(x){byA[x.a]=x;});
   list.forEach(function(s){if(byA[s.a])Object.assign(s,byA[s.a]);});}
+// Night Atlas country skin (styles/game.css body[data-mode]); set on every start and load.
+function applySkin(){document.body.dataset.mode=G&&G.mode==="cn"?"cn":G&&G.mode==="tw"?"tw":"us";}
 function loadGame(){
   var d=readSave();if(!d){toast("💾 ✗ no usable save");return false;}
   setSpeed(0);restoreStates(US,d.US);restoreStates(MX,d.MX);
@@ -500,7 +502,7 @@ function loadGame(){
   G=d.G;RNG.seed=d.rng.seed>>>0;RNG.s=d.rng.s|0;_evCache.key="";
   pendingEvent=null;pendingReform=null;pendingPInvest=null;selected=null;closeSheet();
   document.getElementById("start").style.display="none";
-  toast("💾 ✓ loaded · "+dateStr());renderAll();return true;}
+  applySkin();toast("💾 ✓ loaded · "+dateStr());renderAll();return true;}
 
 /* ================= SPEED / START ================= */
 function setSpeed(s){
@@ -517,14 +519,14 @@ document.getElementById("startBtn").onclick=function(){
     document.getElementById("start").style.display="none";
     news("🇹🇼 "+tpParty().icon+" "+tpParty().name+". 🗳️ Presidential elections Y4 · Y8 — 50%+ to win, then reach Y10 = 🏆.");
     hint("Tap a region: 🚶 visit · 💼 invest · 🗳️ Politics: polls · +Day/▶.");
-    setSpeed(0);renderAll();return;}
+    setSpeed(0);applySkin();renderAll();return;}
   if(pendingCountry==="cn"){ // 🇨🇳 China mode
     resetPartnerRegions();G=chinaFreshGame(pendingLine);G.seed=RNG.seed;chinaSettle();
     pendingEvent=null;pendingReform=null;pendingPInvest=null;selected=null;
     document.getElementById("start").style.display="none";
     news("🇨🇳 "+cnLine().icon+" "+cnLine().name+". 🏟️ Party Congress Y5 · Y10 — ⭐ 50+ = 🏆.");
     hint("Tap a province: 🏛️/🏢 invest · 🚶 tour · ⭐ Party: policies · +Day/▶.");
-    setSpeed(0);renderAll();return;}
+    setSpeed(0);applySkin();renderAll();return;}
   var stance=STANCES.filter(function(s){return s.id===pendingStance;})[0];
   G=freshGame(stance,pendingParty);G.seed=RNG.seed;G.world=Engine.initWorld();ensureCandidates();initElectionMapTracking();pendingEvent=null;pendingReform=null;pendingPInvest=null;selected=null;mapMode="political";mapView="NA";
   G.immigration=immigrationCalc().flow;
@@ -533,7 +535,7 @@ document.getElementById("startBtn").onclick=function(){
     ". 🗳️ 5/10y = 🏆. ⚖️ "+
     valuesNet().matches+"✓/"+valuesNet().clashes+"✗.");
   hint("Tap state: 🏢 ◆ / 🏛️ 🧾·🏦·💳 · 🏦 idle % in Budget · +Day/▶.");
-  setSpeed(0);renderAll();
+  setSpeed(0);applySkin();renderAll();
 };
 renderStances();
 

@@ -29,24 +29,17 @@ function tileStyle(s){
   return"";
 }
 
+// Night Atlas (DESIGN.md): fixed colour bins from src/ui/map-palette.js, never continuous gradients.
+// Each na*() returns --tile-a/--tile-b/--tile-ink for the .tile rules in styles/game.css.
 function tileBg(s){
   if(mapMode==="political"){
-    if(s.country!==HOME)return"";
-    var r=projRow(s),m=r?r.demMargin:s.lean0,a=Math.min(Math.abs(m),30);
-    var hue=m>=0?212:4,light=72-a*1.15,sat=45+a*1.1;
-    return "background:linear-gradient(180deg,hsl("+hue+","+sat+"%,"+(light+7)+"%),hsl("+hue+","+sat+"%,"+light+"%));color:"+(a<7?"#16233c":"#fff");
+    if(s.country!==HOME)return naIdeology(s.ideo); // non-US tiles show ideology on the political map
+    var r=projRow(s);return naPolitical(r?r.demMargin:s.lean0);
   }
-  if(mapMode==="ideo"){var a=Math.abs(s.ideo),hue=s.ideo<0?272:30,dk=s.ideo<0?0:6;
-    return "background:linear-gradient(180deg,hsl("+hue+","+Math.round(42+a*0.45)+"%,"+
-      Math.round(56-a*0.24-dk)+"%),hsl("+hue+","+Math.round(52+a*0.45)+"%,"+Math.round(42-a*0.2-dk)+"%))";}
-  if(mapMode==="share"){var v=s.country!==HOME?(s.occ?100:s.share):Math.min(100,((s.invPriv||0)+(s.invGov||0))*2);
-    return "background:linear-gradient(180deg,hsl(45,85%,"+Math.round(62-clamp(v,0,100)*0.3)+
-      "%),hsl(38,80%,"+Math.round(46-clamp(v,0,100)*0.24)+"%));color:"+(v>55?"#2c1e04":"#fff");}
-  if(mapMode==="econ")return "background:linear-gradient(180deg,hsl(140,50%,"+Math.round(58-s.dev*0.26)+
-    "%),hsl(150,55%,"+Math.round(42-s.dev*0.2)+"%))";
-  var st=s.country!==HOME?(s.occ?-s.occ.unrest:s.sent):G.approval-50;
-  return "background:linear-gradient(180deg,hsl("+Math.round(clamp((st+60)/1.6,0,130))+",55%,52%),hsl("+
-    Math.round(clamp((st+60)/1.6,0,130))+",60%,38%))";
+  if(mapMode==="ideo")return naIdeology(s.ideo);
+  if(mapMode==="share")return naShare(s.country!==HOME?(s.occ?100:s.share):Math.min(100,((s.invPriv||0)+(s.invGov||0))*2));
+  if(mapMode==="econ")return naEcon(s.dev);
+  return naSentiment(s.country!==HOME?(s.occ?-s.occ.unrest:s.sent):G.approval-50);
 }
 
 function tileVal(s){
@@ -146,7 +139,7 @@ function renderMap(){
    '</div></div>';
   var _main=document.getElementById("main"),_st=_main.scrollTop;
   _main.innerHTML=h;_main.scrollTop=_st;
-  Array.prototype.forEach.call(document.querySelectorAll("[data-mode]"),function(b){
+  Array.prototype.forEach.call(document.querySelectorAll("button[data-mode]"),function(b){
     b.onclick=function(){mapMode=b.getAttribute("data-mode");renderMap();};});
   Array.prototype.forEach.call(document.querySelectorAll("[data-tile]"),function(b){
     b.onclick=function(){var p=b.getAttribute("data-tile").split(":");
