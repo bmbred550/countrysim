@@ -118,6 +118,16 @@ Pick 🇨🇳 **China** at the top of the start screen, then a line: 📈 Reform
 - 🏛️ Budget, 🌱 green / ⛏️ coal, 📜 policies (hukou reform, property rescue, common prosperity tax, tech self-reliance, open door, consumption stimulus, stability drive), 🏞️ state or private investment in provinces, and 🤝 summits, trade deals and tariffs with the US, Germany and Mexico.
 - Standing still loses: trend growth slows every year.
 
+## Playing as Taiwan
+
+Pick 🇹🇼 **Taiwan** at the top of the start screen, then a party: 🟢 Green (leans toward independence) or 🔵 Blue (leans toward closer ties with China).
+
+- **Elections in Year 4 and Year 8**, won region by region across Taiwan's 22 municipalities, cities and counties. Your share in each region follows its 💭 independence wish against your party's line, your 👍 approval and growth. Lose one and the game ends; survive both and finish Year 10 to win.
+- 👍 **Approval** follows growth, jobs, prices and how close the country's mood is to your line.
+- Tap a region to 🎤 campaign there (◆1, a few points for six months) or 🏗️ invest $5bn (a lasting boost and development).
+- The Map colours regions by your vote, the independence wish, the economy or investment. Politics shows Taiwan's two bars; in a Taiwan game no step toward independence happens on its own.
+- Coming next: the budget and chip economy, diplomacy with the US, China, Germany and Mexico, and the Taiwan question as your own choice.
+
 ## Notes
 
 - Symbol-first interface: icons, numbers, and arrows, with a legend in Help (❓).

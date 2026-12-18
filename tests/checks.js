@@ -40,6 +40,15 @@
     return w.__game;
   }
 
+  // Start a Taiwan-mode game the same way the start screen does (🇹🇼 country, then a party).
+  function startTaiwan(w, party) {
+    w.document.querySelector('[data-country="tw"]').click();
+    w.pendingTwParty = party || "green";
+    w.document.getElementById("startBtn").click();
+    w.pendingCountry = "us"; w.renderStances();
+    return w.__game;
+  }
+
   function snapshot(w) {
     var g = w.__game;
     return JSON.stringify({ G: g.G, US: g.US, MX: g.MX, PR: g.PR, rng: g.RNG.s });
@@ -1104,6 +1113,37 @@
         return "sum of autonomies · deal 50% / tariffs 20% trade · $5bn −0.5 · network lv2 · same values → floor · demil −20 · old save 11";
       } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
     } },
+    { name: "Taiwan game: start, screens, region actions, elections, save and load", run: function (w) {
+      var ls = w.localStorage, key = "countrysim.save", backup = ls.getItem(key);
+      try {
+        var g = startTaiwan(w, "green"), d = w.document;
+        assert(g.G.mode === "tw" && g.G.twReg.length === 22 && d.querySelectorAll("[data-tptile]").length === 22, "Taiwan game should start with 22 region tiles");
+        assert(/Green/.test(d.getElementById("hud").textContent) && !/🇩🇪\s*-?\d/.test(d.getElementById("hud").textContent), "Top bar should show the party, no relations");
+        var tn = w.tpFind("TN"), km = w.tpFind("KM");
+        assert(w.tpShare(tn) > 50 && w.tpShare(km) < w.tpShare(tn), "Green should lead in Tainan, trail on Kinmen");
+        ["economy", "politics", "invest", "menu", "help", "news"].forEach(function (k) {
+          w.openScreen(k); assert(d.getElementById("overlay").classList.contains("open"), k + " did not open"); });
+        w.openScreen("politics"); assert(d.getElementById("twStatus") && !d.querySelector("[data-twpol]"), "Politics should show Taiwan's status without a policy");
+        // region actions
+        w.closeSheet(); d.querySelector('[data-tptile="TC"]').click();
+        var tc = w.tpFind("TC"), m0 = w.tpMargin(tc).total, i0 = g.G.influence, t0 = g.G.treasury;
+        d.querySelector('[data-tpact="visit"]').click(); assert(g.G.influence === i0 - 1 && w.tpMargin(tc).total > m0 + 3.9, "Visit: ◆1, margin +4");
+        d.querySelector('[data-tpact="invest"]').click(); assert(g.G.treasury === t0 - 5 && tc.inv === 5, "Invest: $5bn");
+        assert(!w.canTaiwanAction || !w.ensureTaiwan().steps.referendum, "No automatic steps in a Taiwan game");
+        // elections: a win, then a loss
+        play(w, 1439); g.G.approval = 80; play(w, 1441);
+        assert(g.G.termsWon === 1 && !g.G.over && g.G.lastVote && g.G.lastVote.share >= 50, "Year 4 election should be won at 👍 80");
+        play(w, 2879); g.G.approval = 10; play(w, 2881);
+        assert(g.G.over && g.G.endKind === "twelection", "Year 8 election should be lost at 👍 10");
+        // save and load continue exactly
+        g = startTaiwan(w, "blue"); play(w, 120); assert(g.saveGame(true), "Taiwan save refused");
+        var saved = ls.getItem(key); play(w, 400); var a = snapshot(w);
+        ls.setItem(key, saved); assert(g.loadGame() && g.G.mode === "tw" && g.G.party === "blue", "Taiwan save did not load");
+        play(w, 400); assert(snapshot(w) === a, "Loaded Taiwan game drifted");
+        start(w, "D", "balanced"); assert(!g.G.mode && d.querySelectorAll('[data-tile^="US:"]').length === 51, "US game broken after Taiwan mode");
+        return "22 tiles · TN green, KM less · 6 screens · visit/invest · Y4 win at 👍80 · Y8 loss at 👍10 · save/load identical · US after ok";
+      } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
+    } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);
       if (!golden) return { rows: rows, info: "no recorded golden run to compare" };
@@ -1117,5 +1157,5 @@
     } }
   ];
 
-  root.GAME_CHECKS = { CHECKS: CHECKS, start: start, play: play, snapshot: snapshot, goldenRun: goldenRun, actionsRun: actionsRun };
+  root.GAME_CHECKS = { CHECKS: CHECKS, start: start, startTaiwan: startTaiwan, play: play, snapshot: snapshot, goldenRun: goldenRun, actionsRun: actionsRun };
 })(typeof window !== "undefined" ? window : globalThis);

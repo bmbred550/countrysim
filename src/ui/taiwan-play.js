@@ -1,0 +1,215 @@
+// Taiwan mode screens: top bar, region map, dock, Economy, Politics (elections + Taiwan's status), Regions,
+// region sheet, Menu, Help and the end card. Rules in src/systems/taiwan-play.js. Classic-script style:
+// builds HTML from the game globals and publishes its functions on window. src/ui/hud.js and sheet.js hand
+// over to these when G.mode === "tw".
+
+var tpMapMode = "vote", tpRegSort = "margin";
+function tpWire(sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); }
+function tpPartsHTML(parts) {
+  return parts.map(function (p) {
+    return '<div class="sm" style="display:flex;justify-content:space-between;gap:8px"><span>' + p[0] + '</span><b class="' + (p[1] >= 0 ? "up" : "down") + '">' + sgn(p[1], 1) + '</b></div>';
+  }).join("");
+}
+
+// ---------- top bar ----------
+function tpRenderHUD() {
+  var e = G.econ, party = tpParty(), left = Math.max(0, G.nextElection - G.day), share = tpNationalShare();
+  document.getElementById("hud").innerHTML =
+    '<div class="stat" id="clockbox"><span class="date">📅 ' + dateStr() + '</span>' +
+    '<span class="sm mut">Y' + (1 + Math.floor(G.month / 12)) + '/10 · M' + (G.month + 1) + '/120</span>' +
+    '<div id="termbar"><div id="termfill" style="width:' + Math.min(100, G.day / TP().totalDays * 100) + '%"></div></div></div>' +
+    '<span class="stat" title="President of Taiwan and your party"><small>🇹🇼 PRESIDENT</small>' + party.icon + ' You · ' + party.name + '</span>' +
+    '<span class="stat" title="Presidential elections in Year 4 and Year 8; 50% of the vote wins"><small>🗳️ ' + Math.min(2, G.termsWon + 1) + '/2</small>' +
+      (G.over || G.termsWon >= 2 ? "—" : left + "d") + ' · <span class="' + (share >= 50 ? "up" : "down") + '">' + share.toFixed(1) + '%</span></span>' +
+    '<span class="stat" title="👍 Approval"><small>👍</small><span class="' + (G.approval < 45 ? "down" : "up") + '">' + Math.round(G.approval) + '%</span></span>' +
+    '<span class="stat" title="💭 independence wish · 🏛️ actual independence"><small>🇹🇼</small>💭' + Math.round(taiwanWish()) + ' 🏛️' + Math.round(taiwanActual()) + '</span>' +
+    '<span class="stat goldstat" title="Treasury"><small>💰</small><span class="v">' + fmt(G.treasury) + '</span> <span class="sm ' + (G.lastNet >= 0 ? "up" : "down") + '">' + sgn(G.lastNet, 1) + '/mo</span></span>' +
+    '<span class="stat" title="◆ political capital — grows faster with 👍 approval (cap ◆24)"><small>◆</small>' + Math.floor(G.influence) + ' <span class="sm mut">+' + tpInfluenceRate().toFixed(1) + '/mo</span></span>' +
+    '<span class="stat" title="Economy: growth / inflation / jobless"><small>📈 ECON</small>' + e.growth.toFixed(1) + '% · 🔥' + e.infl.toFixed(1) + '% · 👷' + e.unemp.toFixed(1) + '%</span>' +
+    '<span class="speed"><button id="btnDay" title="Advance one day">+Day ▸</button>' +
+    '<button id="btnPause" aria-label="Pause" class="' + (speed === 0 ? "sel" : "") + '">⏸</button>' +
+    '<button data-speed="1" class="' + (speed === 1 ? "sel" : "") + '" title="Play: days tick by">▶</button>' +
+    '<button data-speed="2" class="' + (speed === 2 ? "sel" : "") + '" title="Faster">▶▶</button>' +
+    '<button data-speed="3" class="' + (speed === 3 ? "sel" : "") + '" title="Fastest">⏩</button></span>';
+  document.getElementById("btnDay").onclick = function () { setSpeed(0); if (reshowEvent()) return; tickDay(); };
+  document.getElementById("btnPause").onclick = function () { setSpeed(0); };
+  tpWire("[data-speed]", function (b) { b.onclick = function () { setSpeed(+b.getAttribute("data-speed")); reshowEvent(); }; });
+}
+
+// ---------- map ----------
+function tpTileStyle(s) {
+  var v, hue, sat;
+  if (tpMapMode === "wish") { v = taiwanWish(s.a); hue = v < 50 ? 215 : 42; sat = clamp(12 + Math.abs(v - 50) * 3.2, 12, 90);
+    return "background:linear-gradient(180deg,hsl(" + hue + "," + sat + "%,52%),hsl(" + hue + "," + sat + "%,36%))"; }
+  if (tpMapMode === "econ") return "background:linear-gradient(180deg,hsl(140,50%," + Math.round(58 - s.dev * 0.26) + "%),hsl(150,55%," + Math.round(42 - s.dev * 0.2) + "%))";
+  if (tpMapMode === "invest") { v = Math.min(100, s.inv * 4);
+    return "background:linear-gradient(180deg,hsl(45,85%," + Math.round(62 - v * 0.3) + "%),hsl(38,80%," + Math.round(46 - v * 0.24) + "%));color:" + (v > 55 ? "#2c1e04" : "#fff"); }
+  // vote: your party's colour when you lead, grey-red when you trail
+  var m = tpMargin(s).total, a = Math.min(1, Math.abs(m) / 20);
+  if (m >= 0) { hue = G.party === "green" ? 150 : 218; return "background:linear-gradient(180deg,hsl(" + hue + "," + Math.round(25 + a * 50) + "%,50%),hsl(" + hue + "," + Math.round(30 + a * 50) + "%,34%))"; }
+  return "background:linear-gradient(180deg,hsl(0," + Math.round(10 + a * 45) + "%,48%),hsl(0," + Math.round(12 + a * 45) + "%,32%))";
+}
+function tpTileVal(s) {
+  if (tpMapMode === "wish") return Math.round(taiwanWish(s.a));
+  if (tpMapMode === "econ") return Math.round(s.dev);
+  if (tpMapMode === "invest") return s.inv >= 0.5 ? fmt(s.inv) : "";
+  return Math.round(tpShare(s)) + "%";
+}
+function tpRenderMap() {
+  var modes = [["vote", "🗳️", "Vote"], ["wish", "💭", "Independence wish"], ["econ", "🏭", "Development"], ["invest", "💼", "Investment"]];
+  var h = '<div class="mapwrap"><div class="panel"><div class="maphead"><h2>🇹🇼 Taiwan</h2><span class="modes">' + modes.map(function (m) {
+    return '<button data-tpmode="' + m[0] + '" class="' + (tpMapMode === m[0] ? "sel" : "") + '" title="' + m[2] + '" aria-label="' + m[2] + '">' + m[1] + '</button>';
+  }).join("") + '</span></div>' +
+    '<div class="tilegrid" style="grid-template-columns:repeat(8,1fr)" aria-label="Taiwan tile map">' + tpReg().map(function (s) {
+      var sel = selected && selected.country === "TW" && selected.a === s.a;
+      return '<button class="tile' + (s.a.length >= 3 ? " long" : "") + (sel ? " selected" : "") + '" data-tptile="' + s.a + '" style="grid-column:' + (s.x + 2) + ';grid-row:' + (s.y + 1) + ';' + tpTileStyle(s) +
+        '" aria-label="' + s.n + '" title="' + s.n + '"><b>' + s.a + '</b><span>' + tpTileVal(s) + '</span></button>';
+    }).join("") + '</div>' +
+    '<div class="sm mut" style="text-align:center;margin-top:6px">' + (tpMapMode === "vote" ? tpParty().icon + ' your vote share · colour = you lead / 🔴 trail' :
+      tpMapMode === "wish" ? '💭 🔵 below 50 · 🟡 above' : '22 counties & cities') + ' · tap = details</div></div></div>';
+  var m = document.getElementById("main"), st = m.scrollTop; m.innerHTML = h; m.scrollTop = st;
+  tpWire("[data-tpmode]", function (b) { b.onclick = function () { tpMapMode = b.getAttribute("data-tpmode"); tpRenderMap(); }; });
+  tpWire("[data-tptile]", function (b) { b.onclick = function () { var s = tpFind(b.getAttribute("data-tptile")); selected = s; tpRenderMap(); openTpRegion(s); }; });
+}
+
+// ---------- dock ----------
+var TP_DOCK = [["map", "🗺️", "Map"], ["economy", "📈", "Economy"], ["politics", "🗳️", "Politics"], ["invest", "🏞️", "Regions"], ["menu", "☰", "Menu"]];
+function tpRenderDock() {
+  document.getElementById("dock").innerHTML = TP_DOCK.map(function (d) {
+    var badge = (d[0] === "politics" && (G.nextElection - G.day <= 180 || tpNationalShare() < 50)) ? '<span class="badge">!</span>' : "";
+    var sel = sheetKind === d[0] || (d[0] === "invest" && sheetKind === "tpreg") || (d[0] === "menu" && ["news", "help"].indexOf(sheetKind) >= 0);
+    return '<button data-dock="' + d[0] + '" class="' + (sel ? "sel" : "") + '" aria-label="' + d[2] + '"><span class="ic">' + d[1] + '</span><span class="lbl">' + d[2] + '</span>' + badge + '</button>';
+  }).join("");
+  tpWire("[data-dock]", function (b) { b.onclick = function () { openScreen(b.getAttribute("data-dock")); }; });
+  fitViewport();
+}
+
+// openScreen() in src/ui/sheet.js calls this first in Taiwan mode; true = handled here.
+function tpOpenScreen(k) {
+  if (k === "economy") openTpEconomy(); else if (k === "politics") openTpPolitics(); else if (k === "invest") openTpRegions();
+  else if (k === "menu") openTpMenu(); else if (k === "help") openTpHelp();
+  else if (k === "tpreg") { if (selected && selected.country === "TW") openTpRegion(selected); }
+  else if (k === "end") { /* game-over card stays */ }
+  else return false;
+  return true;
+}
+
+// ---------- Economy ----------
+function openTpEconomy() {
+  var e = G.econ;
+  var tiles = [["📈 GROWTH", e.growth.toFixed(1) + "%", e.growth >= 3 ? "up" : e.growth < 1.5 ? "down" : "gold", "🎯 3%+"],
+    ["🔥 INFLATION", e.infl.toFixed(1) + "%", e.infl > 3 ? "down" : "up", "🎯 ≤2%"],
+    ["👷 JOBLESS", e.unemp.toFixed(1) + "%", e.unemp > 4.5 ? "down" : "up", "🎯 ≤3.7%"],
+    ["💳 DEBT", fmt(G.debt), G.debt > 300 ? "down" : "gold", "💰 " + fmt(G.treasury)]];
+  var hist = e.hist, W = 340, Hh = 110, lo = -1, hi = 7;
+  function X(i) { return 26 + (W - 34) * (hist.length < 2 ? 0 : i / (hist.length - 1)); }
+  function Y(v) { return 8 + (Hh - 26) * (1 - (clamp(v, lo, hi) - lo) / (hi - lo)); }
+  function line(k, c) { return '<polyline fill="none" stroke="' + c + '" stroke-width="2.4" points="' + hist.map(function (p, i) { return X(i).toFixed(1) + "," + Y(p[k]).toFixed(1); }).join(" ") + '"/>'; }
+  var chart = '<svg class="ecochart" viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="Growth, inflation and jobless history">' +
+    [0, 3, 6].map(function (v) { return '<line x1="26" x2="' + (W - 8) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#2b3f61"/><text x="2" y="' + (Y(v) + 4) + '" fill="#9db1c9" font-size="10">' + v + '%</text>'; }).join("") +
+    line("g", "#2dd4bf") + line("i", "#ff6f61") + line("f", "#e8b64c") + '</svg><div class="sm mut">🩵 📈 growth · 🔴 🔥 inflation · 🟡 👷 jobless</div>';
+  var h = '<div class="ecotiles">' + tiles.map(function (t) { return '<div class="ecotile"><small>' + t[0] + '</small><span class="v ' + t[2] + '">' + t[1] + '</span><div class="z">' + t[3] + '</div></div>'; }).join("") + '</div>' +
+    '<div class="card" style="margin-bottom:9px"><h3>📊 ' + (hist.length - 1) + 'mo</h3>' + chart + '</div>' +
+    '<div class="diagram">Levers: 💼 region investment (📈▲ 👷▼). Budget, 💾 chips and trade come with the next update.</div>';
+  openSheet("📈 Economy", h, "economy");
+}
+
+// ---------- Politics ----------
+function openTpPolitics() {
+  var party = tpParty(), share = tpNationalShare(), left = G.nextElection - G.day, at = tpApprovalTarget();
+  var regs = tpReg().slice().sort(function (a, b) { return Math.abs(tpMargin(a).total) - Math.abs(tpMargin(b).total); });
+  var h = '<div class="card goldcard" style="margin-bottom:9px"><h3>🗳️ ' + (G.termsWon >= 2 ? "Both elections won — reach Year 10" : "Presidential election " + (G.termsWon + 1) + "/2 in " + durStr(left)) + '</h3>' +
+    meterHTML(party.icon + " " + party.name, share, 30, 70, share >= 50 ? "#2dd4bf" : "#ff6f61", share.toFixed(1) + "% of the vote · need 50%", 50) +
+    '<p class="sm mut" style="line-height:1.6">Year 4 and Year 8, popular vote. Each region: 🧭 lean · 👍 approval · 📈 economy · 💭 wish vs your line · 🚶 visits · 💼 investment · ⏳ terms in office.</p></div>' +
+    '<div class="card" style="margin-bottom:9px"><h3>👍 Approval ' + Math.round(G.approval) + '% → ' + Math.round(at.total) + '%</h3>' + tpPartsHTML([["base", TP().approval.base]].concat(at.parts)) + '</div>' +
+    '<div class="card" style="margin-bottom:9px"><h3>🎯 Closest regions</h3>' + regs.slice(0, 6).map(function (s) {
+      var sh = tpShare(s);
+      return '<button class="row" data-tpr="' + s.a + '" style="width:100%;margin-bottom:4px"><span class="grow"><b>' + s.n + '</b> <span class="sm mut">👥 ' + s.pop + 'M</span></span><b class="' + (sh >= 50 ? "up" : "down") + '">' + sh.toFixed(1) + '%</b></button>';
+    }).join("") + '</div>';
+  if (window.taiwanBarsHTML) h += taiwanBarsHTML({ noPolicy: true });
+  openSheet("🗳️ Politics", h, "politics");
+  tpWire("[data-tpr]", function (b) { b.onclick = function () { selected = tpFind(b.getAttribute("data-tpr")); openTpRegion(selected); }; });
+}
+
+// ---------- Regions ----------
+function openTpRegions() {
+  var sorts = [["margin", "🗳️"], ["wish", "💭"], ["dev", "🏭"], ["pop", "👥"]];
+  var key = function (s) { return tpRegSort === "margin" ? tpShare(s) : tpRegSort === "wish" ? taiwanWish(s.a) : s[tpRegSort]; };
+  var list = tpReg().slice().sort(function (a, b) { return tpRegSort === "margin" ? key(a) - key(b) : key(b) - key(a); });
+  var h = '<div class="tabs" role="tablist" aria-label="Sort regions">' + sorts.map(function (s) {
+    return '<button role="tab" data-tpsort="' + s[0] + '" class="' + (tpRegSort === s[0] ? "sel" : "") + '" aria-selected="' + (tpRegSort === s[0]) + '">' + s[1] + '</button>'; }).join("") + '</div>' +
+    '<p class="sm mut">💰 ' + fmt(G.treasury) + ' · ◆' + Math.floor(G.influence) + ' · tap a region to act</p>' +
+    list.map(function (s) {
+      var sh = tpShare(s);
+      return '<button class="row card" data-tpr="' + s.a + '" style="margin-bottom:6px"><span class="grow"><b>' + s.n + '</b> <span class="sm mut">' + s.kind + '</span><br>' +
+        '<span class="sm">🗳️ <b class="' + (sh >= 50 ? "up" : "down") + '">' + sh.toFixed(1) + '%</b> · 💭 ' + Math.round(taiwanWish(s.a)) + ' · 🏭 ' + Math.round(s.dev) + ' · 👥 ' + s.pop + 'M' +
+        (s.inv >= 0.5 ? ' · 💼 ' + fmt(s.inv) : "") + '</span></span><span>›</span></button>';
+    }).join("");
+  openSheet("🏞️ Regions", h, "invest");
+  tpWire("[data-tpsort]", function (b) { b.onclick = function () { tpRegSort = b.getAttribute("data-tpsort"); openTpRegions(); }; });
+  tpWire("[data-tpr]", function (b) { b.onclick = function () { selected = tpFind(b.getAttribute("data-tpr")); openTpRegion(selected); }; });
+}
+
+function openTpRegion(s) {
+  var m = tpMargin(s), R = TP().region, sh = tpShare(s);
+  var h = '<div class="kv" style="margin-bottom:9px"><div><small>🗳️ YOUR VOTE</small><b class="' + (sh >= 50 ? "up" : "down") + '">' + sh.toFixed(1) + '%</b></div>' +
+    '<div><small>💭 WISH</small><b>' + Math.round(taiwanWish(s.a)) + '</b> · avg ' + Math.round(taiwanWish()) + '</div>' +
+    '<div><small>🏭 DEVELOPMENT</small>' + Math.round(s.dev) + ' · 👷 ' + s.unemp.toFixed(1) + '%</div>' +
+    '<div><small>🏛️</small>' + s.kind + ' · ' + s.cap + ' · 👥 ' + s.pop + 'M</div>' +
+    '<div><small>💼 INVESTED</small>' + fmt(s.inv, 1) + '</div></div>' +
+    '<div class="sm mut" style="margin-bottom:9px;line-height:1.6">' + s.ind + '<br>' + s.res + ' · ' + s.geo + '</div>' +
+    '<div class="card" style="margin-bottom:9px"><h3>🗳️ Why ' + sgn(m.total, 1) + '</h3>' + tpPartsHTML(m.parts) + '</div>' +
+    '<div class="card"><h3>Actions <span class="sm mut">◆' + Math.floor(G.influence) + ' · 💰 ' + fmt(G.treasury) + '</span></h3><div class="btnrow">' +
+    '<button data-tpact="visit" ' + (s.visitCd > 0 || G.influence < R.visit.cost ? "disabled" : "") + '>🚶 Visit ◆' + R.visit.cost + (s.visitCd > 0 ? ' ⏳' + s.visitCd + 'd' : ' · 🗳️ +' + R.visit.margin) + '</button>' +
+    '<button data-tpact="invest" ' + (G.treasury < R.invest.amount ? "disabled" : "") + '>💼 Invest ' + fmt(R.invest.amount) + '</button></div>' +
+    '<p class="sm mut" style="line-height:1.6">🚶 margin +' + R.visit.margin + ' fading over ' + R.visit.days + 'd · 💼 🏭▲ 👷▼ and up to +' + R.invest.marginMax + ' margin</p></div>';
+  openSheet("🇹🇼 " + s.n, h, "tpreg");
+  tpWire("[data-tpact]", function (b) { b.onclick = function () {
+    var ok = b.getAttribute("data-tpact") === "visit" ? tpVisit(s) : tpInvest(s);
+    if (ok) { renderAll(); openTpRegion(s); } }; });
+}
+
+// ---------- Menu / Help / end ----------
+function openTpMenu() {
+  var items = [["news", "📰", "News", "events · monthly prints"], ["help", "❓", "Help", "🔣 legend · rules · 💾 save"],
+    ["economy", "📈", "Economy", "📈" + G.econ.growth.toFixed(1) + "% 🔥" + G.econ.infl.toFixed(1) + "%"],
+    ["politics", "🗳️", "Politics", "🗳️ " + tpNationalShare().toFixed(1) + "% · 👍 " + Math.round(G.approval) + "%"],
+    ["invest", "🏞️", "Regions", "22 · 💰 " + fmt(G.treasury)]];
+  var h = '<div class="menugrid">' + items.map(function (m) {
+    return '<button class="menubtn" data-menu="' + m[0] + '" aria-label="' + m[2] + '"><span class="ic">' + m[1] + '</span><span class="lbl">' + m[2] + '</span><span class="sub">' + m[3] + '</span></button>'; }).join("") + '</div>';
+  h += '<button id="saveBtn" style="width:100%;margin-bottom:8px">💾 Save now</button><button id="restartBtn" style="width:100%">🔄 Restart</button>';
+  openSheet("☰ Menu", h, "menu");
+  tpWire("[data-menu]", function (b) { b.onclick = function () { openScreen(b.getAttribute("data-menu")); }; });
+  tpWireSaveRestart();
+}
+function openTpHelp() {
+  var V = TP().vote, R = TP().region;
+  var h = '<div class="diagram"><b>🎯 Goal</b><br>Lead Taiwan for 10 years. 🗳️ Presidential elections in <b>Year 4 and Year 8</b>: 50%+ of the popular vote wins. Win both and reach Year 10.</div>' +
+    '<div class="diagram"><b>🗳️ Each region</b> votes by 🧭 its lean (' + tpParty().icon + ' ' + tpParty().name + ' is stronger ' + (G.party === "green" ? "in the south" : "in the north and on the islands") + ') · 👍 approval · 📈 growth · 💭 how far its independence wish is from your line (' + Math.round(tpStance()) + ') · 🚶 visits · 💼 investment · ⏳ −' + V.fatigue + ' per term served.</div>' +
+    '<div class="diagram"><b>👍 Approval</b> follows 📈 growth (3%+), 👷 jobs, 🔥 prices and 💭 the national wish vs your line. ◆ grows faster with approval.</div>' +
+    '<div class="diagram"><b>🏞️ Regions</b> 🚶 visit ◆' + R.visit.cost + ' (⏳' + R.visit.cooldown + 'd) · 💼 invest ' + fmt(R.invest.amount) + '.</div>' +
+    '<div class="diagram"><b>🇹🇼 Status</b> 💭 independence wish drifts up over time · 🏛️ actual independence = 💰 economic + 🗳️ political + 🛡️ military autonomy + 📜 formal steps (Politics tab). Taking steps, the budget, 💾 chips and diplomacy come in the next updates.</div>' +
+    '<div class="diagram"><b>🔣 Legend</b><br>👍 approval · 🗳️ vote share · 💭 independence wish · 🏛️ actual independence · ◆ political capital · 💰 treasury · 💳 debt · ⏳ cooldown</div>' +
+    '<div class="diagram"><b>💾 Save</b> autosave each month (this browser only) · one slot</div>' +
+    '<button id="saveBtn" style="width:100%;margin-bottom:8px">💾 Save now</button><button id="restartBtn" style="width:100%">🔄 Restart</button>';
+  openSheet("❓ Help", h, "help");
+  tpWireSaveRestart();
+}
+function tpWireSaveRestart() {
+  document.getElementById("saveBtn").onclick = function () { saveGame(false); };
+  document.getElementById("restartBtn").onclick = function () {
+    closeSheet(); setSpeed(0); refreshLoadBtn(); document.getElementById("start").style.display = "flex"; document.querySelector("#start .wrap").scrollTop = 0; };
+}
+function openTaiwanEnd(title, detail) {
+  var h = '<p style="line-height:1.7">' + detail + '</p><div class="kv" style="margin-bottom:9px"><div><small>🗳️ ELECTIONS</small>' + G.termsWon + '/2</div>' +
+    '<div><small>👍 APPROVAL</small>' + Math.round(G.approval) + '%</div><div><small>📈 GROWTH</small>' + G.econ.growth.toFixed(1) + '%</div>' +
+    '<div><small>🏛️ INDEPENDENCE</small>' + Math.round(taiwanActual()) + '</div></div><button id="againBtn" style="width:100%">🔄 New game</button>';
+  window.showEndCard = function () {
+    openSheet(title, h, "end");
+    document.getElementById("againBtn").onclick = function () { closeSheet(); document.getElementById("start").style.display = "flex"; document.querySelector("#start .wrap").scrollTop = 0; };
+  };
+  window.showEndCard(); renderAll();
+}
+
+Object.assign(window, { tpRenderHUD, tpRenderMap, tpRenderDock, tpOpenScreen, openTpEconomy, openTpPolitics, openTpRegions, openTpRegion,
+  openTpMenu, openTpHelp, openTaiwanEnd });

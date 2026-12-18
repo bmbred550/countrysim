@@ -16,16 +16,18 @@ function renderPartyPick(){
 // 🌍 Country picker: the United States (the classic game) or China (China mode, src/systems/china.js).
 function renderCountryPick(){
   var opts=[["us","🇺🇸 United States","🗳️ 5 elections · 🇲🇽 neighbour · Congress"],
-    ["cn","🇨🇳 China","🏟️ Party Congress Y5 · Y10 · 😊 33 provinces"]];
+    ["cn","🇨🇳 China","🏟️ Party Congress Y5 · Y10 · 😊 33 provinces"],
+    ["tw","🇹🇼 Taiwan","🗳️ elections Y4 · Y8 · 💭 the independence question"]];
   document.getElementById("countryPick").innerHTML=opts.map(function(o){
     return '<button class="partybtn card'+(pendingCountry===o[0]?" sel":"")+'" data-country="'+o[0]+'" aria-pressed="'+(pendingCountry===o[0])+'"><h3>'+o[1]+
       '</h3><div class="sm mut" style="line-height:1.6">'+o[2]+'</div></button>';}).join("");
   Array.prototype.forEach.call(document.querySelectorAll("[data-country]"),function(b){
     b.onclick=function(){pendingCountry=b.getAttribute("data-country");renderStances();};});
-  var cn=pendingCountry==="cn";
-  document.getElementById("usIntro").style.display=cn?"none":"";
+  var cn=pendingCountry==="cn",tw=pendingCountry==="tw";
+  document.getElementById("usIntro").style.display=cn||tw?"none":"";
   document.getElementById("cnIntro").style.display=cn?"":"none";
-  document.getElementById("startBtn").textContent=cn?"▶ Start — Year 1 of 10 🇨🇳":"▶ Start — Year 1 of 10";
+  document.getElementById("twIntro").style.display=tw?"":"none";
+  document.getElementById("startBtn").textContent="▶ Start — Year 1 of 10"+(cn?" 🇨🇳":tw?" 🇹🇼":"");
 }
 
 function renderCnLines(){
@@ -37,8 +39,17 @@ function renderCnLines(){
     b.onclick=function(){pendingLine=b.getAttribute("data-cnline");renderCnLines();};});
 }
 
+// 🇹🇼 Taiwan mode: pick a party (data/taiwan-play.js).
+function renderTwParties(){
+  document.getElementById("twParties").innerHTML=GameData.taiwanPlay.parties.map(function(p){
+    return '<button class="stance card'+(pendingTwParty===p.id?" sel":"")+'" data-twparty="'+p.id+'"><h3>'+p.icon+' '+p.name+
+      ' <span class="sm mut">💭 line '+p.stance+'</span></h3><div class="sm" style="line-height:1.6">'+p.desc+'<br><span class="mut">'+p.fx+'</span></div></button>';}).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-twparty]"),function(b){
+    b.onclick=function(){pendingTwParty=b.getAttribute("data-twparty");renderTwParties();};});
+}
+
 function renderStances(){
-  renderCountryPick();renderCnLines();
+  renderCountryPick();renderCnLines();renderTwParties();
   renderPartyPick();
   document.getElementById("stances").innerHTML=STANCES.map(function(s){
     var vals=VALUES.map(function(v){return v.icon+" "+(v.us[s.id]===0?v.a:v.b);}).join(" · ");
@@ -52,6 +63,6 @@ function renderStances(){
 
 function refreshLoadBtn(){var d=readSave(),b=document.getElementById("loadBtn");
   b.style.display=d?"block":"none";
-  if(d){var m=Math.floor(d.G.day/30);b.textContent="💾 Continue — "+(d.G.mode==="cn"?"🇨🇳 ":"")+MONTHS[m%12]+" Y"+(1+Math.floor(m/12));}}
+  if(d){var m=Math.floor(d.G.day/30);b.textContent="💾 Continue — "+(d.G.mode==="cn"?"🇨🇳 ":d.G.mode==="tw"?"🇹🇼 ":"")+MONTHS[m%12]+" Y"+(1+Math.floor(m/12));}}
 
-Object.assign(window, { renderCountryPick, renderCnLines, renderPartyPick, renderStances, refreshLoadBtn });
+Object.assign(window, { renderCountryPick, renderCnLines, renderTwParties, renderPartyPick, renderStances, refreshLoadBtn });

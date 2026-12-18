@@ -281,11 +281,12 @@ function usRecogniseTaiwan() {
 
 function tickTaiwan(g) {
   if (!g || g.over || !TWD() || !(GameData.countries && GameData.countries.tw)) return;
-  var t = ensureTaiwan(), D = TWD(), pol = taiwanPolicy(); // the home side's policy
+  var t = ensureTaiwan(), D = TWD(), pol = G.mode === "tw" ? {} : taiwanPolicy(); // the home side's policy
   var gapScale = twValueGap() / (t.gap0 || (t.gap0 = twValueGap())); // values closer to China's → the wish grows slower
   t.base = clamp(t.base + D.drift * gapScale + (pol.wishMo || 0), -20, 120);
   twNetExposure(t);
   t.actual = twActualNow(t);
+  if (G.mode === "tw") return; // playing Taiwan: the steps are the player's choice (src/systems/taiwan-play.js)
   var gap = (G.mode === "cn" && taiwanPolicy("cn").stepGap) || D.stepGap;
   if (G.day - t.last < gap) return;
   for (var i = 0; i < D.steps.length; i++) if (taiwanStepCheck(D.steps[i]).ok) { taiwanTakeStep(D.steps[i]); return; }

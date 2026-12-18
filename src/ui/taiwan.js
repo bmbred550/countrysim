@@ -2,7 +2,7 @@
 // Shown at the top of the Journal 🇹🇼 tab, in the Taiwan Diplo panel and on Taiwan region sheets.
 // Rules in src/systems/taiwan.js, numbers in data/taiwan.js.
 
-function taiwanBarsHTML() {
+function taiwanBarsHTML(opt) {
   var t = ensureTaiwan(), D = GameData.taiwan, w = taiwanWish(), a = t.actual;
   var regs = GameData.countries.tw.regions.map(function (r) { return [r, taiwanWish(r.a)]; }).sort(function (x, y) { return y[1] - x[1]; });
   var hi = regs[0], lo = regs[regs.length - 1];
@@ -31,7 +31,7 @@ function taiwanBarsHTML() {
   h += '<p class="sm mut" style="margin:6px 0 0">Taiwan takes at most one step ' + (gap < 360 ? "every " + durStr(gap) : "a year") +
     (wait > 0 && t.last > 0 ? ' (next in ' + durStr(wait) + ')' : '') + '. Game approximations.</p>';
   if (t.full) h += '<p class="sm gold" style="margin:6px 0 0">🎉 Taiwan is fully independent, with a UN seat.</p>';
-  return h + taiwanPolicyHTML() + '</div>';
+  return h + (opt && opt.noPolicy ? "" : taiwanPolicyHTML()) + '</div>';
 }
 
 // The home side's standing policy, plus its Taiwan actions.
