@@ -10,7 +10,7 @@
   "pair": 1
  },
  "src/systems/china.js": {
-  "code": 6
+  "code": 10
  },
  "src/systems/diplomacy.js": {
   "pair": 2
@@ -47,13 +47,13 @@
   "pair": 4
  },
  "src/systems/taiwan-play.js": {
-  "code": 15
+  "code": 38
  },
  "src/systems/taiwan.js": {
-  "code": 32
+  "code": 41
  },
  "src/systems/tw-legislature.js": {
-  "code": 3
+  "code": 7
  },
  "src/systems/values.js": {
   "pair": 1
@@ -62,7 +62,7 @@
   "pair": 5
  },
  "src/ui/china.js": {
-  "code": 16
+  "code": 17
  },
  "src/ui/diplomacy.js": {
   "pair": 8
@@ -86,7 +86,7 @@
   "code": 11
  },
  "src/ui/taiwan.js": {
-  "code": 5
+  "code": 6
  },
  "src/ui/war.js": {
   "pair": 4

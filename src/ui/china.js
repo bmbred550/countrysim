@@ -260,7 +260,7 @@ function openCnDiplo() {
   if (!list.some(function (p) { return p.id === cnDiploCountry; })) cnDiploCountry = list[0].id;
   var h = countryPickerHTML(list.map(function (p) { return [p.id, p.flag, p.name]; }), cnDiploCountry, "cn", "data-cndtab") +
     list.filter(function (p) { return p.id === cnDiploCountry; }).map(function (p) {
-    var d = G.dip[p.id], r = G.rel[p.id];
+    var d = G.dip[p.id], r = relOf(p.id);
     return '<div class="card" style="margin-bottom:9px"><h3>' + p.flag + ' ' + p.name + ' <span class="sm mut">🤝 ' + Math.round(r) + ' (→ ' + p.base + ')</span></h3>' +
       '<div class="sm" style="line-height:1.6">' + (d.deal > 0 ? '📦 deal ' + d.deal + 'd · ' : "") + (d.tariff > 0 ? '🧾 our tariffs ' + d.tariff + 'd · ' : "") +
       (d.their ? '<span class="down">↩️ their tariffs (🤝 ≤ ' + Dp.theirTariffAt + ') 📈 ' + Dp.theirTariffGrowth + '</span>' : '<span class="mut">no tariffs on us</span>') + '</div>' +
@@ -268,7 +268,7 @@ function openCnDiplo() {
       '<button data-cndip="' + p.id + ':deal" ' + (d.deal > 0 || r < Dp.deal.needRel || G.influence < Dp.deal.cost ? "disabled" : "") + '>📦 Trade deal ◆' + Dp.deal.cost + '</button>' +
       '<button data-cndip="' + p.id + ':tariff">' + (d.tariff > 0 ? '🧾 Lift tariffs' : '🧾 Tariffs ' + Dp.tariff.rel) + '</button></div></div>';
   }).join("") + '<p class="sm mut" style="line-height:1.6">📦 deal: 📈 +' + Dp.deal.growth + ' for ' + Dp.deal.days + 'd (needs 🤝 ≥ ' + Dp.deal.needRel + ') · 🧾 tariffs: 🤝 ' + Dp.tariff.rel + ', ⭐ +' + Dp.tariff.conf + ', 📈 ' + Dp.tariff.growth + ' · 🛡️ crackdowns and 📹/🔬 policies cool 🇺🇸🇩🇪</p>';
-  if (cnDiploCountry === "tw" && G.rel.tw != null) h += '<p class="sm mut">🇹🇼 summit 💭 −1 · trade deal 💭 −2 · tariffs 💭 +2 · Taiwan\'s status and Beijing\'s policy: 🗳️ Politics → 🇹🇼 Taiwan</p>';
+  if (cnDiploCountry === "tw" && relHas("tw")) h += '<p class="sm mut">🇹🇼 summit 💭 −1 · trade deal 💭 −2 · tariffs 💭 +2 · Taiwan\'s status and Beijing\'s policy: 🗳️ Politics → 🇹🇼 Taiwan</p>';
   openSheet("🤝 Diplomacy", h, "diplo");
   wireCountryPicker("cn", "data-cndtab", function (id) { cnDiploCountry = id; openCnDiplo(); });
   wire("[data-cndip]", function (b) { b.onclick = function () { var p = b.getAttribute("data-cndip").split(":"); if (cnDiplo(p[0], p[1])) { openCnDiplo(); cnRenderHUD(); } }; });

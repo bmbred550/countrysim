@@ -36,8 +36,8 @@ function journalMetric(m) {
   var e = G.econ || {};
   if (m.indexOf("rel_") === 0) {
     var pid = m.slice(4);
-    if (journalMode() !== GameData.home) return G.rel && G.rel[pid] != null ? G.rel[pid] : 0;
-    return G.partners && G.partners[pid] ? G.partners[pid].rel : 0;
+    // pair table (stage 5d). In a home-country game only partners count (the foreign country has its own metrics)
+    return journalMode() !== GameData.home || (G.partners && G.partners[pid]) ? relOf(pid) : 0;
   }
   if (m.indexOf("deal_") === 0) {
     var p = m.split("_"); return typeof partnerActive === "function" && partnerActive(p[1], p[2]) ? 1 : 0;
@@ -103,8 +103,7 @@ function journalApply(fx) {
   if (fx.confidence && G.confidence != null) G.confidence = clamp(G.confidence + fx.confidence, 0, 100);
   if (fx.happy && G.happy != null) G.happy = clamp(G.happy + fx.happy, 0, 100);
   if (fx.rel) for (var pid in fx.rel) {
-    if (journalMode() !== GameData.home) { if (G.rel && G.rel[pid] != null) G.rel[pid] = clamp(G.rel[pid] + fx.rel[pid], -100, 100); }
-    else if (G.partners && G.partners[pid]) G.partners[pid].rel = clamp(G.partners[pid].rel + fx.rel[pid], -100, 100);
+    if (journalMode() !== GameData.home ? relHas(pid) : (G.partners && G.partners[pid])) relSet(pid, clamp(relOf(pid) + fx.rel[pid], -100, 100)); // pair table (stage 5d)
   }
   if (fx.goodwill && G.partners) for (var gid in fx.goodwill)
     if (G.partners[gid]) G.partners[gid].goodwill = clamp((G.partners[gid].goodwill || 0) + fx.goodwill[gid], -15, 15);

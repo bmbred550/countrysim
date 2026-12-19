@@ -87,7 +87,7 @@ function partnerInvestCardHTML(s) {
   var pp = partnerPriceParts(s), p = G.partners[s.pid], d = partnerData(s.pid);
   var h = '<div class="card" style="margin-top:12px"><h3>💼 Invest 🏢/🏛️</h3>';
   if (pp.banned) h += '<p class="down"><b>🚫 ' + (p.retaliation > 0 && partnerRules(s.pid).banWhileRetaliating ? "FROZEN while " + d.flag + " retaliates" :
-    "BLOCKED — 🤝 " + Math.round(p.rel) + " ≤ " + partnerRules(s.pid).banAt) + '</b>. Improve 🤝 in Diplo first.</p>';
+    "BLOCKED — 🤝 " + Math.round(partnerRel(s.pid)) + " ≤ " + partnerRules(s.pid).banAt) + '</b>. Improve 🤝 in Diplo first.</p>';
   else {
     var ret = partnerRet(s), now = s.share / 100 * s.out * 0.10 * ret;
     h += '<div class="why">🏷️/1%: <b class="gold">' + fmt(pp.per1, 2) + '</b><br>🏭 ' + fmt(pp.base, 2) + ' × 🤝×' + pp.relM.toFixed(2) +
@@ -130,7 +130,7 @@ function partnerInvestListHTML(pid) {
   var sorts = [["share", "🇺🇸 share"], ["ret", "💵 return"], ["price", "🏷️ price"], ["name", "🔤 name"]];
   var h = '<p class="sm mut">Avg own <b>' + partnerWeightedShare(pid).toFixed(1) + '%</b> (🏢' + partnerShareW(pid, "sharePriv").toFixed(1) +
     '/🏛️' + partnerShareW(pid, "shareGov").toFixed(1) + ') · 🧭 gap <b>' + Math.round(partnerGap(pid)) + '</b> · 😠 <b>' +
-    Math.round(p.pushback || 0) + '</b>/100 · 🤝 <b>' + Math.round(p.rel) + '</b> · 💵→💰 <b class="up">' + fmt(p.lastDiv || 0, 1) + '/mo</b></p>' +
+    Math.round(p.pushback || 0) + '</b>/100 · 🤝 <b>' + Math.round(partnerRel(pid)) + '</b> · 💵→💰 <b class="up">' + fmt(p.lastDiv || 0, 1) + '/mo</b></p>' +
     '<div class="tabs">' + sorts.map(function (x) {
       return '<button data-sort="' + x[0] + '" class="' + (sortMode === x[0] ? "sel" : "") + '">' + x[1] + '</button>'; }).join("") + '</div>';
   return h + list.map(function (st) {
@@ -167,7 +167,7 @@ function openPartnerRegion(s) {
   h += '<h3 style="margin:14px 0 2px">🧭</h3>' + spectrumHTML([["📍", s.ideo], ["🇺🇸", HN().ideo], [d.flag, partnerIdeo(s.pid)]]) +
     '<div class="sm mut">📍 here · 🇺🇸 ' + sgn(HN().ideo) + ' · ' + d.flag + ' avg ' + Math.round(partnerIdeo(s.pid)) +
     (d.ideoAxis === "state-market" ? ' · 🟣 state-led … 🟠 market-led' : ' · 🟣 left … 🟠 right') + '</div>' +
-    '<p class="sm mut">😊 follows 🤝 ' + Math.round(p.rel) + ' with ' + d.flag + ', minus 🏛️ US ownership. Game approximations.</p>';
+    '<p class="sm mut">😊 follows 🤝 ' + Math.round(partnerRel(s.pid)) + ' with ' + d.flag + ', minus 🏛️ US ownership. Game approximations.</p>';
   if (pendingPInvest && (pendingPInvest.pid !== s.pid || pendingPInvest.a !== s.a)) pendingPInvest = null;
   h += partnerInvestCardHTML(s);
   openSheet(d.flag + " " + s.n, artheadHTML(s) + h, "pregion");
@@ -190,9 +190,9 @@ function openContact(pid) {
     (blocs.length ? '<div><small>🤝 BLOCS</small>' + blocs.join(" · ") + '</div>' : "") +
     '<div><small>🧭 NEIGHBOURS</small>' + (nb.length ? nb.join(" ") : "none by land") + '</div></div>';
   h += '<div class="sect">🤝</div>' +
-    meterHTML("🤝", p.rel, -100, 100, p.rel >= 0 ? "var(--up)" : "var(--down)",
-      partnerFace(p.rel) + " <b>" + Math.round(p.rel) + "</b> · baseline " + Math.round(base) +
-      (p.rel < -40 ? ' · <b class="down">↩️ retaliation risk</b>' : ""), -40);
+    meterHTML("🤝", partnerRel(pid), -100, 100, partnerRel(pid) >= 0 ? "var(--up)" : "var(--down)",
+      partnerFace(partnerRel(pid)) + " <b>" + Math.round(partnerRel(pid)) + "</b> · baseline " + Math.round(base) +
+      (partnerRel(pid) < -40 ? ' · <b class="down">↩️ retaliation risk</b>' : ""), -40);
   h += '<div class="card" style="margin-top:10px"><h3>🧭 baseline</h3><div class="why">' +
     contactBaseParts(pid).map(function (x) { return x[0] + ' <b class="' + (x[1] >= 0 ? "up" : "down") + '">' + sgn(x[1], 0) + '</b>'; }).join("<br>") +
     (p.goodwill ? '<br>🤝 summit goodwill <b class="up">' + sgn(p.goodwill, 0) + '</b>' : "") + '</div></div>';
@@ -240,9 +240,9 @@ function openPartner(pid) {
     '<div><small>💵 ECONOMY</small>~$' + (w ? w.gdp : d.national.gdp).toFixed(1) + 'tn · 📈 ' + d.national.growth.toFixed(1) +
       '%/yr · 👥 ' + Math.round(w ? w.pop : d.national.pop) + 'm · ' + d.monetary.currency + '</div></div>';
   h += '<div class="sect">🤝</div>' +
-    meterHTML("🤝", p.rel, -100, 100, p.rel >= 0 ? "var(--up)" : "var(--down)",
-      partnerFace(p.rel) + " <b>" + Math.round(p.rel) + "</b> · baseline " + Math.round(base) +
-      (p.rel < -40 ? ' · <b class="down">↩️ retaliation risk</b>' : ""), -40);
+    meterHTML("🤝", partnerRel(pid), -100, 100, partnerRel(pid) >= 0 ? "var(--up)" : "var(--down)",
+      partnerFace(partnerRel(pid)) + " <b>" + Math.round(partnerRel(pid)) + "</b> · baseline " + Math.round(base) +
+      (partnerRel(pid) < -40 ? ' · <b class="down">↩️ retaliation risk</b>' : ""), -40);
   if (pid === "tw" && window.taiwanBarsHTML) h += '<div class="sect">🇹🇼</div>' + taiwanBarsHTML();
   if (p.parts && p.parts.length) h += '<div class="card" style="margin-top:10px"><h3>🤝 drift/mo</h3><div class="why">' +
     p.parts.map(function (x) { return x[0] + ' <b class="' + (x[1] >= 0 ? "up" : "down") + '">' + sgn(x[1], 2) + '</b>'; }).join("<br>") + '</div></div>';

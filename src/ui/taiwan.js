@@ -121,7 +121,7 @@ function wireTwTiles() {
 }
 function twCnListHTML() {
   var t = ensureTaiwan(), regs = GameData.countries.tw.regions.slice().sort(function (a, b) { return b.pop - a.pop; });
-  return '<p class="sm mut">🇹🇼 🤝 ' + Math.round(G.rel.tw) + ' · 💰 ' + fmt(G.treasury) + ' · tap a region to invest</p>' +
+  return '<p class="sm mut">🇹🇼 🤝 ' + Math.round(relOf("tw")) + ' · 💰 ' + fmt(G.treasury) + ' · tap a region to invest</p>' +
     regs.map(function (r) {
       var inv = (t.cnInv && t.cnInv[r.a]) || 0;
       return '<button class="row card" data-twrow="' + r.a + '" style="margin-bottom:6px"><span class="grow"><b>' + r.n + '</b> <span class="sm mut">' + r.kind + '</span><br>' +

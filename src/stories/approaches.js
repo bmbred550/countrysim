@@ -22,7 +22,7 @@ function ensureApproaches() {
 function storyKnows(cid) {
   if (!G || cid === storyMe()) return false;
   if (G.partners && G.partners[cid]) return true;
-  return !!(G.rel && G.rel[cid] != null);
+  return storyMe() !== GameData.home && relHas(cid); // China/Taiwan games: anyone in the pair table
 }
 function storyRelWith(cid) { return window.journalMetric ? journalMetric("rel_" + cid) : 0; }
 

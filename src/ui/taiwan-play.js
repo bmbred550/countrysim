@@ -149,7 +149,7 @@ function openTpBudget() {
 function openTpDiplo() {
   var P = TP(), Dp = P.diplomacy, list = P.partners;
   if (!list.some(function (p) { return p.id === tpDiploCountry; })) tpDiploCountry = list[0].id;
-  var p = tpPartner(tpDiploCountry), d = G.dip[p.id], r = G.rel[p.id], need = tpDiploNeed(p.id), cn = p.id === "cn";
+  var p = tpPartner(tpDiploCountry), d = G.dip[p.id], r = relOf(p.id), need = tpDiploNeed(p.id), cn = p.id === "cn";
   var h = countryPickerHTML(list.map(function (x) { return [x.id, x.flag, x.name]; }), tpDiploCountry, "tw", "data-tpdtab") +
     '<div class="card" style="margin-bottom:9px"><h3>' + p.flag + ' ' + p.name + ' <span class="sm mut">🤝 ' + Math.round(r) + ' (→ ' + p.base + ')</span></h3>' +
     '<div class="sm" style="line-height:1.6">' + (d.deal > 0 ? '📦 deal ' + d.deal + 'd · 📈 +' + (Dp.deal.growth[p.id] || 0) + ' ' : "") + (d.tariff > 0 ? '🧾 our tariffs ' + d.tariff + 'd ' : "") +

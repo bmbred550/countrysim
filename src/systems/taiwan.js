@@ -86,10 +86,10 @@ function taiwanShift(d, abbr) {
 function taiwanNeed(key) {
   var cn = G.mode === "cn", t = ensureTaiwan();
   if (G.mode === "tw") { var Q = GameData.taiwanPlay.question; // Taiwan game: by your relations
-    if (key === "usRecognises") return !!(G.rel && G.rel.us >= Q.usRecognisesAt);
-    if (key === "noVeto") return !!(G.rel && G.rel.cn >= Q.cnAbstainsAt);
+    if (key === "usRecognises") return !!(relHas("us") && relOf("us") >= Q.usRecognisesAt);
+    if (key === "noVeto") return !!(relHas("cn") && relOf("cn") >= Q.cnAbstainsAt);
   }
-  if (key === "usRecognises") return cn ? !!(G.rel && G.rel.us <= -40) : !!t.usRecognised;
+  if (key === "usRecognises") return cn ? !!(relHas("us") && relOf("us") <= -40) : !!t.usRecognised;
   if (key === "noVeto") return cn ? taiwanPolicyId() === "support" : false; // in a US game Beijing always vetoes
   return false;
 }
@@ -204,7 +204,7 @@ function taiwanUsDriftParts(pid) {
   var o = taiwanPolicy("us"), v = o.relMo && o.relMo[pid];
   return v ? [["🇹🇼 " + o.icon + " " + o.name, v]] : [];
 }
-// China game: push on G.rel[pid] per month (src/systems/china.js daily relation loop).
+// China game: push on the relation with pid (relOf) per month (src/systems/china.js daily relation loop).
 function taiwanCnRelPush(pid) {
   if (G.mode !== "cn" || !G.taiwan) return 0;
   var o = taiwanPolicy("cn"); return (o.relMo && o.relMo[pid]) || 0;
@@ -251,7 +251,7 @@ function taiwanCnDiplo(act, d) {
 function canCnInvestTaiwan(abbr) {
   var I = TWD().cnInvest;
   if (G.mode !== "cn") return { ok: false, why: "not available" };
-  if ((G.rel.tw != null ? G.rel.tw : 0) <= I.needRel) return { ok: false, why: "🇹🇼🤝 must be above " + I.needRel };
+  if (relOf("tw") <= I.needRel) return { ok: false, why: "🇹🇼🤝 must be above " + I.needRel };
   if (G.treasury < I.amount) return { ok: false, why: "need " + fmt(I.amount) };
   return { ok: true };
 }
@@ -267,7 +267,7 @@ function cnInvestTaiwan(abbr) {
   t.cnInv = t.cnInv || {};
   G.treasury -= I.amount; t.cnInv[abbr] = nx[1] + I.amount;
   taiwanShift(nx[0], abbr);
-  G.rel.tw = clamp(G.rel.tw + I.rel, -100, 100); t.actual = twActualNow(t);
+  relSet("tw", clamp(relOf("tw") + I.rel, -100, 100)); t.actual = twActualNow(t);
   var r = twRegionsData().filter(function (x) { return x.a === abbr; })[0];
   news("🏭 Mainland firms invest " + fmt(I.amount) + " in 🇹🇼 " + (r ? r.n : abbr) + " — 💭 " + sgn(nx[0], 1) + " there.");
   return true;

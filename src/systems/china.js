@@ -51,19 +51,20 @@ function chinaFreshGame(lineId) {
   var P = CP(), st = P.start;
   rngSeed(nextSeed());
   var line = P.lines.filter(function (l) { return l.id === lineId; })[0] || P.lines[1];
-  var rel = {}, dip = {};
-  P.partners.forEach(function (p) { rel[p.id] = p.start; dip[p.id] = { deal: 0, tariff: 0, their: 0, cd: 0 }; });
+  var dip = {};
+  P.partners.forEach(function (p) { dip[p.id] = { deal: 0, tariff: 0, their: 0, cd: 0 }; });
   var g = {
     mode: "cn", line: line.id, day: 0, month: 0, over: false, endKind: null, log: [],
     treasury: st.treasury, debt: st.debt, influence: st.influence, confidence: line.conf, happy: 50,
     econ: { growth: st.growth + line.growth, infl: st.infl, unemp: st.unemp, hist: [] },
     budget: JSON.parse(JSON.stringify(P.budget.start)), eduStock: 50,
     greenDev: line.id !== "security", greenStock: st.greenStock, propertyRisk: st.propertyRisk, crash: 0,
-    privCap: st.privCap, pol: {}, polCd: {}, rel: rel, dip: dip,
+    privCap: st.privCap, pol: {}, polCd: {}, relations: {}, dip: dip,
     congressesWon: 0, nextCongress: cnGov().electionEveryDays, congressWarned: 0,
     warned: false, rallyCd: 0, rallyUses: 0, purge: 0, purgeCd: 0, lastNet: 0, lastParts: [],
   };
   // the played country's record (stage 5c): its provinces live here, like every country's state
+  P.partners.forEach(function (p) { g.relations[pairKey(g.mode, p.id)] = p.start; }); // shared pair table (stage 5d)
   g.nations = {}; g.nations[g.mode] = { regions: window.GameData.countries[g.mode].regions.map(cnMakeProv) };
   g.econ.hist.push({ g: g.econ.growth, i: g.econ.infl, f: g.econ.unemp });
   return g;
@@ -223,7 +224,7 @@ function cnCrackdown(s) {
   var c = CP().province.crackdown;
   s.unrest = c.unrest; s.crack = CP().happiness.crackDays;
   G.confidence = clamp(G.confidence + c.conf, 0, 100);
-  G.rel.us = clamp(G.rel.us + c.relUs, -100, 100); G.rel.de = clamp(G.rel.de + c.relDe, -100, 100);
+  relSet("us", clamp(relOf("us") + c.relUs, -100, 100)); relSet("de", clamp(relOf("de") + c.relDe, -100, 100));
   cnProv().forEach(function (o) { if (o !== s && cnMarket(o)) o.happy = clamp(o.happy - c.spread, 0, 100); });
   news("🛡️ Crackdown in " + s.n + " — 🔥 0 · 😊▼ · 🇺🇸🇩🇪 🤝▼.");
   return true;
@@ -242,17 +243,17 @@ function cnDiplo(pid, act) {
   if (act === "summit") {
     if (d.cd > 0) { toast("⏳ " + d.cd + "d"); return false; }
     if (G.influence < D.summit.cost) { toast("Need ◆" + D.summit.cost); return false; }
-    G.influence -= D.summit.cost; d.cd = D.summit.cooldown; G.rel[pid] = clamp(G.rel[pid] + D.summit.rel, -100, 100);
+    G.influence -= D.summit.cost; d.cd = D.summit.cooldown; relSet(pid, clamp(relOf(pid) + D.summit.rel, -100, 100));
     news("🤝 Summit with " + p.flag + " " + p.name + " — 🤝 +" + D.summit.rel + ".");
   } else if (act === "deal") {
     if (d.deal > 0) { toast("📦 deal already running"); return false; }
-    if (G.rel[pid] < D.deal.needRel) { toast("🤝 needs ≥ " + D.deal.needRel); return false; }
+    if (relOf(pid) < D.deal.needRel) { toast("🤝 needs ≥ " + D.deal.needRel); return false; }
     if (G.influence < D.deal.cost) { toast("Need ◆" + D.deal.cost); return false; }
-    G.influence -= D.deal.cost; d.deal = D.deal.days; d.tariff = 0; G.rel[pid] = clamp(G.rel[pid] + D.deal.rel, -100, 100);
+    G.influence -= D.deal.cost; d.deal = D.deal.days; d.tariff = 0; relSet(pid, clamp(relOf(pid) + D.deal.rel, -100, 100));
     news("📦 Trade deal with " + p.flag + " " + p.name + " — 📈▲ for " + D.deal.days + "d.");
   } else if (act === "tariff") {
     if (d.tariff > 0) { d.tariff = 0; news("🧾 Tariffs on " + p.flag + " lifted."); return true; }
-    d.tariff = D.tariff.days; d.deal = 0; G.rel[pid] = clamp(G.rel[pid] + D.tariff.rel, -100, 100);
+    d.tariff = D.tariff.days; d.deal = 0; relSet(pid, clamp(relOf(pid) + D.tariff.rel, -100, 100));
     news("🧾 Tariffs on " + p.flag + " " + p.name + " — 🤝▼ ⭐▲.");
   } else return false;
   if (pid === "tw" && window.taiwanCnDiplo) taiwanCnDiplo(act, d); // 🇹🇼 moves the independence wish (src/systems/taiwan.js)
@@ -261,9 +262,9 @@ function cnDiplo(pid, act) {
 
 // Partners added after a save was made (🇹🇼 Taiwan) start at their starting relation.
 function cnEnsurePartners() {
-  if (!G || G.mode !== "cn" || !G.rel) return;
+  if (!G || G.mode !== "cn") return;
   CP().partners.forEach(function (p) {
-    if (G.rel[p.id] == null) G.rel[p.id] = p.start;
+    if (!relHas(p.id)) relSet(p.id, p.start);
     if (!G.dip[p.id]) G.dip[p.id] = { deal: 0, tariff: 0, their: 0, cd: 0 };
   });
 }
@@ -336,13 +337,13 @@ function chinaTickDay() {
   Object.keys(G.polCd).forEach(function (k) { if (G.polCd[k] > 0) G.polCd[k]--; });
   // relations
   P.partners.forEach(function (p) {
-    var d = G.dip[p.id], drift = (p.base - G.rel[p.id]) * 0.02;
+    var d = G.dip[p.id], drift = (p.base - relOf(p.id)) * 0.02;
     if (d.deal > 0) { drift += 0.3; d.deal--; }
     if (d.tariff > 0) { drift -= 0.6; d.tariff--; }
     if (p.id === "us") drift += pf.relUs; else if (p.id === "de") drift += pf.relDe; else drift += (pf.relUs + pf.relDe) / 4;
     if (window.taiwanCnRelPush) drift += taiwanCnRelPush(p.id); // 🇹🇼 China's Taiwan policy (src/systems/taiwan.js)
-    G.rel[p.id] = clamp(G.rel[p.id] + drift * D, -100, 100);
-    d.their = G.rel[p.id] <= P.diplomacy.theirTariffAt ? 1 : 0;
+    relSet(p.id, clamp(relOf(p.id) + drift * D, -100, 100));
+    d.their = relOf(p.id) <= P.diplomacy.theirTariffAt ? 1 : 0;
     if (d.cd > 0) d.cd--;
   });
   if (G.day % 30 === 0) chinaMonthEnd();

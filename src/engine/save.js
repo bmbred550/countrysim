@@ -3,7 +3,7 @@
 // a function that turns a save of that version into the next one.
 
 export const SAVE_KEY = "countrysim.save";
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 export const UPGRADES = {
   // Version 1 → 2 (restructure step 11): games gained G.world. Leave it empty; the world tier
@@ -52,6 +52,23 @@ export const UPGRADES = {
       for (const k of ["cnProv", "twReg", "twLeg", "usCd", "cnBaseAdj"]) delete G[k];
     }
     d.saveVersion = 8;
+    return d;
+  },
+  // Version 8 → 9 (world plan stage 5d): every relation moves into the pair table G.relations["a|b"]: a US game's
+  // partner and contact relations (G.partners[pid].rel) and a China or Taiwan game's G.rel[pid].
+  8: (d) => {
+    const G = d.G, D = globalThis.GameData;
+    const key = (a, b) => (a < b ? a + "|" + b : b + "|" + a);
+    if (G) {
+      const me = G.mode || (D && D.home);
+      G.relations = G.relations || {};
+      if (G.rel) { for (const pid in G.rel) G.relations[key(me, pid)] = G.rel[pid]; delete G.rel; }
+      if (G.partners && me) for (const pid in G.partners) {
+        const p = G.partners[pid];
+        if (p && p.rel !== undefined) { if (p.init) G.relations[key(me, pid)] = p.rel; delete p.rel; }
+      }
+    }
+    d.saveVersion = 9;
     return d;
   },
 };

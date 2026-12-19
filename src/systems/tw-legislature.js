@@ -91,8 +91,8 @@ function tpEnactLaw(law) {
   var c = tpLeg(), o = law.once || {};
   if (o.approval) G.approval = clamp(G.approval + o.approval, 5, 95);
   if (o.treasury) G.treasury += o.treasury;
-  if (o.us) G.rel.us = clamp(G.rel.us + o.us, -100, 100);
-  if (o.cn) G.rel.cn = clamp(G.rel.cn + o.cn, -100, 100);
+  if (o.us) relSet("us", clamp(relOf("us") + o.us, -100, 100));
+  if (o.cn) relSet("cn", clamp(relOf("cn") + o.cn, -100, 100));
   if (o.wish) taiwanShift(o.wish);
   if (o.chips) G.chips = clamp(G.chips + o.chips, 0, 100);
   c.laws.push({ id: law.id, until: G.day + law.years * 360 });
