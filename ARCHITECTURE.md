@@ -73,6 +73,11 @@ assumes the pair US (home) and Mexico (foreign); a third playable country needs 
 
 ## Known limits
 
+The world plan (https://claude.ai/artifact/TiEBaoF63Geza5kjgrcC1d) removes these step by step so that any of ~195
+countries can be played from data. `tests/hardcode.mjs` tracks the remaining hard-coded countries in `src/` and
+stops the number from growing; the check "Every playable country on the start screen plays a full game" plays each
+start-screen country for a whole game.
+
 - Screen tab keys (`dossierCountry`, `investTab`, `valuesCountry`) still use the literal "US"/"MX".
 - `parliamentary` governments throw "not implemented yet". `one-party` drives China mode (`src/systems/china.js`, `G.mode === "cn"`), which runs its own day and screens beside the US game rather than through the US adapter.
 - The world tier runs and is saved but is not shown on screen.

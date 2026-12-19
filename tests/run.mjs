@@ -3,11 +3,13 @@
 //   node tests/run.mjs                  run all checks
 //   UPDATE_GOLDEN=1 node tests/run.mjs  re-record tests/golden/*.json (only when a
 //                                       change is meant to alter game balance)
+//   UPDATE_HARDCODE=1 node tests/run.mjs re-record tests/hardcode-baseline.json (see tests/hardcode.mjs)
 import { createServer } from "node:http";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { extname, join, normalize, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { checkHardcoding } from "./hardcode.mjs";
 
 const ROOT = normalize(join(dirname(fileURLToPath(import.meta.url)), ".."));
 const goldenPath = (name) => join(ROOT, "tests", "golden", name + ".json");
@@ -86,6 +88,12 @@ for (let i = 0; i < names.length; i++) {
   for (const f of files) for (const m of (await readFile(join(ROOT, f), "utf8")).matchAll(/\?v=(\d+)/g)) (found[m[1]] = found[m[1]] || new Set()).add(f);
   const versions = Object.keys(found);
   report(versions.length === 1, "All ?v= cache numbers match", versions.length === 1 ? "v=" + versions[0] : versions.map((v) => "v=" + v + " in " + [...found[v]].join(", ")).join(" · "));
+}
+
+// Hard-coding ratchet (tests/hardcode.mjs): code may not name more countries than tests/hardcode-baseline.json.
+{
+  const out = await checkHardcoding(ROOT, process.env.UPDATE_HARDCODE === "1");
+  report(out.ok, "No new hard-coded countries in src/", out.info);
 }
 
 // Layout: no sideways scrolling at phone portrait, phone landscape or desktop size.
