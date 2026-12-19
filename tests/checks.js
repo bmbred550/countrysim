@@ -1262,6 +1262,27 @@
       w.closeSheet(); start(w, "D", "balanced"); assert(!g.G.twLeg && !g.G.mode, "US game has no Legislative Yuan");
       return "20 seats · propose ◆3 · lobby ◆n² · pass → 💾 +5 · intro card · autonomy +3 · expiry · re-seat 65% → 13";
     } },
+    // World plan, stage 1: every country offered on the start screen must play a whole game. New playable
+    // countries are picked up from the start screen buttons, so this check needs no edit when one is added.
+    { name: "Every playable country on the start screen plays a full game", run: function (w) {
+      var d = w.document, ids = Array.prototype.map.call(d.querySelectorAll("[data-country]"), function (b) { return b.getAttribute("data-country"); });
+      assert(ids.length >= 3, "Expected at least 3 playable countries on the start screen, found " + ids.join(","));
+      var ends = ids.map(function (id, i) {
+        d.querySelector('[data-country="' + id + '"]').click();
+        d.getElementById("startBtn").click();
+        var g = w.__game;
+        assert(g.G && g.G.day === 0 && !g.G.over, id + ": game did not start");
+        for (var day = 90; !g.G.over && day <= 3600; day += 90) {
+          play(w, day, i);
+          var bad = badNumbers(g.G, "G", [], 0);
+          assert(!bad.length, id + " day " + g.G.day + ": not a number in " + bad.slice(0, 5).join(", "));
+        }
+        assert(g.G.over, id + ": still running after day " + g.G.day + " (games last 10 years)");
+        return id + " " + g.G.endKind + " d" + g.G.day;
+      });
+      w.pendingCountry = "us"; w.renderStances();
+      return ends.join(" · ");
+    } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);
       if (!golden) return { rows: rows, info: "no recorded golden run to compare" };

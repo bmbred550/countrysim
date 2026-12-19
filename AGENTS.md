@@ -14,6 +14,7 @@ The game is a no-build set of files served as-is by GitHub Pages. See `ARCHITECT
 - Game rules go in `src/systems/`, screens in `src/ui/`, numbers about countries in `data/`. Do not put rules in screens or numbers in scripts.
 - Randomness goes through the seeded `rnd()`, never `Math.random()`.
 - Rules compare `s.country` against `HOME` ("US") and `FOREIGN` ("MX"), never against a literal country code. Screen tab keys (`dossierCountry`, `investTab`, `valuesCountry`) still use "US"/"MX".
+- **No new hard-coded countries (world plan).** The goal is a game where every country is a data file and never new code. Do not add country codes as strings in `src/` (`"us"`, `"CN"`…), direct uses of the `US`/`MX` region lists, or game state named after a country (`G.valuesUS`, `G.cnProv`…). Read the country from data instead (`GameData`, tags, the government type). `tests/hardcode.mjs` counts these per file against `tests/hardcode-baseline.json` and fails the build if any count goes up, or goes down without the baseline being lowered (`UPDATE_HARDCODE=1 node tests/run.mjs`). Plan: https://claude.ai/artifact/TiEBaoF63Geza5kjgrcC1d
 
 **Files**
 
@@ -41,7 +42,7 @@ The game is a no-build set of files served as-is by GitHub Pages. See `ARCHITECT
 - `src/systems/` — game rules, one file per system, classic-script style (read/write `G`, `US`, `MX` by name; publish functions on `window`). `tickDay()` calls them in the original order.
 - `src/ui/` — HUD/map (`hud.js`; tile colours from the Midnight Atlas ink-shell bins in `map-palette.js`, see `DESIGN.md`), call-out sheets (`sheet.js`) and one file per screen. Same classic-script style; they read state and build HTML.
 - `src/game-core.js` — shared state (`G`, `US`, `MX`, UI vars), the data adapter, `freshGame()`, the daily turn (`tickDay()`, `monthEnd()`, `maybeEvent()`), save/load wiring, speed, start-up, `window.__game` for tests.
-- `tests/` — `checks.js` (the checks), `run.mjs` (headless Chromium, run on every PR by `.github/workflows/test.yml`), `index.html` (same checks in any browser at `/tests/`), `golden/*.json` (recorded runs: `seed1` passive Democrat game, `actions1` a run using most player actions). Moves and refactors must keep the golden runs identical; a deliberate balance change re-records them with `UPDATE_GOLDEN=1 node tests/run.mjs` and says so in the PR.
+- `tests/` — `checks.js` (the checks), `run.mjs` (headless Chromium, run on every PR by `.github/workflows/test.yml`), `index.html` (same checks in any browser at `/tests/`), `hardcode.mjs` + `hardcode-baseline.json` (hard-coding ratchet, above), `golden/*.json` (recorded runs: `seed1` passive Democrat game, `actions1` a run using most player actions). Moves and refactors must keep the golden runs identical; a deliberate balance change re-records them with `UPDATE_GOLDEN=1 node tests/run.mjs` and says so in the PR.
 - `legacy/index.html` — frozen pre-restructure single file. Never edit it.
 - `src/ui/motion.js` — Midnight Atlas motion (tile flip `naFlipFor`, HUD counts `naCount`/`naAnimateCounts`; reveal is CSS `.na-reveal` in `resultsMapHTML`); UI-only, off under `prefers-reduced-motion`.
 - `data/art.js` + `assets/` — Midnight Atlas paintings (WebP) and their manifest (`window.ART`); set paths from JS, never CSS `url()`; always keep an ink fallback.
