@@ -76,3 +76,9 @@ Each values banner shows Cucu's painted strip (`ART.values[id]`, `assets/values/
 - **Postcard cards:** text-only pop-up cards put their title on the parchment and use "Event" as the header.
 - **Choices:** in every decision card and Journal event the first choice is the vermilion main action and the rest are outlined in gold (`.ma-choices`); costs and effects sit on a smaller sub-line. Cards with their own panels (bill seat arc, election paths) keep their layout but share the choice style.
 
+## Budget sheet (follow-up to Cucu's art board)
+
+- **Header:** "National Budget" title band (year, $40bn/mo, total allocation) in ink and mineral teal; no painting yet (the pack has no budget header art).
+- **Sector rows:** a 44px painted medallion, the name, status and efficiency pill, a gold track with a brass knob (fill = share of the 35% scale, pale tick = minimum) beside the −/+ steppers (still 1% per tap), and $/mo · min. Energy's green toggle and the Education button stay on the row.
+- **Folded detail:** each sector's alignment, impact, min and 🛟 reserve bars sit under "Details"; the budget-wide figures and rules under "Budget figures & rules". Folds stay open across clock re-renders.
+
