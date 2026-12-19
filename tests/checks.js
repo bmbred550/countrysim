@@ -831,6 +831,49 @@
       } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
       return w.journalEntries().length + " entries · passive: lapse, no effects · Taiwan → strait chain · goal ✅/❌ · screen + menu · old save ok";
     } },
+    { name: "Computer players approach you: offers, pressure, Easy/Hard, all game modes", run: function (w) {
+      var g = start(w, "D", "balanced"), d = w.document;
+      play(w, 1);
+      var S = w.ensureApproaches(), P = g.G.partners;
+      assert(w.storyKnows("de") && !w.storyKnows(w.storyMe()), "Germany should have a relation with you, you not with yourself");
+      // an offer: accept → relation up and a monthly payment for 12 months
+      P.de.rel = 50;
+      assert(w.storyApproach("de", "trade", "exports") && S.offers.length === 1 && w.storyCount() >= 1, "Germany's trade offer did not arrive");
+      assert(!w.storyApproach("de", "tech"), "A second offer from the same country while one waits");
+      assert(w.storyAnswerOffer("de", "trade", true) && Math.abs(P.de.rel - 56) < 1e-9 && S.flows.length === 1, "Accepting: 🤝 +6 and a running deal");
+      var t0 = g.G.treasury; w.storyApproachesMonth();
+      assert(Math.abs(g.G.treasury - (t0 + 1)) < 1e-9, "The accepted deal did not pay $1bn a month");
+      // decline: relation down; unanswered: lapses
+      P.tw.rel = 40; w.storyApproach("tw", "trade");
+      assert(w.storyAnswerOffer("tw", "trade", false) && Math.abs(P.tw.rel - 37) < 1e-9, "Declining: 🤝 −3");
+      // pressure needs a bad relation; sanctions hit at once and monthly, then wait out their gap
+      P.cn.rel = 0;
+      assert(!w.storyMoveReady("cn", w.aiMoveDef("sanctions")), "Sanctions allowed at 🤝 0");
+      P.cn.rel = -60; var a0 = g.G.approval;
+      assert(w.storyApproach("cn", "sanctions") && Math.abs(P.cn.rel + 66) < 1e-9 && g.G.approval < a0, "Sanctions: 🤝 −6 and 👍 −1");
+      assert(!w.storyApproach("cn", "sanctions"), "Sanctions twice within their gap");
+      // the 🤖 setting shifts the scores by its data
+      var base = w.aiScore("cn", { tags: ["confront"], toward: w.storyMe() }, "k").score, hard = w.aiScore("cn", { tags: ["confront"], toward: w.storyMe(), bias: 3 }, "k").score;
+      assert(Math.abs(hard - base - 3) < 1e-9 && w.storySetLevel("hard") && w.storyLevel() === "hard" && !w.storySetLevel("nope"), "Level setting does not work");
+      // screen: offer card and level buttons
+      P.de.rel = 50; S.moveDay.de = {}; S.flows = []; w.storyApproach("de", "trade");
+      w.openScreen("journal"); d.querySelector('[data-jtab="world"]').click();
+      var body = d.getElementById("sheetBody");
+      assert(body.querySelector('[data-soffer="de|trade|1"]') && body.querySelectorAll("[data-slevel]").length === 3, "Offer card or 🤖 buttons missing");
+      body.querySelector('[data-soffer="de|trade|1"]').click();
+      assert(S.offers.length === 0 && S.flows.length === 1, "Accept button did not accept");
+      w.closeSheet();
+      // a passive game: computer players make moves on their own; China and Taiwan games too
+      var out = [];
+      [["us", null], ["cn", startChina], ["tw", startTaiwan]].forEach(function (m) {
+        w.localStorage.removeItem("countrysim.save");
+        var gg = m[1] ? m[1](w) : start(w, "D", "balanced"); play(w, 30 * 40);
+        var md = gg.G.stories.moveDay || {}, n = 0; for (var c in md) n += Object.keys(md[c]).length;
+        assert(n > 0, m[0] + " game: no country approached you in 40 months");
+        out.push(m[0] + " " + n);
+      });
+      return { ok: true, info: "offer → accept 🤝+6, $1bn/mo · decline 🤝−3 · sanctions at −60 · gap · 🤖 levels · card · moves: " + out.join(" · ") };
+    } },
     { name: "Global Journal: races, computer-run countries, your seat, ?ai=0 and old saves", run: function (w) {
       var g = start(w, "D", "balanced"), d = w.document;
       play(w, 1);

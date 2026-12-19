@@ -27,6 +27,33 @@ export default {
   // when a move is aimed at you or stands with you. noise: ± a seeded amount, so close calls vary between games.
   engine: { ideo: 2, bold: 6, boldCost: 3, toward: 6, towardSoft: 3, sides: 5, relPlayer: 6, noise: 2 },
 
+  // Moves a computer-run country can make toward you (step 2). It considers them at most once every `every`
+  // months (staggered by country), only if it has a relation with you, and each move at most once per `gap` days.
+  //   kind "offer": a card in Journal → 🌍 for `days` (default 60): accept → `accept`, decline → `decline`, unanswered
+  //     → lapses with no effect. kind "pressure": happens at once → `fx`.
+  //   need: relMin / relMax (its relation with you), rival (you are on its rivals list), friend.
+  //   Effects on you: rel (your relation with that country), mood, cash, inf, and `monthly` {cash, mood} for `months`.
+  //   Each move is weighed against doing nothing, by the country's goals (tags), aimed at you (toward = you).
+  // levels: the 🤖 setting in the World tab. offer / pressure = points added to those moves' scores.
+  every: 3,
+  levels: {
+    easy: { name: "Easy", icon: "🕊️", offer: 3, pressure: -4 },
+    normal: { name: "Normal", icon: "⚖️", offer: 0, pressure: 0 },
+    hard: { name: "Hard", icon: "🔥", offer: -2, pressure: 3 },
+  },
+  moves: [
+    { id: "trade", kind: "offer", icon: "📦", name: "Trade offer", tags: ["trade", "growth", "cooperate"], need: { relMin: 15 }, gap: 540,
+      text: "offers you a trade agreement.", accept: { rel: 6, monthly: { cash: 1 }, months: 12 }, decline: { rel: -3 } },
+    { id: "tech", kind: "offer", icon: "🔬", name: "Technology partnership", tags: ["tech", "cooperate"], need: { relMin: 30 }, gap: 720,
+      text: "proposes a technology partnership.", accept: { rel: 5, inf: 1, monthly: { cash: 0.5 }, months: 12 }, decline: { rel: -2 } },
+    { id: "warning", kind: "pressure", icon: "⚠️", name: "Public warning", tags: ["confront", "sovereignty"], need: { relMax: -15, rival: true }, gap: 360,
+      text: "warns you publicly.", fx: { rel: -2, mood: -1 } },
+    { id: "tariffs", kind: "pressure", icon: "🧾", name: "Tariffs on your goods", tags: ["protect", "confront"], need: { relMax: -30 }, gap: 540,
+      text: "puts tariffs on your goods for 6 months.", fx: { rel: -4 }, monthly: { cash: -1 }, months: 6 },
+    { id: "sanctions", kind: "pressure", icon: "🚫", name: "Sanctions", tags: ["confront", "security", "sovereignty"], need: { relMax: -55 }, gap: 720,
+      text: "imposes sanctions on you for 6 months.", fx: { rel: -6, mood: -1 }, monthly: { cash: -1.5, mood: -0.3 }, months: 6 },
+  ],
+
   goals: {
     growth: { name: "a strong economy", like: { growth: 2, trade: 1, cost: -1, protect: -1 } },
     power: { name: "staying in power", like: { growth: 1, cost: -1, sovereignty: 1, appease: -0.5, cooperate: 0.5 } },
