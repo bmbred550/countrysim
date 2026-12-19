@@ -24,7 +24,9 @@ function valuesHTML(editable){
     var oSide=view==="US"?mx:us, oStr=view==="US"?G.vStrMX[v.id]:G.vStrUS[v.id];
     var oFlag=view==="US"?"🇲🇽":"🇺🇸";
     var hues=VAL_SCENE[v.id], icons=VAL_POLE_ICON[v.id];
-    var scene="background:linear-gradient(100deg,hsl("+hues[0]+",38%,30%),hsl("+hues[1]+",34%,22%) 62%,hsl("+hues[0]+",30%,16%)),"+
+    // Midnight Atlas: Cucu's painted strip over the old gradient (the gradient shows if the file fails)
+    var paint=window.ART&&ART.values&&ART.values[v.id];
+    var scene="background:"+(paint?"linear-gradient(180deg,rgba(11,19,43,.18),rgba(11,19,43,.42)),url('"+paint+"') center/cover no-repeat,":"")+"linear-gradient(100deg,hsl("+hues[0]+",38%,30%),hsl("+hues[1]+",34%,22%) 62%,hsl("+hues[0]+",30%,16%)),"+
       "radial-gradient(220px 60px at 22% 88%,hsla("+hues[0]+",55%,55%,.5),transparent 70%),"+
       "radial-gradient(260px 70px at 82% 15%,hsla("+hues[1]+",55%,50%,.45),transparent 70%)";
     var fill=side===0

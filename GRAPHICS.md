@@ -26,7 +26,7 @@ It is brought in one slice per PR (order in `DESIGN.md`/the art pack README): 1 
 - **Header bands (slice 4):** state, partner-region, China-province and Taiwan-region sheets open with a painted `.arthead` band (148px, 96px on short screens) and the region name overlaid in serif. The landscape (`ART.places`: coast, desert, farmland, mountains, factory city, megacity) is read from the region's `geo` words, then `ind` (`PLACE_RULES`, first match wins); no match = no band.
 - **Line icons (slice 5):** the dock (US, China, Taiwan), the ☰ Menu tiles, Save/Restart and the top-bar labels (📅 date, 💰 treasury, ◆ influence, 👍 approval, 🤝 relation) use Cucu's gold line icons from `src/ui/icons.js` (`naIcon`), through `uiIcon(key, emoji)` / `hudIcon(name, emoji)` in `src/ui/postcard.js`. Keys without an icon keep their emoji (📖 Docs, China's ⭐ Party, 🏛️/🗳️/🚧/📈 HUD labels). Emoji stay in news, events and content.
 - **Result posters (slice 5):** the US election-won card and the US victory end card open with the painted election-night band; every defeat end card (US, China, Taiwan) opens with the painted defeat band (`posterHTML`). China and Taiwan victories have no poster yet.
-- **Not yet Midnight Atlas** (later slices): values strips (no paintings in the pack yet), Journal goal slips, diplomacy headers, war-room header, the China-game and Taiwan-game maps and the Politics election map still use their own continuous colour scales; and the few emoji left in the top bar.
+- **Not yet Midnight Atlas** (later slices): Journal goal slips, diplomacy headers, war-room header, the China-game and Taiwan-game maps still use their own continuous colour scales; and the few emoji left in the top bar.
 
 ### Screens (layout unchanged by the pilot)
 
@@ -52,8 +52,13 @@ It is brought in one slice per PR (order in `DESIGN.md`/the art pack README): 1 
 ## Motion (slice 6, `src/ui/motion.js`)
 
 - **Tile flip:** on the US political map, a state whose side changes (Democratic / toss-up / Republican bin) turns over once (`.na-flipped`, 0.55s). The flip keeps its place across the clock's re-renders (negative `animation-delay`).
-- **Election-night reveal:** the results map on an election card turns tiles over column by column from the east, as polls close east to west (`.na-reveal`, 90ms per column, about 1.4s in all).
+- **Election-night reveal:** the results map on an election card turns tiles over column by column from the east, as polls close east to west (`.na-reveal`, delay (12 − column)×55 + (row − 1)×10 ms, .45s ease-out, about 1.1s in all). A tap on the map finishes it at once (`.na-done`); the tally and buttons never wait. The Politics election map and the results map use the `naPolitical` bins.
 - **HUD counts:** treasury, ◆ influence, approval (US/Taiwan) and ⭐ confidence (China) count to their new value over 0.35s; digits are tabular so the cards keep their width.
 - **Reduced motion:** under `prefers-reduced-motion: reduce` all three are off (CSS and JS), as are the selected-tile lift and the sheet slide.
 - Motion state is UI-only: nothing is saved and the sim never reads it.
+- **Telegram toast** (Cucu's supplement): `toast()` messages are a parchment slip with a perforated edge, gold rule and vermilion ◆ stamp; `toast(msg, "warn")` gives the refusal slip (vermilion rule, ✕ stamp).
+
+## Values strips
+
+Each values banner shows Cucu's painted strip (`ART.values[id]`, `assets/values/`, left half = first pole, right half = second) under an ink gradient for label legibility, over the old hue gradient, which shows if the painting fails to load.
 

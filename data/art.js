@@ -9,6 +9,16 @@ export const ART = {
     de: 'assets/countries/country-de.webp',
     mx: 'assets/countries/country-mx.webp',
   },
+  values: {
+    trade: 'assets/values/trade.webp',
+    econ: 'assets/values/econ.webp',
+    imm: 'assets/values/imm.webp',
+    fed: 'assets/values/fed.webp',
+    secular: 'assets/values/secular.webp',
+    media: 'assets/values/media.webp',
+    civil: 'assets/values/civil.webp',
+    green: 'assets/values/green.webp',
+  },
   events: {
     hurricane: 'assets/events/hurricane.webp',
     chipFactory: 'assets/events/chip-factory.webp',
