@@ -26,13 +26,13 @@ function cnRenderHUD() {
     '<div id="termbar"><div id="termfill" style="width:' + Math.min(100, G.day / cnTotalDays() * 100) + '%"></div></div></div>' +
     '<span class="stat" title="General Secretary and your line"><small>🇨🇳 LEADER</small>' + line.icon + ' You · ' + line.name + '</span>' +
     '<span class="stat" title="Party Congress: Year 5 and Year 10. ⭐ 50+ re-confirms you"><small>🏟️ ' + Math.min(cnGov().electionsToWin, G.congressesWon + 1) + '/' + cnGov().electionsToWin + '</small>' + (G.over ? "—" : left + "d") + '</span>' +
-    '<span class="stat" title="⭐ Party confidence — 50 needed at each Congress"><small>⭐ PARTY</small><span class="' + (G.confidence < 50 ? "down" : "up") + '">' + Math.round(G.confidence) + '</span></span>' +
+    '<span class="stat" title="⭐ Party confidence — 50 needed at each Congress"><small>⭐ PARTY</small>' + naCount("confidence", G.confidence, "int", G.confidence < 50 ? "down" : "up") + '</span>' +
     '<span class="stat" title="😊 Happiness of the people (population-weighted)"><small>😊</small><span class="' + (G.happy < 45 ? "down" : "") + '">' + cnFace(G.happy) + ' ' + Math.round(G.happy) + '</span></span>' +
     (un ? '<button class="stat" id="hudUnrest" title="Provinces with high unrest — open Provinces"><small>🔥 UNREST</small><span class="down">' + un + '</span></button>' : "") +
     (G.crash > 0 ? '<span class="stat" title="Property crash"><small>🏚️ CRASH</small><span class="down">' + G.crash + 'd</span></span>' : "") +
-    '<span class="stat goldstat" title="Treasury"><small>' + hudIcon("treasury", "💰") + '</small><span class="v ' + (G.treasury < 0 ? "down" : "") + '">' + fmt(G.treasury) +
-    '</span> <span class="sm ' + (G.lastNet >= 0 ? "up" : "down") + '">' + sgn(G.lastNet, 1) + '/mo</span></span>' +
-    '<span class="stat" title="◆ political capital — grows faster with ⭐ confidence (cap ◆24)"><small>' + hudIcon("influence", "◆") + '</small>' + Math.floor(G.influence) + ' <span class="sm mut">+' + cnInfluenceRate().toFixed(1) + '/mo</span></span>' +
+    '<span class="stat goldstat" title="Treasury"><small>' + hudIcon("treasury", "💰") + '</small>' + naCount("treasury", G.treasury, "money", "v " + (G.treasury < 0 ? "down" : "")) +
+    ' <span class="sm ' + (G.lastNet >= 0 ? "up" : "down") + '">' + sgn(G.lastNet, 1) + '/mo</span></span>' +
+    '<span class="stat" title="◆ political capital — grows faster with ⭐ confidence (cap ◆24)"><small>' + hudIcon("influence", "◆") + '</small>' + naCount("influence", G.influence, "floor") + ' <span class="sm mut">+' + cnInfluenceRate().toFixed(1) + '/mo</span></span>' +
     '<span class="stat" title="Economy: growth / inflation / jobless"><small>📈 ECON</small>' + e.growth.toFixed(1) + '% · 🔥' + e.infl.toFixed(1) + '% · 👷' + e.unemp.toFixed(1) + '%</span>' +
     '<span class="speed"><button id="btnDay" title="Advance one day">+Day ▸</button>' +
     '<button id="btnPause" aria-label="Pause" class="' + (speed === 0 ? "sel" : "") + '">⏸</button>' +
@@ -40,6 +40,7 @@ function cnRenderHUD() {
     '<button data-speed="2" class="' + (speed === 2 ? "sel" : "") + '" title="Faster">▶▶</button>' +
     '<button data-speed="3" class="' + (speed === 3 ? "sel" : "") + '" title="Fastest">⏩</button></span>';
   var hu = document.getElementById("hudUnrest"); if (hu) hu.onclick = function () { cnProvSort = "unrest"; openScreen("invest"); };
+  naAnimateCounts();
   document.getElementById("btnDay").onclick = function () { setSpeed(0); if (reshowEvent()) return; tickDay(); };
   document.getElementById("btnPause").onclick = function () { setSpeed(0); };
   wire("[data-speed]", function (b) { b.onclick = function () { setSpeed(+b.getAttribute("data-speed")); reshowEvent(); }; });

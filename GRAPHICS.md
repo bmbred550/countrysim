@@ -6,7 +6,7 @@ Visual notes for anyone restyling the game. There are no image files: the tile m
 
 The art direction is **Midnight Atlas** by Cucu (painter / art director): ink, mineral pigment and gold leaf, about 70% ink, 20% parchment and pigment, 10% gold. `DESIGN.md` is the art bible and acceptance checklist and `ART-AUDIT.md` says which surfaces get paintings and which stay crisp; both win where this file differs. Paintings go on identity and emotional surfaces (start poster, country cards, event postcards, sheet header bands, medallions, election posters). HUD numbers, tile labels, meters, steppers and charts stay crisp type and line icons.
 
-It is brought in one slice per PR (order in `DESIGN.md`/the art pack README): 1 ink shell → 2 start poster + country cards → 3 event postcards → 4 medallions + header bands → 5 icons, values strips, election posters → 6 motion. **Shipped so far: slice 1, the ink shell** (the former "Night Atlas" pilot), **slice 2, the start poster** and **slice 3, event postcards** **slice 4, medallions + header bands** and **slice 5, line icons + result posters** (below the list):
+It is brought in one slice per PR (order in `DESIGN.md`/the art pack README): 1 ink shell → 2 start poster + country cards → 3 event postcards → 4 medallions + header bands → 5 icons, values strips, election posters → 6 motion. **All six slices are shipped:** 1 the ink shell (the former "Night Atlas" pilot), 2 the start poster, 3 event postcards, 4 medallions + header bands, 5 line icons + result posters and 6 motion (below the list):
 
 - **Materials and tokens:** a situation-room map table crossed with an old diplomatic atlas: deep ink grounds, parchment headings (`--na-paper`), muted brass (`--gold`, `--na-brass`) for primary actions, selection and the swing dot, quiet borders. All colours are CSS variables in the Night Atlas block at the end of `styles/game.css`; use the tokens, never one-off colours. Display text (map title, sheet titles, section heads) uses the system serif stack `--na-serif`; UI text stays system sans with tabular numbers. No external fonts or images.
 - **Country skins:** `<body data-mode="us|cn|tw">` picks the token set — 🇺🇸 ink navy + parchment + brass, 🇨🇳 charcoal + vermilion + jade, 🇹🇼 deep teal + mountain green + plum. `applySkin()` in `src/game-core.js` sets it on every game start and save load (no attribute = US). Layout is the same in every skin. Because `body` now carries `data-mode`, map-mode buttons are wired with `button[data-mode]`, never a bare `[data-mode]`.
@@ -26,7 +26,7 @@ It is brought in one slice per PR (order in `DESIGN.md`/the art pack README): 1 
 - **Header bands (slice 4):** state, partner-region, China-province and Taiwan-region sheets open with a painted `.arthead` band (148px, 96px on short screens) and the region name overlaid in serif. The landscape (`ART.places`: coast, desert, farmland, mountains, factory city, megacity) is read from the region's `geo` words, then `ind` (`PLACE_RULES`, first match wins); no match = no band.
 - **Line icons (slice 5):** the dock (US, China, Taiwan), the ☰ Menu tiles, Save/Restart and the top-bar labels (📅 date, 💰 treasury, ◆ influence, 👍 approval, 🤝 relation) use Cucu's gold line icons from `src/ui/icons.js` (`naIcon`), through `uiIcon(key, emoji)` / `hudIcon(name, emoji)` in `src/ui/postcard.js`. Keys without an icon keep their emoji (📖 Docs, China's ⭐ Party, 🏛️/🗳️/🚧/📈 HUD labels). Emoji stay in news, events and content.
 - **Result posters (slice 5):** the US election-won card and the US victory end card open with the painted election-night band; every defeat end card (US, China, Taiwan) opens with the painted defeat band (`posterHTML`). China and Taiwan victories have no poster yet.
-- **Not yet Midnight Atlas** (later slices): values strips (no paintings in the pack yet), Journal goal slips, diplomacy headers, war-room header, icons, values strips, election posters; the China-game and Taiwan-game maps and the Politics election map still use their own continuous colour scales; drawn SVG icon set and motion.
+- **Not yet Midnight Atlas** (later slices): values strips (no paintings in the pack yet), Journal goal slips, diplomacy headers, war-room header, the China-game and Taiwan-game maps and the Politics election map still use their own continuous colour scales; and the few emoji left in the top bar.
 
 ### Screens (layout unchanged by the pilot)
 
@@ -48,3 +48,12 @@ It is brought in one slice per PR (order in `DESIGN.md`/the art pack README): 1 
 - Keep both parties' and both countries' presentation neutral and symmetric; no caricatures of either country, its people, migrants, or occupied populations. Military presentation stays abstract — flags, stripes, meters — never graphic.
 - No external fonts or images; system font stacks, emoji, CSS and inline SVG only, so the game needs nothing outside this repository.
 - Use the ink-shell tokens (the `night-atlas.css` block in `styles/game.css`) and the map-palette bins; no hard-coded one-off colours and no new continuous map gradients.
+
+## Motion (slice 6, `src/ui/motion.js`)
+
+- **Tile flip:** on the US political map, a state whose side changes (Democratic / toss-up / Republican bin) turns over once (`.na-flipped`, 0.55s). The flip keeps its place across the clock's re-renders (negative `animation-delay`).
+- **Election-night reveal:** the results map on an election card turns tiles over column by column from the east, as polls close east to west (`.na-reveal`, 90ms per column, about 1.4s in all).
+- **HUD counts:** treasury, ◆ influence, approval (US/Taiwan) and ⭐ confidence (China) count to their new value over 0.35s; digits are tabular so the cards keep their width.
+- **Reduced motion:** under `prefers-reduced-motion: reduce` all three are off (CSS and JS), as are the selected-tile lift and the sheet slide.
+- Motion state is UI-only: nothing is saved and the sim never reads it.
+
