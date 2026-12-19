@@ -53,7 +53,7 @@ function aiNoise(cid, key) {
   return ((h >>> 0) / 4294967295) * 2 - 1;
 }
 
-// Score one option {tags, toward, sides} for a country. Returns {score, why} — why = the main reason in words.
+// Score one option {tags, toward, sides, bias} for a country. Returns {score, why} — why = the main reason in words.
 function aiScore(cid, opt, key) {
   var D = aiData(), E = D.engine || {}, p = aiProfile(cid), tags = opt.tags || [], score = 0, best = { v: 0, why: "" };
   var has = function (t) { return tags.indexOf(t) >= 0; };
@@ -83,6 +83,7 @@ function aiScore(cid, opt, key) {
     score += sv;
     if (sv > best.v) best = { v: sv, why: "standing with " + aiProfile(opt.sides).name };
   }
+  score += opt.bias || 0; // e.g. the 🤖 Easy / Hard setting
   score += aiNoise(cid, key) * (E.noise || 0);
   return { score: score, why: best.why };
 }

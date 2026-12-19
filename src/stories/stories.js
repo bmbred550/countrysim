@@ -50,7 +50,7 @@ function storyOpenForMe() {
   var me = storyMe();
   return storyOpenEvents().filter(function (e) { return storyHasSeat(e, me) && storyPickOf(e.id, me) == null; });
 }
-function storyCount() { return G ? storyOpenForMe().length : 0; }
+function storyCount() { return G ? storyOpenForMe().length + (window.storyOfferCount ? storyOfferCount() : 0) : 0; }
 
 function storyName(cid) { return window.aiProfile ? aiProfile(cid).name : cid; }
 function storyFlag(cid) { return window.aiProfile ? aiProfile(cid).flag : ""; }
@@ -230,6 +230,7 @@ function tickStories(G) {
   if (!G || G.over || !window.GameData || !GameData.stories) return;
   var S = ensureStories();
   storyRacesMonth();
+  if (window.storyApproachesMonth) storyApproachesMonth(); // offers and pressure from other countries (approaches.js)
   storyEvents().forEach(function (e) { if (storyCanOpen(e)) storyOpen(e); });
   if (window.aiMonth) aiMonth();
   storyEvents().forEach(function (e) { var s = S.events[e.id]; if (s && s.state === "open" && G.day >= s.until) storyResolve(e); });
