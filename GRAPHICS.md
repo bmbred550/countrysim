@@ -70,3 +70,9 @@ Each values banner shows Cucu's painted strip (`ART.values[id]`, `assets/values/
 - **Mexico:** in a dashed brass frame with ◇ markers and a MEXICO label (the frame is the border; the old "US–MEXICO BORDER" line is gone). On the political map Mexico's ideology tiles recede (lower saturation) so the US election reads first; every other mode shows them at full colour.
 - **Top bar on phones (≤640px):** ticker and hint are one line each; president, economy, Mexico relation, immigration and dividends fold behind a ⋯ button in the US game (alerts, date, election, treasury, ◆ and approval stay visible).
 
+## Event postcard (follow-up to Cucu's art board)
+
+- **Journal events pop up:** when a Journal event opens it is shown once as a postcard sheet ("Event · Country" header, painting, title on the card, text, postmark, choices, "Timed event · N" footer). The clock pauses like any decision card; ✕ leaves it in the 📔 Journal until it lapses. A loaded game doesn't replay events already open.
+- **Postcard cards:** text-only pop-up cards put their title on the parchment and use "Event" as the header.
+- **Choices:** in every decision card and Journal event the first choice is the vermilion main action and the rest are outlined in gold (`.ma-choices`); costs and effects sit on a smaller sub-line. Cards with their own panels (bill seat arc, election paths) keep their layout but share the choice style.
+

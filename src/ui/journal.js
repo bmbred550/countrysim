@@ -93,13 +93,43 @@ function journalEventCard(e) {
   // Midnight Atlas: the event is a parchment postcard with Cucu's painting; choices below (src/ui/postcard.js).
   h += '<div class="jpillrow"><span class="jpill gold">❗ ' + durStr(s.until - G.day) + '</span></div>' +
     postcardHTML({ art: eventArt(e.id, e.name + " " + e.text), title: e.icon + ' ' + e.name, body: e.text, c: e.c });
-  h += e.choices.map(function (c, i) {
+  h += journalChoicesHTML(e);
+  return h + '<div class="sm mut">Unanswered → lapses, no effect.</div></div>';
+}
+
+// Choice buttons for a Journal event (board style: first = vermilion main choice, the rest outlined; cost/effects on a sub-line).
+function journalChoicesHTML(e) {
+  return '<div class="ma-choices">' + e.choices.map(function (c, i) {
     var chk = canChooseJournal(e.id, i), cost = journalCostText(c.cost), fx = journalFxText(c.fx);
     return '<button class="jchoice" data-jevent="' + e.id + '" data-jpick="' + i + '" ' + (chk.ok ? "" : "disabled") + '>' + c.label +
       (cost ? ' <span class="gold">' + cost + '</span>' : "") + (fx ? '<br><span class="sm mut">' + fx + '</span>' : "") +
       (chk.ok ? "" : '<br><span class="sm down">' + chk.why + '</span>') + '</button>';
-  }).join("");
-  return h + '<div class="sm mut">Unanswered → lapses, no effect.</div></div>';
+  }).join("") + '</div>';
+}
+
+// Midnight Atlas board, "03 Event postcard": when a Journal event opens, it pops up once as a postcard
+// (kicker, painting, title, text, choices, "Timed event · N days"). The clock pauses while it is shown,
+// like other decision cards; closing it leaves the event in the Journal. UI-only: nothing is saved.
+var _jPop = { g: null, seen: {} };
+function journalPopup() {
+  if (!G || G.over || pendingEvent || !window.journalOpenEvents) return;
+  if (_jPop.g !== G) { _jPop = { g: G, seen: {} }; journalOpenEvents().forEach(function (e) { _jPop.seen[e.id] = 1; }); return; } // a loaded game: no burst of old events
+  if (document.getElementById("overlay").classList.contains("open")) return; // never cover a screen the player has open
+  var e = journalOpenEvents().filter(function (x) { return !_jPop.seen[x.id]; })[0];
+  if (!e) return;
+  _jPop.seen[e.id] = 1;
+  showJournalPopup(e);
+}
+function showJournalPopup(e) {
+  var s = journalEvent(e.id); if (!s) return;
+  setSpeed(0);
+  var h = postcardHTML({ art: eventArt(e.id, e.name + " " + e.text), title: e.icon + " " + e.name, body: e.text, c: e.c }) +
+    journalChoicesHTML(e) +
+    '<div class="ma-timed">Timed event · ' + durStr(s.until - G.day) + ' · ✕ = decide later in 📔 Journal</div>';
+  openSheet("Event · " + journalCName(e.c), h, "jpop");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-jevent]"), function (b) {
+    b.onclick = function () { if (chooseJournal(b.getAttribute("data-jevent"), +b.getAttribute("data-jpick"))) { closeSheet(); renderAll(); } };
+  });
 }
 
 function journalRecordHTML(c) {
@@ -146,4 +176,4 @@ function openJournal() {
   });
 }
 
-Object.assign(window, { openJournal, journalCount });
+Object.assign(window, { openJournal, journalCount, journalPopup, showJournalPopup });
