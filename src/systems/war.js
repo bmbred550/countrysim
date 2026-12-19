@@ -31,7 +31,7 @@ function warScoreParts() {
   if (!w) return { total: 0, parts: parts };
   var p = WAR_POSTURES[w.posture] || WAR_POSTURES.hold;
   parts.push([p.icon + " " + p.label, p.score]);
-  var secMin = catById("security").min;
+  var secMin = sectorMin("security");
   parts.push(["🛡️ security " + G.budget.security + "%", clamp((G.budget.security - secMin) * 0.5, -4, 4) - 4 * crisisScale("security")]);
   var occ = occupied(), avgUnrest = occ.length ? occ.reduce(function (t, s) { return t + s.occ.unrest; }, 0) / occ.length : 0;
   parts.push(["🔥 resistance " + Math.round(avgUnrest), -avgUnrest / 25]);

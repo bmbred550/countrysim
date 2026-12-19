@@ -114,7 +114,16 @@ function enactLaw(law) {
   if (o.green) G.greenStock = clamp(G.greenStock + o.green, 0, 100);
   c.laws.push({ id: law.id, until: G.day + law.years * 360 });
   _lawFxCache.key = "";
-  return law.value ? pushValue(law.value) : "";
+  var note = law.value ? pushValue(law.value) : "";
+  return note + lawMinNote(law, catById, sectorMin);
+}
+
+// " · 🛡️ min now 16%": what a law in force does to budget minimums, for the news line when it passes.
+// Shared by every legislature: cat(id) gives the sector, minNow(id) its minimum with the law counted.
+function lawMinNote(law, cat, minNow) {
+  var m = (law.fx || {}).min || law.min, out = ""; // laws: fx.min · China policies: min
+  if (m) for (var id in m) { var c = cat(id); if (c) out += " · " + c.icon + " " + c.name + " min now " + minNow(id) + "%"; }
+  return out;
 }
 
 // ===== Debate: every bill is debated for 30 days, then voted by itself =====
@@ -191,7 +200,7 @@ function resolveBill() {
   if (bill.by === G.party || bill.by === "you") G.approval = clamp(G.approval + (t.pass ? 1 : -1), 2, 96);
   var msg = "🏛️ " + law.icon + " " + law.name + (t.pass ? " passed " : " failed ") + t.yes + "–" + t.no;
   news(msg + "." + note);
-  if (typeof toast === "function" && typeof document !== "undefined") toast(msg);
+  if (typeof toast === "function" && typeof document !== "undefined") toast(msg + (t.pass ? lawMinNote(law, catById, sectorMin) : ""));
   return t;
 }
 
@@ -220,7 +229,7 @@ function congressPropose(id) {
 var _lawFxCache = { key: "", fx: null };
 function lawFx() {
   var fx = { revenue: 0, growth: 0, raw: 0, supply: 0, flow: 0, conf: 0, hc: 0, infMul: 1, impeach: 0,
-    eff: { debt: 0, infra: 0, education: 0, social: 0, security: 0, energy: 0 } };
+    eff: { debt: 0, infra: 0, education: 0, social: 0, security: 0, energy: 0 }, min: {} };
   if (!G || !G.congress || !G.congress.laws.length) return fx;
   var key = G.congress.laws.map(function (l) { return l.id; }).join(",");
   if (_lawFxCache.key === key) return _lawFxCache.fx;
@@ -229,6 +238,7 @@ function lawFx() {
     ["revenue", "growth", "raw", "supply", "flow", "conf", "hc", "impeach"].forEach(function (k) { if (f[k]) fx[k] += f[k]; });
     if (f.infMul) fx.infMul *= f.infMul;
     if (f.eff) for (var k in f.eff) fx.eff[k] += f.eff[k];
+    if (f.min) for (k in f.min) fx.min[k] = (fx.min[k] || 0) + f.min[k]; // budget minimum % points (sectorMin)
   });
   _lawFxCache = { key: key, fx: fx };
   return fx;
@@ -239,12 +249,12 @@ function tickCongress() {
   var c = ensureCongress();
   if (c.propCd > 0) c.propCd--;
   // laws expire
-  var left = [];
-  c.laws.forEach(function (l) {
-    if (G.day >= l.until) { var law = lawById(l.id); news("🏛️ " + law.icon + " " + law.name + " expired."); }
-    else left.push(l);
-  });
-  if (left.length !== c.laws.length) { c.laws = left; _lawFxCache.key = ""; }
+  var left = [], gone = [];
+  c.laws.forEach(function (l) { if (G.day >= l.until) gone.push(lawById(l.id)); else left.push(l); });
+  if (gone.length) {
+    c.laws = left; _lawFxCache.key = "";
+    gone.forEach(function (law) { news("🏛️ " + law.icon + " " + law.name + " expired." + lawMinNote(law, catById, sectorMin).replace(/ now /g, " back to ")); });
+  }
   // re-seat after each presidential election, from that election's electoral votes
   if (G.lastResults && G.electionsHeld !== c.seatedFor) {
     c.seatedFor = G.electionsHeld;
@@ -270,4 +280,4 @@ function registerCongress(clock) { clock.onDay("congress", tickCongress); }
 
 Object.assign(window, { DEBATE_DAYS, CONGRESS_SEATS, CONGRESS_PASS, PROPOSE_COST, lawById, makeSeats, seatsFromEV, ensureCongress,
   congressCount, congressMajority, billParty, lawInForce, defaultVotes, flipCost, billTally, draftPool, draftBill,
-  pushValue, enactLaw, startDebate, debateTally, lobbyCost, lobbyMember, driftBill, resolveBill, proposePreview, congressPropose, lawFx, tickCongress, registerCongress });
+  pushValue, enactLaw, lawMinNote, startDebate, debateTally, lobbyCost, lobbyMember, driftBill, resolveBill, proposePreview, congressPropose, lawFx, tickCongress, registerCongress });

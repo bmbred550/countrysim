@@ -132,9 +132,9 @@ function openTpBudget() {
   // Midnight Atlas: same budget look as the US sheet (header band, medallion rows with a gold track, detail folded)
   var h = maBudHead('Year ' + (1 + Math.floor(G.month / 12)) + ' · spending ' + fmt(tpSpend(), 1) + '/mo of ' + fmt(B.total) + ' · 💳 ' + fmt(G.debt), fmt(G.treasury), 'Treasury · ' + sgn(G.lastNet, 1) + '/mo', G.treasury < 0);
   h += B.sectors.map(function (c) {
-    var low = G.budget[c.id] < c.min;
-    return '<div class="sector ma-budrow' + (low ? " warn" : "") + '"><div class="shead">' + medalHTML(c.id, c.icon) + '<b>' + c.name + '</b><span class="sm mut">min ' + c.min + '%' + (low ? ' · <span class="down">⚠️ underfunded 👍 −' + B.underfunded + '</span>' : "") + '</span></div>' +
-      '<div class="stepper"><span class="grow">' + maTrack(G.budget[c.id], c.min) + '<span class="sm mut">= ' + fmt(B.total * G.budget[c.id] / 100, 1) + '/mo · min ' + c.min + '%</span></span>' +
+    var mn = tpSectorMin(c.id), mnL = minLabelHTML(c.min, mn - c.min), low = G.budget[c.id] < mn && !tpSectorExempt(c.id);
+    return '<div class="sector ma-budrow' + (low ? " warn" : "") + '"><div class="shead">' + medalHTML(c.id, c.icon) + '<b>' + c.name + '</b><span class="sm mut">min ' + mnL + (low ? ' · <span class="down">⚠️ underfunded 👍 −' + B.underfunded + '</span>' : "") + '</span></div>' +
+      '<div class="stepper"><span class="grow">' + maTrack(G.budget[c.id], mn) + '<span class="sm mut">= ' + fmt(B.total * G.budget[c.id] / 100, 1) + '/mo · min ' + mnL + '</span></span>' +
       '<button data-tpbud="' + c.id + ':-1" aria-label="Decrease ' + c.name + ' by 1 percent">−</button><span class="val">' + G.budget[c.id] + '%</span>' +
       '<button data-tpbud="' + c.id + ':1" aria-label="Increase ' + c.name + ' by 1 percent">+</button></div>' +
       maFold("tw_" + c.id, '<div class="whyline">' + c.fx + '</div>') + '</div>';

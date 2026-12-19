@@ -25,6 +25,8 @@ function lawFxHTML(law) {
   for (k in f) {
     if (k === "eff") for (var e in f.eff) out.push(lawChip(LAW_EFF_LABELS[e] + " eff. " + (f.eff[e] > 0 ? "+" : "−") +
       Math.round(Math.abs(f.eff[e]) * 100) + "%", Math.sign(f.eff[e])));
+    else if (k === "min") for (var m in f.min) out.push(lawChip(catById(m).icon + " min " + (f.min[m] > 0 ? "+" : "−") +
+      Math.abs(f.min[m]) + "%", 0));
     else if (k === "infMul") out.push(lawChip("◆/mo ×" + f.infMul, f.infMul >= 1 ? 1 : -1));
     else add(f, k, f[k]);
   }

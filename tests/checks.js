@@ -677,6 +677,44 @@
       assert(c.passed + c.failed >= 3, "Congress voted on too few bills by day 700: " + (c.passed + c.failed));
       return "20 seats · own bill → debate · 30-day debate · 2 lobbies = ◆4 · slip " + slipped + "/" + trials + " · " + c.passed + " passed / " + c.failed + " failed by day 700";
     } },
+    { name: "Spending laws raise budget minimums while in force (US, Taiwan, China)", run: function (w) {
+      // 🇺🇸 Infrastructure Act: Infrastructure min 8 → 12, no one-off charge; States' Rights lowers Education's
+      var g = start(w, "D", "balanced"), G = g.G, d = w.document;
+      play(w, 1);
+      assert(w.sectorMin("infra") === 8 && w.sectorMin("education") === 8, "US minimums should start at the data floor");
+      var t0 = G.treasury, note = w.enactLaw(w.lawById("infra"));
+      assert(G.treasury === t0, "Infrastructure Act should not charge a one-off sum");
+      assert(w.sectorMin("infra") === 12 && /min now 12%/.test(note), "Infrastructure Act should raise the minimum to 12%: " + note);
+      G.budget.infra = 10;
+      assert(w.sectorStatus("infra").under && w.sectorDrainPerMo("infra") > 0, "10% should be below the raised minimum and drain 🛟");
+      w.openScreen("budget");
+      assert(/12%\s*\(8 \+ 🏛️4\)/.test(d.getElementById("sheetBody").textContent), "Budget screen should show min 12% (8 + 🏛️4)");
+      w.closeSheet();
+      w.enactLaw(w.lawById("statesrights"));
+      assert(w.sectorMin("education") === 5, "States' Rights Act should lower the Education minimum to 5%");
+      w.ensureCongress().laws.forEach(function (l) { l.until = G.day + 1; });
+      play(w, G.day + 2);
+      assert(w.sectorMin("infra") === 8 && w.sectorMin("education") === 8 && !Object.keys(w.lawFx().min).length, "Minimums should return when the laws expire");
+      // 🇹🇼 Special Defence Budget: Defence min 12 → 16, no −$10bn; not drafted once demilitarised
+      g = startTaiwan(w, "green"); G = g.G; play(w, 1);
+      w.tpLeg();
+      t0 = G.treasury; note = w.tpEnactLaw(w.tpLawById("defence"));
+      assert(G.treasury === t0 && w.tpSectorMin("defence") === 16 && /min now 16%/.test(note), "Special Defence Budget should raise Defence's minimum to 16% with no charge");
+      G.budget.defence = 14;
+      assert(w.tpUnderfunded().some(function (c) { return c.id === "defence"; }), "14% Defence should be underfunded under the law");
+      G.taiwan.demil = true;
+      assert(!w.tpUnderfunded().some(function (c) { return c.id === "defence"; }), "A demilitarised Taiwan has no Defence minimum");
+      assert(!w.tpLawUsable(w.tpLawById("defence")) && w.tpLawUsable(w.tpLawById("semis")), "Defence bills must not be drafted without an army");
+      G.taiwan.demil = false;
+      // 🇨🇳 Social stability drive: Security min 10 → 14 while enacted
+      g = startChina(w); G = g.G; play(w, 1);
+      assert(w.cnSectorMin("security") === 10, "China Security minimum should start at 10%");
+      G.influence = 10; g.cnTogglePolicy("stability");
+      assert(w.cnSectorMin("security") === 14, "Stability drive should raise Security's minimum to 14%");
+      g.cnTogglePolicy("stability");
+      assert(w.cnSectorMin("security") === 10, "Repealing should restore the minimum");
+      return "🇺🇸 🛣️ 8→12, 🎓 8→5, back on expiry · 🇹🇼 🛡️ 12→16, exempt when demilitarised · 🇨🇳 🛡️ 10→14";
+    } },
     { name: "Education: three levels, budget split, delays, old saves", run: function (w) {
       var g = start(w, "D", "balanced");
       play(w, 1);
@@ -1246,8 +1284,8 @@
       var inf = G.influence; w.tpLobby(no[0]); w.tpLobby(no[1]);
       assert(G.influence === inf - 4 && c.bill.lean[no[0]] === 2, "Two lobbies cost ◆1 + ◆3");
       c.bill.lean = c.bill.lean.map(function () { return 2; }); c.bill.voteDay = G.day; var chips = G.chips;
-      w.tpTickLeg(); assert(!c.bill && w.tpLawInForce("semis") && G.chips === chips + 5 && c.passed === 1, "Vote day: passed, 💾 +5");
-      assert(w.tpLawFx().revenue === -0.3, "Law in force adds its effect");
+      w.tpTickLeg(); assert(!c.bill && w.tpLawInForce("semis") && G.chips === chips + 3 && w.tpSectorMin("industry") === 14 && c.passed === 1, "Vote day: passed, 💾 +3, 💾 Industry min 14%");
+      assert(w.tpLawFx().min.industry === 4, "Law in force adds its effect");
       // an introduced bill pauses with the intro card
       c.nextBill = G.day; c.propCd = 0; w.tpTickLeg(); assert(c.bill && g.pending && /Bill introduced/.test(g.pending.title), "A new bill pauses on the intro card");
       g.chooseEvent(0); assert(!g.pending, "Let the debate run closes the card");
@@ -1260,7 +1298,7 @@
       w.tpLegReseat(20); assert(w.tpLegCount("green") === 6, "At least 6 seats");
       assert(!/NaN|undefined/.test(d.getElementById("hud").textContent), "No NaN");
       w.closeSheet(); start(w, "D", "balanced"); assert(!g.G.twLeg && !g.G.mode, "US game has no Legislative Yuan");
-      return "20 seats · propose ◆3 · lobby ◆n² · pass → 💾 +5 · intro card · autonomy +3 · expiry · re-seat 65% → 13";
+      return "20 seats · propose ◆3 · lobby ◆n² · pass → 💾 +3, min 14% · intro card · autonomy +3 · expiry · re-seat 65% → 13";
     } },
     // World plan, stage 1: every country offered on the start screen must play a whole game. New playable
     // countries are picked up from the start screen buttons, so this check needs no edit when one is added.
