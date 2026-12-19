@@ -148,7 +148,7 @@ function sgn(n,d){return (n>0?"+":"")+n.toFixed(d==null?0:d);}
 var MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 function dateStr(){var m=Math.floor(G.day/30);return (G.day%30+1)+" "+MONTHS[m%12]+" Y"+(1+Math.floor(m/12));}
 function durStr(days){if(days<=0)return"—";if(days<30)return days+"d";var mo=Math.ceil(days/30);return mo+"mo";}
-function toast(t){var e=document.getElementById("toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(function(){e.style.display="none";},2800);}
+function toast(t,kind){var e=document.getElementById("toast");e.textContent=t;e.classList.toggle("warn",kind==="warn");e.style.display="block";clearTimeout(e._t);e._t=setTimeout(function(){e.style.display="none";},2800);}
 function news(t){G.log.unshift({d:G.day,t:t});if(G.log.length>160)G.log.pop();document.getElementById("ticker").textContent="📰 "+t;}
 function hint(t){document.getElementById("hint").textContent="💡 "+t;}
 

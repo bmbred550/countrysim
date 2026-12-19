@@ -6,11 +6,9 @@ function electionMapHTML(path){
   var proj=evProjection(path),byAbbr={};
   proj.rows.forEach(function(r){byAbbr[r.st.a]=r;});
   var tiles=US.map(function(st){
-    var r=byAbbr[st.a],m=r.demMargin,a=Math.min(Math.abs(m),30);
-    var hue=m>=0?212:4,light=72-a*1.15,sat=45+a*1.1;
+    var r=byAbbr[st.a],m=r.demMargin;
     return '<button class="tile'+(r.swing?" swing":"")+'" data-estate="'+st.a+'" style="grid-column:'+(st.x+1)+
-      ';grid-row:'+(st.y+1)+';background:linear-gradient(180deg,hsl('+hue+','+sat+'%,'+(light+7)+'%),hsl('+hue+','+sat+'%,'+light+'%));color:'+(a<7?"#16233c":"#fff")+
-      '" aria-label="'+st.n+', '+st.ev+' electoral votes, projected '+(m>=0?"Democrat":"Republican")+" by "+Math.abs(m).toFixed(1)+
+      ';grid-row:'+(st.y+1)+';'+naPolitical(m)+'" aria-label="'+st.n+', '+st.ev+' electoral votes, projected '+(m>=0?"Democrat":"Republican")+" by "+Math.abs(m).toFixed(1)+
       '" title="'+st.n+" · "+st.ev+" EV · "+r.cls+" "+(m>=0?"D+":"R+")+Math.abs(m).toFixed(1)+'"><b>'+st.a+'</b><span>'+st.ev+' EV</span></button>';
   }).join("");
   var total=proj.candEV+proj.oppEV+proj.tossEV;
@@ -19,7 +17,7 @@ function electionMapHTML(path){
     '<span class="zone" style="left:'+((proj.candEV+proj.tossEV)/TOTAL_EV*100)+'%;right:0;background:'+
     PARTIES[otherParty(proj.info.party)].color+'55;border-left:1px dashed #fff"></span></div>';
   return '<div class="tilegrid" aria-label="US election map, electoral votes by state">'+tiles+'</div>'+
-    '<div class="legend">🔵/🔴 proj. · pale=close, deep=safe · 🟨 swing ≤5 · EV ('+TOTAL_EV+', '+WIN_EV+' wins)<br>'+
+    '<div class="legend">🔵/🔴 proj. · ivory=toss-up, deep=safe · brass dot = swing ≤5 · EV ('+TOTAL_EV+', '+WIN_EV+' wins)<br>'+
     'Safe &gt;10 · Likely 5–10 · Lean 2–5 · Toss-up &lt;2</div>'+bar+
     '<p class="sm" style="line-height:1.7">'+PARTIES[proj.info.party].icon+' <b>'+proj.info.candidateName+'</b> <b>'+
     proj.candEV+' EV</b> · '+PARTIES[otherParty(proj.info.party)].icon+' opp. <b>'+proj.oppEV+
@@ -37,16 +35,15 @@ function wireElectionMap(){
 
 function resultsMapHTML(results){
   var tiles=US.map(function(st){
-    var r=results[st.a],m=r.demMargin,a=Math.min(Math.abs(m),30);
-    var hue=m>=0?212:4,light=70-a*1.15,sat=48+a*1.1;
-    // Midnight Atlas motion: election-night reveal, column by column from the east (polls close east to west)
-    return '<span class="tile na-reveal" style="--na-i:'+(11-st.x)+';grid-column:'+(st.x+1)+';grid-row:'+(st.y+1)+
-      ';background:linear-gradient(180deg,hsl('+hue+','+sat+'%,'+(light+7)+'%),hsl('+hue+','+sat+'%,'+light+'%));color:'+
-      (a<7?"#16233c":"#fff")+'" title="'+st.n+" · "+st.ev+" EV · "+(m>=0?"D+":"R+")+Math.abs(m).toFixed(1)+
+    var r=results[st.a],m=r.demMargin;
+    // Midnight Atlas motion: election-night reveal, east to west (polls close east first); tap finishes it (motion.js)
+    var ms=(12-(st.x+1))*55+st.y*10;
+    return '<span class="tile na-reveal" style="animation-delay:'+ms+'ms;grid-column:'+(st.x+1)+';grid-row:'+(st.y+1)+
+      ';'+naPolitical(m)+'" title="'+st.n+" · "+st.ev+" EV · "+(m>=0?"D+":"R+")+Math.abs(m).toFixed(1)+
       '"><b>'+st.a+'</b><span>'+st.ev+'</span></span>';
   }).join("");
-  return '<div class="tilegrid" aria-label="Election results map by state">'+tiles+'</div>'+
-    '<div class="legend">🔵/🔴 winner · pale=close · EV</div>';
+  return '<div class="tilegrid na-reveal-grid" aria-label="Election results map by state">'+tiles+'</div>'+
+    '<div class="legend">🔵/🔴 winner · ivory=toss-up · deep=safe · EV</div>';
 }
 
 function showElectionDecision(){

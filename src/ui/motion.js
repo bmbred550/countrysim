@@ -61,4 +61,10 @@ function naAnimateCounts() {
   });
 }
 
+// Tapping a revealing results map finishes the reveal at once (the tally and buttons never wait for it).
+document.addEventListener("pointerdown", function (e) {
+  var g = e.target && e.target.closest && e.target.closest(".na-reveal-grid");
+  if (g) g.classList.add("na-done");
+}, true);
+
 Object.assign(window, { naReduced, naFlipFor, naCount, naAnimateCounts });
