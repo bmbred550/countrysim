@@ -1,4 +1,4 @@
-// China mode screens: HUD, province map, dock and every sheet (Budget, Economy, Party, Provinces, Diplo,
+// China mode screens: HUD, province map, dock and every sheet (Budget, Economy, Politics, Provinces, Diplo,
 // Menu, Help, province sheet, game over). Classic-script style like the other screens: builds HTML from G
 // and publishes its functions on window. Rules live in src/systems/china.js; this file only shows them.
 // The shared renderers in src/ui/hud.js and openScreen() in src/ui/sheet.js hand over to these when
@@ -96,7 +96,7 @@ function cnRenderMap() {
 function cnFind(a) { return cnProv().filter(function (x) { return x.a === a; })[0]; }
 
 // ---------- dock ----------
-var CN_DOCK = [["map", "🗺️", "Map"], ["budget", "🏛️", "Budget"], ["economy", "📈", "Economy"], ["politics", "⭐", "Party"],
+var CN_DOCK = [["map", "🗺️", "Map"], ["budget", "🏛️", "Budget"], ["economy", "📈", "Economy"], ["politics", "🗳️", "Politics"],
   ["invest", "🏞️", "Provinces"], ["diplo", "🤝", "Diplo"], ["menu", "☰", "Menu"]];
 function cnRenderDock() {
   document.getElementById("dock").innerHTML = CN_DOCK.map(function (d) {
@@ -165,8 +165,8 @@ function openCnEconomy() {
   openSheet("📈 Economy", h, "economy");
 }
 
-// ---------- Party (politics) ----------
-// ⭐ Party screen, in tabs like the US Politics screen: 🏟️ Party Congress (staying in power) · 📜 Policies (the
+// ---------- Politics ----------
+// 🗳️ Politics screen, in tabs like the US and Taiwan Politics screens: 🏟️ Party Congress (staying in power) · 📜 Policies (the
 // laws) · 🇹🇼 Taiwan (the country question — the only place the independence bars show in a China game).
 window.cnPolTab = "congress";
 function openCnParty() {
@@ -177,7 +177,7 @@ function openCnParty() {
     '<div class="infpill" title="Influence: balance">◆ <b>' + Math.floor(G.influence) + '</b> <span class="sm mut">/ 24</span></div>';
   var tab = window.cnPolTab;
   var body = tab === "policies" ? cnPoliciesHTML() : tab === "taiwan" ? (window.taiwanBarsHTML ? taiwanBarsHTML() : "") : cnCongressHTML();
-  openSheet("⭐ Party", top + body, "politics");
+  openSheet("🗳️ Politics", top + body, "politics");
   wire("[data-cnptab2]", function (b) { b.onclick = function () {
     window.cnPolTab = b.getAttribute("data-cnptab2"); document.getElementById("sheetBody").scrollTop = 0; openCnParty(); document.getElementById("sheetBody").scrollTop = 0; }; });
   if (tab === "congress") {
@@ -268,7 +268,7 @@ function openCnDiplo() {
       '<button data-cndip="' + p.id + ':deal" ' + (d.deal > 0 || r < Dp.deal.needRel || G.influence < Dp.deal.cost ? "disabled" : "") + '>📦 Trade deal ◆' + Dp.deal.cost + '</button>' +
       '<button data-cndip="' + p.id + ':tariff">' + (d.tariff > 0 ? '🧾 Lift tariffs' : '🧾 Tariffs ' + Dp.tariff.rel) + '</button></div></div>';
   }).join("") + '<p class="sm mut" style="line-height:1.6">📦 deal: 📈 +' + Dp.deal.growth + ' for ' + Dp.deal.days + 'd (needs 🤝 ≥ ' + Dp.deal.needRel + ') · 🧾 tariffs: 🤝 ' + Dp.tariff.rel + ', ⭐ +' + Dp.tariff.conf + ', 📈 ' + Dp.tariff.growth + ' · 🛡️ crackdowns and 📹/🔬 policies cool 🇺🇸🇩🇪</p>';
-  if (cnDiploCountry === "tw" && G.rel.tw != null) h += '<p class="sm mut">🇹🇼 summit 💭 −1 · trade deal 💭 −2 · tariffs 💭 +2 · Taiwan\'s status and Beijing\'s policy: ⭐ Party → 🇹🇼 Taiwan</p>';
+  if (cnDiploCountry === "tw" && G.rel.tw != null) h += '<p class="sm mut">🇹🇼 summit 💭 −1 · trade deal 💭 −2 · tariffs 💭 +2 · Taiwan\'s status and Beijing\'s policy: 🗳️ Politics → 🇹🇼 Taiwan</p>';
   openSheet("🤝 Diplomacy", h, "diplo");
   wireCountryPicker("cn", "data-cndtab", function (id) { cnDiploCountry = id; openCnDiplo(); });
   wire("[data-cndip]", function (b) { b.onclick = function () { var p = b.getAttribute("data-cndip").split(":"); if (cnDiplo(p[0], p[1])) { openCnDiplo(); cnRenderHUD(); } }; });
@@ -279,7 +279,7 @@ function openCnMenu() {
   var items = [["news", "📰", "News", "events · monthly prints"], ["help", "❓", "Help", "🔣 legend · rules · 💾 save"],
     ["budget", "🏛️", "Budget", "💰 " + fmt(G.treasury) + " · " + sgn(G.lastNet, 1) + "/mo"],
     ["economy", "📈", "Economy", "📈" + G.econ.growth.toFixed(1) + "% 🔥" + G.econ.infl.toFixed(1) + "%"],
-    ["politics", "⭐", "Party", "⭐ " + Math.round(G.confidence) + " · 🏟️ " + (G.nextCongress - G.day) + "d"],
+    ["politics", "🗳️", "Politics", "⭐ " + Math.round(G.confidence) + " · 🏟️ " + (G.nextCongress - G.day) + "d"],
     ["invest", "🏞️", "Provinces", "😊 " + Math.round(G.happy) + " · 🔥 " + cnUnrestList(50).length],
     ["diplo", "🤝", "Diplo", CP_partners().length + " countries"],
     ["journal", "📔", "Journal", journalCount() ? "❗ " + journalCount() + " · 🎯 goals" : "🎯 goals · ❗ events"]];

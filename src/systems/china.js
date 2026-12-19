@@ -379,7 +379,7 @@ function chinaMonthEnd() {
     setSpeed(0); showEvent(); return;
   }
   // confidence warning and removal
-  if (G.confidence < P.party.warnAt && !G.warned) { G.warned = true; news("⭐⚠️ Politburo restless — ⭐ " + Math.round(G.confidence) + ". 🏛️ Party: rally ◆4 · 📈/😊▲."); }
+  if (G.confidence < P.party.warnAt && !G.warned) { G.warned = true; news("⭐⚠️ Politburo restless — ⭐ " + Math.round(G.confidence) + ". 🗳️ Politics: rally ◆4 · 📈/😊▲."); }
   else if (G.confidence >= P.party.warnAt + 8) G.warned = false;
   if (G.warned && G.confidence <= P.party.removeAt) { chinaRemovalVote(); return; }
   // protests
