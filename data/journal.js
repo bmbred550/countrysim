@@ -364,11 +364,6 @@ export default [
     choices: [
       { label: "✅ Buy it", fx: { cash: -6, rel: { us: 8, cn: -6 } } },
       { label: "🙅 Decline politely", fx: { rel: { us: -5, cn: 3 } } }] },
-  { id: "twm_shortage", c: "tw", mode: "tw", kind: "event", icon: "💾", name: "World chip shortage", from: 30,
-    text: "Carmakers everywhere run short of chips. Everyone asks Taiwan's foundries for more.",
-    choices: [
-      { label: "🤝 Allies first", fx: { rel: { us: 6, de: 4, cn: -3 } } },
-      { label: "💰 Sell to the highest bidder", fx: { cash: 5, rel: { us: -5 } } }] },
   { id: "twm_drills", c: "tw", mode: "tw", kind: "event", icon: "🚢", name: "Drills encircle the island", from: 12,
     need: [{ m: "tw_actual", min: 60 }],
     text: "China's navy and air force rehearse an encirclement of Taiwan.",

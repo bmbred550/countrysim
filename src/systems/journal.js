@@ -224,6 +224,7 @@ function tickJournal(G) {
     j.events[e.id] = { state: "open", opened: G.day, until: G.day + (e.days || JOURNAL_EVENT_DAYS) };
     news("📔❗ " + e.icon + " " + e.name + " — decide in ☰ → 📔 Journal.");
   });
+  if (window.tickStories) tickStories(G); // 🌍 Global Journal + computer-run countries (src/stories/, src/ai/)
 }
 
 function registerJournal(clock) { clock.onMonth("journal", tickJournal); }
