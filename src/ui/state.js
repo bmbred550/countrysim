@@ -227,7 +227,7 @@ function openState(s){
   var dv=document.getElementById("divestBtn");if(dv)dv.onclick=function(){divest(s,5);};
   var gb=document.getElementById("goBudget");if(gb)gb.onclick=openBudget;
   var gv=document.getElementById("goValues");
-  if(gv)gv.onclick=function(){dossierCountry="US";dossierTab="values";openDossier();};
+  if(gv)gv.onclick=function(){dossierCountry=HOME;dossierTab="values";openDossier();};
   var cb=document.getElementById("covertBtn");if(cb)cb.onclick=function(){covertOp(s);};
   var scb=document.getElementById("stateCampBtn");if(scb)scb.onclick=function(){campaignInState(s);};
   var ib=document.getElementById("invadeBtn");if(ib)ib.onclick=function(){invade(s);};

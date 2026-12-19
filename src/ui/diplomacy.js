@@ -25,7 +25,7 @@ function wireIncursionButtons(after){
 }
 
 function openDiplomacy(){
-  if(diploCountry!=="MX"){openPartner(diploCountry);return;} // 🇨🇳🇩🇪 partner panels: src/ui/partners.js
+  if(diploCountry&&diploCountry!==FOREIGN){openPartner(diploCountry);return;} // 🇨🇳🇩🇪 partner panels: src/ui/partners.js
   var ic=immigrationCalc(),vn=valuesNet();
   var h=diploTabsHTML()+'<div class="kv" style="margin-bottom:10px">'+
     '<div><small>💼 🇲🇽 OWN</small><b>'+weightedShare().toFixed(1)+'%</b> (🏢'+privShareW().toFixed(1)+

@@ -80,7 +80,6 @@ countries can be played from data. `tests/hardcode.mjs` tracks the remaining har
 stops the number from growing; the check "Every playable country on the start screen plays a full game" plays each
 start-screen country for a whole game.
 
-- Screen tab keys (`dossierCountry`, `investTab`, `valuesCountry`) still use the literal "US"/"MX".
 - `parliamentary` governments throw "not implemented yet". `one-party` drives China mode (`src/systems/china.js`, `G.mode === "cn"`), which runs its own day and screens beside the US game rather than through the US adapter.
 - The world tier runs and is saved but is not shown on screen.
 - China, Germany and Taiwan (`data/countries/cn.js`, `de.js`, `tw.js`) are partners, listed in `GameData.partners`; their

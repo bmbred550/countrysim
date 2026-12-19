@@ -134,7 +134,7 @@ function renderMap(){
   var modes=[["political","🗳️","Political / election map"],["ideo","🧭","Ideology"],
     ["share","🇺🇸 %","Share / control"],["econ","🏭","Development"],["sent","😊","Sentiment / unrest"]];
   var pv=mapView!=="NA"?mapView:null,pd=pv?partnerData(pv):null;
-  var h='<div class="mapwrap"'+mapBackdrop(pv||"us")+'><div class="panel">'+
+  var h='<div class="mapwrap"'+mapBackdrop(pv||GameData.home)+'><div class="panel">'+
    '<div class="tabs" role="tablist" aria-label="Map country">'+[["NA","🇺🇸🇲🇽","United States and Mexico"]].concat(
      partnerIds().map(function(id){var d=partnerData(id);return[id,d.flag,d.name];})).map(function(t){
        return '<button role="tab" aria-selected="'+(mapView===t[0])+'" data-mapview="'+t[0]+'" class="'+(mapView===t[0]?"sel":"")+
