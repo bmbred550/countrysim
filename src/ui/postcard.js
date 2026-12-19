@@ -75,7 +75,6 @@ Object.assign(window, { medalHTML, placeArt, artheadHTML });
 var UI_ICON = { map: "map", budget: "budget", economy: "economy", politics: "politics", invest: "invest", diplo: "diplo",
   menu: "menu", news: "news", help: "help", education: "education", journal: "journal", war: "war" };
 function uiIcon(key, emoji) {
-  if (key === "politics" && G && G.mode === "cn") return emoji; // ⭐ Party: no Party icon in the set yet
   return (window.naIcon && UI_ICON[key] && naIcon(UI_ICON[key])) || emoji;
 }
 function hudIcon(name, emoji) { return (window.naIcon && naIcon(name)) || emoji; }

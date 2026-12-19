@@ -525,7 +525,7 @@ document.getElementById("startBtn").onclick=function(){
     pendingEvent=null;pendingReform=null;pendingPInvest=null;selected=null;
     document.getElementById("start").style.display="none";
     news("🇨🇳 "+cnLine().icon+" "+cnLine().name+". 🏟️ Party Congress Y5 · Y10 — ⭐ 50+ = 🏆.");
-    hint("Tap a province: 🏛️/🏢 invest · 🚶 tour · ⭐ Party: policies · +Day/▶.");
+    hint("Tap a province: 🏛️/🏢 invest · 🚶 tour · 🗳️ Politics: policies · +Day/▶.");
     setSpeed(0);applySkin();renderAll();return;}
   var stance=STANCES.filter(function(s){return s.id===pendingStance;})[0];
   G=freshGame(stance,pendingParty);G.seed=RNG.seed;G.world=Engine.initWorld();ensureCandidates();initElectionMapTracking();pendingEvent=null;pendingReform=null;pendingPInvest=null;selected=null;mapMode="political";mapView="NA";

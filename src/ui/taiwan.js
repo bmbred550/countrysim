@@ -1,5 +1,5 @@
 // Taiwan's status card: 💭 independence wish and 🏛️ actual independence, with the steps still to come.
-// One home per game: Taiwan game → Politics → 🇹🇼 Independence; China game → ⭐ Party → 🇹🇼 Taiwan; US game →
+// One home per game: Taiwan game → Politics → 🇹🇼 Independence; China game → Politics → 🇹🇼 Taiwan; US game →
 // Diplo 🇹🇼 panel. Other screens show at most a button's effect note.
 // Rules in src/systems/taiwan.js, numbers in data/taiwan.js.
 
