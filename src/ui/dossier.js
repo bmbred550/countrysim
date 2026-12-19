@@ -22,7 +22,7 @@ function openDossier(){
     if(dossierTab==="overview")h+='<div class="kv"><div><small>👥 ≈</small>340M</div>'+
       '<div><small>🏙️</small>Washington, DC</div>'+
       '<div><small>🏛️</small>Federal · '+PARTIES[G.party].icon+' '+G.presidentName+' ('+PARTIES[G.party].short+', '+G.stance.icon+' '+G.stance.name+')</div>'+
-      '<div><small>🧭 GOV</small>'+sgn(G.usIdeo)+'</div>'+
+      '<div><small>🧭 GOV</small>'+sgn(HN().ideo)+'</div>'+
       '<div><small>👍</small>'+Math.round(G.approval)+'% · ◆ +'+influenceRate().toFixed(1)+'/mo</div>'+
       '<div><small>💰/💳</small>'+fmt(G.treasury)+' / '+fmt(G.debt)+'</div></div>'+
       '<p class="sm mut" style="line-height:1.65">50+DC tiles: 🔴31 · 🔵19+DC · '+
@@ -32,7 +32,7 @@ function openDossier(){
       '<div><small>📦 🇲🇽</small>Top partner; 🚗/💻 cross 🚧 repeatedly</div>'+
       '<div><small>💼 🇲🇽</small>avg '+weightedShare().toFixed(1)+'% · 💵 '+fmt(G.lastDiv,1)+'/mo</div>'+
       '<div><small>🚧</small>'+Math.round(G.immigration)+' (100=start)</div></div>';
-    if(dossierTab==="politics")h+='<h3>🧭</h3>'+spectrumHTML([["🇺🇸",G.usIdeo],["🇲🇽",mexIdeo()]])+
+    if(dossierTab==="politics")h+='<h3>🧭</h3>'+spectrumHTML([["🇺🇸",HN().ideo],["🇲🇽",mexIdeo()]])+
       '<p class="sm mut" style="line-height:1.65">Gap <b>'+Math.round(gap())+'</b>. 🔴 South/Mountain, '+
       '🔵 coasts; 🟨 NV WI MI PA AZ NC GA decide. Stance = 🇺🇸 marker '+
       '🇲🇽 drifts to when owned. ⚖️ '+valuesNet().matches+'✓/'+valuesNet().clashes+'✗.</p>';
@@ -41,9 +41,9 @@ function openDossier(){
   }else{
     if(dossierTab==="overview")h+='<div class="kv"><div><small>👥 ≈</small>130M</div>'+
       '<div><small>🏙️</small>Mexico City (CDMX)</div>'+
-      '<div><small>🏛️</small>Federal · 32 states · gov ≈ '+Math.round(G.mexGovIdeo)+'</div>'+
+      '<div><small>🏛️</small>Federal · 32 states · gov ≈ '+Math.round(FN().ideo)+'</div>'+
       '<div><small>🧭 AVG</small>'+Math.round(mexIdeo())+' (gap '+Math.round(gap())+')</div>'+
-      '<div><small>🤝</small>'+relFace()+' '+Math.round(G.relation)+' (cap '+Math.round(relationCap())+')</div>'+
+      '<div><small>🤝</small>'+relFace()+' '+Math.round(G.relations[HF_PAIR])+' (cap '+Math.round(relationCap())+')</div>'+
       '<div><small>🇺🇸 OWN</small>'+weightedShare().toFixed(1)+'% · ⚔ '+occupied().length+
       ' · 🚧 '+borderShare().toFixed(1)+'%</div></div>'+
       meterHTML("💸 🇺🇸 take",equityUS(),0,100,equityUS()>65?"var(--down)":"var(--teal)",
@@ -54,7 +54,7 @@ function openDossier(){
       '<div><small>📦</small>~80% exports → 🇺🇸; 🧾/⚔/🤝 hit jobs fast</div>'+
       '<div><small>⬆️ NORTH</small>NL·QRO·AGS·BC — pricey, stable, 🟠</div>'+
       '<div><small>⬇️ SOUTH</small>Chiapas·Oaxaca·Guerrero — cheap, 🟣, 🚧 push▲</div></div>';
-    if(dossierTab==="politics")h+='<h3>🧭</h3>'+spectrumHTML([["🇺🇸",G.usIdeo],["🇲🇽",mexIdeo()]])+
+    if(dossierTab==="politics")h+='<h3>🧭</h3>'+spectrumHTML([["🇺🇸",HN().ideo],["🇲🇽",mexIdeo()]])+
       '<p class="sm mut" style="line-height:1.65">North 🟠 · south/capital 🟣. '+
       'Own ≥10% → 🧭→🇺🇸 (≥30% strong; 😊▼ resists). '+
       '🇲🇽 🗳️ ~2y → 🧭/⚖️ shift.</p>';

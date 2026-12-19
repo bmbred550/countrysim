@@ -164,8 +164,8 @@ function openPartnerRegion(s) {
     '<div><small>💼</small>jobless ' + s.unemp.toFixed(1) + '%</div>' +
     '<div><small>🇺🇸 OWN</small><b class="gold">' + s.share.toFixed(1) + '%</b> · 🏢 ' + s.sharePriv.toFixed(1) + '% · 🏛️ ' +
       s.shareGov.toFixed(1) + '% · ' + (s.sent >= 0 ? "😊 " : "😟 ") + Math.round(s.sent) + '</div></div>';
-  h += '<h3 style="margin:14px 0 2px">🧭</h3>' + spectrumHTML([["📍", s.ideo], ["🇺🇸", G.usIdeo], [d.flag, partnerIdeo(s.pid)]]) +
-    '<div class="sm mut">📍 here · 🇺🇸 ' + sgn(G.usIdeo) + ' · ' + d.flag + ' avg ' + Math.round(partnerIdeo(s.pid)) +
+  h += '<h3 style="margin:14px 0 2px">🧭</h3>' + spectrumHTML([["📍", s.ideo], ["🇺🇸", HN().ideo], [d.flag, partnerIdeo(s.pid)]]) +
+    '<div class="sm mut">📍 here · 🇺🇸 ' + sgn(HN().ideo) + ' · ' + d.flag + ' avg ' + Math.round(partnerIdeo(s.pid)) +
     (d.ideoAxis === "state-market" ? ' · 🟣 state-led … 🟠 market-led' : ' · 🟣 left … 🟠 right') + '</div>' +
     '<p class="sm mut">😊 follows 🤝 ' + Math.round(p.rel) + ' with ' + d.flag + ', minus 🏛️ US ownership. Game approximations.</p>';
   if (pendingPInvest && (pendingPInvest.pid !== s.pid || pendingPInvest.a !== s.a)) pendingPInvest = null;
@@ -250,7 +250,7 @@ function openPartner(pid) {
   var pv = d.values || {};
   h += '<div class="sect">⚖️ ' + partnerValueMatches(pid) + '✓ / ' + (VALUES.length - partnerValueMatches(pid)) + '✗</div><div class="why">' +
     VALUES.map(function (v) {
-      var us = G.valuesUS[v.id], them = pv[v.id], m = us === them;
+      var us = HN().values[v.id], them = pv[v.id], m = us === them;
       return v.icon + ' 🇺🇸 ' + (us === 0 ? v.a : v.b) + ' · ' + d.flag + ' ' + (them === 0 ? v.a : v.b) +
         ' <b class="' + (m ? "up" : "down") + '" aria-label="' + (m ? "match" : "clash") + '">' + (m ? "✓" : "✗") + '</b>';
     }).join("<br>") + '</div><p class="sm mut">Each ✓ = baseline +6 · 🤝 Summit adds up to +15. Game approximations.</p>';

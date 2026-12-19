@@ -32,7 +32,7 @@ function econCalc(){
   var transCost=G.greenDev?clamp((45-G.greenStock)*0.16,0,7):0; // 🌱 transition cost first
   var rawTarget=clamp(100+transCost-e.rawSupply*0.42+(G.tariff>0?11:0)
     +38*crisisScale("energy") // ⚡🚨 blackouts → supply shock
-    +Math.max(0,-G.relation)*0.16+occupied().length*6+(G.borderMil>0?4:0)
+    +Math.max(0,-G.relations[HF_PAIR])*0.16+occupied().length*6+(G.borderMil>0?4:0)
     +(G.militarise>0?3:0)+(G.disruption>0?5:0)-(G.tradeDeal>0?5:0)+pf.raw+lf.raw,52,185);
   var rawPush=clamp((e.raw-100)*0.035,-1.2,2.3);
   // 👷 labour: tightness (unemp) + immigration supply vs welfare reservation wage
@@ -63,13 +63,13 @@ function econCalc(){
     +rrFx+inflFx+fiscalImpulse-0.9*crisisScale("infra")-0.5*crisisScale("education")
     -0.8*crisisScale("energy")-0.4*crisisScale("social")-0.3*crisisScale("debt")
     +(G.tradeDeal>0?0.25:0)-(G.tariff>0?0.35:0)
-    +clamp(G.relation,-60,60)*0.004+clamp((G.immigration-95)*0.006,-0.35,0.4)
+    +clamp(G.relations[HF_PAIR],-60,60)*0.004+clamp((G.immigration-95)*0.006,-0.35,0.4)
     -occupied().length*0.15-(G.disruption>0?0.3:0)-(G.treasury<0?0.25:0)+pf.growth+lf.growth+eduPolicyFx().growth,-4.2,6.2);
   var unempTarget=clamp(4.4-(e.growth-2)*0.55,2.6,11);
   // 🇲🇽 proxy strip only (no second sim)
-  var mxGrowth=clamp(1.7+weightedShare()*0.05+G.relation*0.008-G.grievance*0.012
+  var mxGrowth=clamp(1.7+weightedShare()*0.05+G.relations[HF_PAIR]*0.008-G.grievance*0.012
     -(G.tariff>0?0.7:0)-occupied().length*0.5,-3,5.5);
-  var mxInfl=clamp(3.5-weightedShare()*0.03+Math.max(0,-G.relation)*0.012
+  var mxInfl=clamp(3.5-weightedShare()*0.03+Math.max(0,-G.relations[HF_PAIR])*0.012
     +(G.tariff>0?0.6:0)+occupied().length*0.5,0.5,11);
   return{demand:demand,rawPush:rawPush,labourPush:labourPush,expectPush:expectPush,
     inflTarget:inflTarget,growthTarget:growthTarget,unempTarget:unempTarget,

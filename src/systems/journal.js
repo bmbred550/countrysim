@@ -59,7 +59,7 @@ function journalMetric(m) {
     case "uni": return G.edu ? G.edu.uni : 0;
     case "green": return G.greenStock || 0;
     case "approval": return G.approval || 0;
-    case "mxRel": return G.relation || 0;
+    case "mxRel": return (G.relations && G.relations[HF_PAIR]) || 0;
     case "sec": return G.budget ? G.budget.security : 0;
     case "infra": return G.budget ? G.budget.infra : 0;
     case "confidence": return G.confidence || 0;
@@ -70,7 +70,8 @@ function journalMetric(m) {
       return n ? t / n : 0;
     }
     case "mxMatch": {
-      var k = 0; (window.VALUES || []).forEach(function (v) { if (G.valuesUS[v.id] === G.valuesMX[v.id]) k++; });
+      if (!G.nations) return 0;
+      var k = 0; (window.VALUES || []).forEach(function (v) { if (HN().values[v.id] === FN().values[v.id]) k++; });
       return k;
     }
   }
@@ -97,7 +98,7 @@ function journalApply(fx) {
   if (fx.conf && G.privConf != null) G.privConf = clamp(G.privConf + fx.conf, 0, 100);
   if (fx.heat && G.scandalHeat != null) G.scandalHeat = clamp(G.scandalHeat + fx.heat, 0, 60);
   if (fx.griev && G.grievance != null) G.grievance = clamp(G.grievance + fx.griev, 0, 100);
-  if (fx.mxRel) G.relation = clamp(G.relation + fx.mxRel, -100, 100);
+  if (fx.mxRel) G.relations[HF_PAIR] = clamp(G.relations[HF_PAIR] + fx.mxRel, -100, 100);
   if (fx.green && G.greenStock != null) G.greenStock = clamp(G.greenStock + fx.green, 0, 100);
   if (fx.confidence && G.confidence != null) G.confidence = clamp(G.confidence + fx.confidence, 0, 100);
   if (fx.happy && G.happy != null) G.happy = clamp(G.happy + fx.happy, 0, 100);

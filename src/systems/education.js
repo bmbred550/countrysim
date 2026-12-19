@@ -163,7 +163,7 @@ function schoolAid(s){
   var r=schoolAidRules(),c=canSchoolAid(s);if(!c.ok)return false;
   G.influence-=r.influence;G.treasury-=r.amount;G.cumAid+=r.amount;G.cumMexGain+=r.amount;
   s.schoolAid=(s.schoolAid||0)+r.amount;s.aidCd=r.cooldown;
-  s.sent=clamp(s.sent+r.sentOnce,-90,90);G.relation=clamp(G.relation+r.relOnce,-100,100);
+  s.sent=clamp(s.sent+r.sentOnce,-90,90);G.relations[HF_PAIR]=clamp(G.relations[HF_PAIR]+r.relOnce,-100,100);
   news("🏫 $"+r.amount+"bn school aid → "+s.n+". 🚧 push▼ over ~1y.");return true;
 }
 function tickSchoolAid(){

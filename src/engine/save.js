@@ -3,7 +3,7 @@
 // a function that turns a save of that version into the next one.
 
 export const SAVE_KEY = "countrysim.save";
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export const UPGRADES = {
   // Version 1 → 2 (restructure step 11): games gained G.world. Leave it empty; the world tier
@@ -21,6 +21,23 @@ export const UPGRADES = {
   // Version 5 → 6 (education revamp): games gained G.edu (three school levels). Leave it empty; the
   // education rules create it from the saved human capital at the next day (src/systems/education.js ensureEdu).
   5: (d) => { d.saveVersion = 6; return d; },
+  // Version 6 → 7 (world plan stage 4): the per-country fields of a US game (valuesUS/MX, vStrUS/MX, usIdeo,
+  // mexGovIdeo, mexShiftCount, relation) move into G.nations[id] and G.relations["a|b"]. The ids come from the
+  // game data (home and foreign country). China and Taiwan games had none of these fields and are left as they are.
+  6: (d) => {
+    const G = d.G, D = globalThis.GameData;
+    if (G && G.valuesUS !== undefined && D) {
+      const h = D.home, f = D.foreign, key = h < f ? h + "|" + f : f + "|" + h;
+      G.nations = {
+        [h]: { ideo: G.usIdeo, values: G.valuesUS, vStr: G.vStrUS },
+        [f]: { ideo: G.mexGovIdeo, values: G.valuesMX, vStr: G.vStrMX, shifts: G.mexShiftCount || 0 },
+      };
+      G.relations = { [key]: G.relation };
+      for (const k of ["usIdeo", "valuesUS", "vStrUS", "mexGovIdeo", "valuesMX", "vStrMX", "mexShiftCount", "relation"]) delete G[k];
+    }
+    d.saveVersion = 7;
+    return d;
+  },
 };
 
 export function encode(payload) {

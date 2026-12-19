@@ -134,9 +134,9 @@ function warAdvance(s) {
   G.treasury -= c.usd; G.influence -= c.inf;
   G.war.score = clamp(G.war.score - c.score, -100, 100);
   G.approval = clamp(G.approval - 2, 2, 96);
-  G.relation = clamp(G.relation - 12, -100, 100);
+  G.relations[HF_PAIR] = clamp(G.relations[HF_PAIR] - 12, -100, 100);
   G.grievance = clamp(G.grievance + 12, 0, 100);
-  s.occ = { unrest: clamp(30 + Math.abs(s.ideo - G.usIdeo) * 0.18 - s.sent * 0.15, 20, 64),
+  s.occ = { unrest: clamp(30 + Math.abs(s.ideo - HN().ideo) * 0.18 - s.sent * 0.15, 20, 64),
     garrison: 1, civic: 0, extractHeat: 0, days: 0, integrated: false };
   s.sent = clamp(s.sent - 30, -90, 90);
   G.war.weariness = clamp(G.war.weariness + 3, 0, 100);
@@ -183,7 +183,7 @@ function treatyPrice(t) {
 }
 
 function peaceLimit() {
-  return G.war ? Math.max(0, G.war.score) + Math.max(0, G.relation + 60) / 10 : 0;
+  return G.war ? Math.max(0, G.war.score) + Math.max(0, G.relations[HF_PAIR] + 60) / 10 : 0;
 }
 
 function peaceCheck(t) {
@@ -211,7 +211,7 @@ function makePeace(t, forced) {
     });
     if (t.rep > 0) { G.treasury += t.rep * 10; G.grievance = clamp(G.grievance + t.rep * 5, 0, 100); }
   }
-  G.relation = clamp(G.relation + (forced ? 10 : 15), -100, 100);
+  G.relations[HF_PAIR] = clamp(G.relations[HF_PAIR] + (forced ? 10 : 15), -100, 100);
   G.warTruce = G.day + PEACE_TRUCE_DAYS;
   w.treaty = { day: G.day, forced: !!forced, kept: kept, returned: returned, ceded: ceded, rep: forced ? 0 : t.rep };
   w.active = false; w.endDay = G.day;

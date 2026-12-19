@@ -21,8 +21,8 @@ function immigrationCalc(){
     flow+=18;parts.push(["🇲🇽⚔ "+G.incursion.a+" contested",18]);}
   var immV=usVal("imm")===0?8:-8;flow+=immV;
   parts.push([(usVal("imm")===0?"🚪 Open Imm.":"🧱 Restrictive Imm."),immV]);
-  if(G.relation<-40){flow+=16;parts.push(["😠 🇲🇽 no coop. ("+Math.round(G.relation)+")",16]);}
-  else if(G.relation>40){flow-=6;parts.push(["😊 🇲🇽 coop. ("+Math.round(G.relation)+")",-6]);}
+  if(G.relations[HF_PAIR]<-40){flow+=16;parts.push(["😠 🇲🇽 no coop. ("+Math.round(G.relations[HF_PAIR])+")",16]);}
+  else if(G.relations[HF_PAIR]>40){flow-=6;parts.push(["😊 🇲🇽 coop. ("+Math.round(G.relations[HF_PAIR])+")",-6]);}
   if(G.tariff>0){flow+=9;parts.push(["🧾 tariffs",9]);}
   occupied().forEach(function(s){var u=s.occ.unrest*0.09;flow+=u;
     parts.push(["⚔ 🔥 "+s.n+" ("+Math.round(s.occ.unrest)+")",u]);});

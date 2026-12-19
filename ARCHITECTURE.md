@@ -60,7 +60,7 @@ ES-module style when it does not need those globals.
 2. Either call it from `tickDay()` or, better for new systems, register it on the clock:
    `Engine.clock.onDay("education", (G) => ...)` or `onMonth(...)`.
 3. Import it in `src/main.js` with the current `?v=N`, and bump every `?v=` by one.
-4. If old saves lack the new state, bump `SAVE_VERSION` and add `UPGRADES[old]` in `src/engine/save.js`.
+4. If old saves lack the new state, bump `SAVE_VERSION` and add `UPGRADES[old]` in `src/engine/save.js`. Per-country state goes in `G.nations[id]`; anything between two countries goes in `G.relations[pairKey(a,b)]` (the key sorts the two ids, so `us|mx` and `mx|us` are the same).
 5. Add a check to `tests/checks.js`. If the system changes balance on purpose, re-record the golden runs
    (`UPDATE_GOLDEN=1 node tests/run.mjs`) and say so in the PR.
 

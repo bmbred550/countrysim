@@ -85,7 +85,7 @@ function legacyHTML(){
       return PARTIES[h.party].icon+" "+h.name+" ("+h.how+", Y"+(1+Math.floor(h.fromDay/360))+")";}).join(" → ")+
     '<br>🇲🇽 own '+weightedShare().toFixed(1)+'% · 🚧 '+borderShare().toFixed(1)+
     '% · ⚔ '+occupied().length+' · ⚖️ '+valuesNet().matches+'✓/'+valuesNet().clashes+
-    '✗ · 🤝 '+Math.round(G.relation)+' · 🚧 '+Math.round(G.immigration)+
+    '✗ · 🤝 '+Math.round(G.relations[HF_PAIR])+' · 🚧 '+Math.round(G.immigration)+
     ' · ⚡ '+(G.greenDev?"🌱 "+Math.round(G.greenStock):"⛏️ conventional")+
     ' · 💵 '+fmt(G.cumDiv,1)+' · 🎁 '+fmt(G.cumAid,1)+' · 💰 '+fmt(G.treasury)+'</p>';
 }
