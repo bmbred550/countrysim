@@ -14,7 +14,7 @@ window.DEMAND_LABEL={cap:"🇺🇸 cap 30%/state",tax:"🧾 dividend tax",
   south:"🌴 invest south",border:"🚧 loosen border"};
 
 function acceptDemand(kind){
-  G.grievance=18;G.relation=clamp(G.relation+relGain(14),-100,100);G.demandCooldown=300;
+  G.grievance=18;G.relations[HF_PAIR]=clamp(G.relations[HF_PAIR]+relGain(14),-100,100);G.demandCooldown=300;
   if(kind==="cap"){MX.forEach(function(s){if(s.share>30&&!s.occ){var cut=reduceShare(s,s.share-30);
     G.reserveFund=clamp(G.reserveFund+cut.gov*priceParts(s).per1*0.6,0,150);
     G.treasury+=cut.priv*priceParts(s).per1*0.6*0.25;}});

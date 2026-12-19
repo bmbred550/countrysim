@@ -12,6 +12,10 @@ import { join } from "node:path";
 
 export const BASELINE = "tests/hardcode-baseline.json";
 
+// Files left out on purpose. Save upgrades must name the old per-country fields to move them into the new
+// shape, so naming them there is the cure, not the disease.
+export const SKIP = new Set(["src/engine/save.js"]);
+
 // What counts as hard-coding. Keep the list short and the patterns simple; each is a sign that code knows
 // about one particular country.
 export const KINDS = {
@@ -42,6 +46,7 @@ export async function countHardcoding(root) {
   const files = (await listJs(root, "src", [])).sort();
   const counts = {};
   for (const f of files) {
+    if (SKIP.has(f)) continue;
     const src = stripComments(await readFile(join(root, f), "utf8"));
     const row = {};
     for (const [k, re] of Object.entries(KINDS)) {

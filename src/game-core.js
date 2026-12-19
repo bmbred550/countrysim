@@ -111,8 +111,8 @@ function freshGame(stance,party){ party=party||"D";rngSeed(nextSeed());
   VALUES.forEach(function(v){vUS[v.id]=v.us[stance.id];vMX[v.id]=v.mx;
     sUS[v.id]=clamp(VAL_STR0[v.id][0]+(stance.id==="balanced"?-0.12:0.08),0.08,0.9);
     sMX[v.id]=VAL_STR0[v.id][1];});
-  return{day:0,month:0,stance:stance,usIdeo:stance.ideo,treasury:120,influence:12,approval:stance.appr,
-    relation:stance.rel,debt:820,humanCap:52,budget:{debt:14,infra:17,education:16,social:21,security:17,energy:10,reserve:5},
+  return{day:0,month:0,stance:stance,treasury:120,influence:12,approval:stance.appr,
+    debt:820,humanCap:52,budget:{debt:14,infra:17,education:16,social:21,security:17,energy:10,reserve:5},
     reserveFund:15,privCap:34,privConf:stance.id==="market"?62:stance.id==="interv"?46:55,
     budgetStrain:0,invDebt:0,cumPrivInv:0,cumGovInv:0,lastPrivDiv:0,lastGovDiv:0,lastReserveIn:2,
     // 🛟 per-sector capacity reserve (≠ 🏦 idle fund) + 🚨 crisis latch/damage
@@ -121,9 +121,9 @@ function freshGame(stance,party){ party=party||"D";rngSeed(nextSeed());
     incursion:null,incursionCd:0,war:null,
     cumDiv:0,cumMexGain:0,cumAid:0,grievance:0,immigration:100,lastDiv:0,lastNet:0,lastExtract:0,
     windfallTax:0,tradeDeal:0,jointBorder:0,tariff:0,cooldowns:{},demandCooldown:0,log:[],over:false,
-    continued:false,lastRelParts:[],mexGovIdeo:-30,valuesUS:vUS,valuesMX:vMX,vStrUS:sUS,vStrMX:sMX,reformCd:0,
+    continued:false,lastRelParts:[],reformCd:0,
     surveillance:0,survCd:0,spyLvl:0,spyHeat:0,covertCd:0,militarise:0,borderMil:0,disruption:0,ceasefire:0,
-    mexShiftCount:0,
+    nations:makeNations(stance,vUS,vMX,sUS,sMX),relations:makeRelations(stance),
     // ⚡ Energy: green development is a policy toggle; greenStock builds/decays slowly
     greenDev:stance.id==="interv",greenStock:stance.id==="interv"?28:12,energyMomentum:0,
     // 🗳️ politics
@@ -142,6 +142,17 @@ function freshGame(stance,party){ party=party||"D";rngSeed(nextSeed());
       hist:[{g:2.2,i:2.6,f:3.75}]}};
 }
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+/* ===== One record per country (world plan, stage 4) =====
+   G.nations[id] = { ideo (government marker −100…+100), values (VALUES poles), vStr (lean strengths), shifts (foreign only) };
+   G.relations[pairKey(a,b)] = relation between two countries (−100…+100). HN()/FN() = the home / foreign record. */
+var HOME_ID=US_DATA.id,FOREIGN_ID=MX_DATA.id;
+function pairKey(a,b){return a<b?a+"|"+b:b+"|"+a;}
+var HF_PAIR=pairKey(HOME_ID,FOREIGN_ID);
+function HN(){return G.nations[HOME_ID];}
+function FN(){return G.nations[FOREIGN_ID];}
+function makeNations(stance,vHome,vForeign,sHome,sForeign){
+  var n={};n[HOME_ID]={ideo:stance.ideo,values:vHome,vStr:sHome};n[FOREIGN_ID]={ideo:-30,values:vForeign,vStr:sForeign,shifts:0};return n;}
+function makeRelations(stance){var r={};r[HF_PAIR]=stance.rel;return r;}
 
 function fmt(n,d){return (n<0?"−":"")+"$"+Math.abs(n).toFixed(d==null?0:d)+"bn";}
 function sgn(n,d){return (n>0?"+":"")+n.toFixed(d==null?0:d);}
@@ -152,12 +163,12 @@ function toast(t,kind){var e=document.getElementById("toast");e.textContent=t;e.
 function news(t){G.log.unshift({d:G.day,t:t});if(G.log.length>160)G.log.pop();document.getElementById("ticker").textContent="📰 "+t;}
 function hint(t){document.getElementById("hint").textContent="💡 "+t;}
 
-function relFace(){return G.relation>=50?"😍":G.relation>=25?"😊":G.relation>=0?"😐":G.relation>=-30?"😟":G.relation>=-60?"😠":"🚫";}
+function relFace(){return G.relations[HF_PAIR]>=50?"😍":G.relations[HF_PAIR]>=25?"😊":G.relations[HF_PAIR]>=0?"😐":G.relations[HF_PAIR]>=-30?"😟":G.relations[HF_PAIR]>=-60?"😠":"🚫";}
 function scoreParts(){
   var imm=clamp(100-(G.immigration-40)*0.9,0,100);
   var fisc=clamp(70-G.debt/40+(G.treasury+G.reserveFund)/4,0,100);
   var ctrl=0,tp=0;controlled().forEach(function(s){ctrl+=s.pop;});MX.forEach(function(s){tp+=s.pop;});
-  return[["👍 Approval",G.approval],["🤝 Relation",clamp(G.relation+50,0,100)],["🚧 Border",imm],
+  return[["👍 Approval",G.approval],["🤝 Relation",clamp(G.relations[HF_PAIR]+50,0,100)],["🚧 Border",imm],
     ["💼 🇲🇽 control",clamp(weightedShare()*6+ctrl/tp*160,0,100)],["💳 Fiscal",fisc]];
 }
 function totalScore(){var s=scoreParts(),t=0;s.forEach(function(x){t+=x[1];});return Math.round(t/s.length);}
@@ -187,7 +198,7 @@ function tickDay(){
       var upkeep=(o.garrison*0.85+o.civic*0.75)*(1+0.25*Math.max(0,occupied().length-1));
       extract+=(gross-upkeep)*D;
       s.sent=clamp(s.sent+((o.integrated?-5:-38)+o.civic*11-s.sent)*0.004,-90,90);
-      s.ideo=clamp(s.ideo+(G.usIdeo-s.ideo)*(0.0006+o.civic*0.0016+(o.integrated?0.002:0)),-95,95);
+      s.ideo=clamp(s.ideo+(HN().ideo-s.ideo)*(0.0006+o.civic*0.0016+(o.integrated?0.002:0)),-95,95);
       s.dev=clamp(s.dev+(o.civic*0.9-o.unrest*0.012)*D,5,97);
       if(o.unrest>=100&&!o.integrated){revolt(s);return;}
     }
@@ -207,11 +218,11 @@ function tickDay(){
       var ctrl=s.shareGov*1.15+s.sharePriv*0.55; // 🏛️ control pulls ideology harder
       var rate=(ctrl<10?0.004:ctrl<30?0.028:0.045)*driftMul;
       var resist=s.sent<0?0.45:1;
-      s.ideo=clamp(s.ideo+(G.usIdeo-s.ideo)*rate*(ctrl/30)*resist*D,-95,95);
-      s.sent=clamp(s.sent+(G.relation*0.5-(s.shareGov*0.75+s.sharePriv*0.35)-s.sent)*0.06*D,-90,90);
+      s.ideo=clamp(s.ideo+(HN().ideo-s.ideo)*rate*(ctrl/30)*resist*D,-95,95);
+      s.sent=clamp(s.sent+(G.relations[HF_PAIR]*0.5-(s.shareGov*0.75+s.sharePriv*0.35)-s.sent)*0.06*D,-90,90);
     }else if(!s.occ){
       s.ideo=clamp(s.ideo+(s.ideo0-s.ideo)*0.01*D,-95,95);
-      var sentTarget=G.relation*0.5+(usVal("secular")===0?4:0)+(usVal("green")===0?3:0)+(usVal("civil")===1?-5:0);
+      var sentTarget=G.relations[HF_PAIR]*0.5+(usVal("secular")===0?4:0)+(usVal("green")===0?3:0)+(usVal("civil")===1?-5:0);
       s.sent=clamp(s.sent+(sentTarget-s.sent)*0.04*D,-90,90);
     }
   });
@@ -234,8 +245,8 @@ function tickDay(){
   if(G.defectorDebuff>0)G.defectorDebuff=Math.max(0,G.defectorDebuff-0.008);
   ["rally","ads","debate"].forEach(function(k){if(G.campaignCds[k]>0)G.campaignCds[k]--;});
   VALUES.forEach(function(v){
-    G.vStrUS[v.id]=clamp(G.vStrUS[v.id]+(0.58-G.vStrUS[v.id])*0.0006,0.05,0.92);
-    G.vStrMX[v.id]=clamp(G.vStrMX[v.id]+(0.55-G.vStrMX[v.id])*0.0006,0.05,0.92);});
+    HN().vStr[v.id]=clamp(HN().vStr[v.id]+(0.58-HN().vStr[v.id])*0.0006,0.05,0.92);
+    FN().vStr[v.id]=clamp(FN().vStr[v.id]+(0.55-FN().vStr[v.id])*0.0006,0.05,0.92);});
   // --- 🇺🇸 local investment stock: depreciates, returns revenue/tax, nudges states ---
   var usGovRet=0,usPrivTax=0;
   US.forEach(function(st){
@@ -244,7 +255,7 @@ function tickDay(){
       var tot=st.invPriv+st.invGov;
       st.dev=clamp(st.dev+((st.dev0+Math.min(10,tot*0.12))-st.dev)*0.01*D*30/30,5,97);
       st.unemp=clamp(st.unemp+(Math.max(2.2,st.unemp0-tot*0.012)-st.unemp)*0.01,1.8,9);
-      st.ideo=clamp(st.ideo+(G.usIdeo-st.ideo)*Math.min(0.02,(st.invGov*1.15+st.invPriv*0.55)*0.00004),-95,95);
+      st.ideo=clamp(st.ideo+(HN().ideo-st.ideo)*Math.min(0.02,(st.invGov*1.15+st.invPriv*0.55)*0.00004),-95,95);
       var dep=Math.pow(0.996,D);st.invPriv*=dep;st.invGov*=dep; // ~0.4%/mo depreciation
     }});
   // --- 🏦 idle reserve accrual · 🏢 private capacity/confidence · fiscal strain settles ---
@@ -299,9 +310,9 @@ function tickDay(){
   if(occN>0){var op=-1.1*occN;rd+=op;parts.push(["⚔ occupation ×"+occN,op]);}
   if(G.ceasefire>0){rd+=0.7;parts.push(["🕊️ ceasefire",0.7]);}
   var cap=relationCap();
-  if(G.relation>cap){var cp=-(G.relation-cap)*0.06;rd+=cp;parts.push(["🧢 values cap "+Math.round(cap),cp]);}
-  var mr=(20-G.relation)*0.012;rd+=mr;parts.push(["🌡️ → normal",mr]);
-  G.relation=clamp(G.relation+rd*D,-100,100);G.lastRelParts=parts;
+  if(G.relations[HF_PAIR]>cap){var cp=-(G.relations[HF_PAIR]-cap)*0.06;rd+=cp;parts.push(["🧢 values cap "+Math.round(cap),cp]);}
+  var mr=(20-G.relations[HF_PAIR])*0.012;rd+=mr;parts.push(["🌡️ → normal",mr]);
+  G.relations[HF_PAIR]=clamp(G.relations[HF_PAIR]+rd*D,-100,100);G.lastRelParts=parts;
   tickEcon(); // 📈/🔥/🏦 daily (🚧 flow fresh above)
   // --- approval ---
   var target=50+be2.apprSocial+be2.apprInfra+be2.apprEdu+be2.apprEnergy+be2.apprSecurity+eduPolicyFx().appr // 🎓 education policies (0 when none)
@@ -327,8 +338,8 @@ function monthEnd(){
   var _e=G.econ;_e.hist.push({g:_e.growth,i:_e.infl,f:_e.fed});
   if(_e.hist.length>37)_e.hist.shift();
   news("🔥 "+_e.infl.toFixed(1)+"% · 📈 "+_e.growth.toFixed(1)+"% · 🏦 "+_e.fed.toFixed(2)+"% · 👷 "+_e.unemp.toFixed(1)+"% jobless.");
-  if(G.relation<=-60)news("🚫 🤝 "+Math.round(G.relation)+" — 🇲🇽 BANS new 🇺🇸 investment!");
-  else if(G.relation<=-45)news("😠 🤝 "+Math.round(G.relation)+" — 🏷️ premium ▲▲.");
+  if(G.relations[HF_PAIR]<=-60)news("🚫 🤝 "+Math.round(G.relations[HF_PAIR])+" — 🇲🇽 BANS new 🇺🇸 investment!");
+  else if(G.relations[HF_PAIR]<=-45)news("😠 🤝 "+Math.round(G.relations[HF_PAIR])+" — 🏷️ premium ▲▲.");
   if(G.approval<25)news("📉 👍 "+Math.round(G.approval)+"% — 🏛️ restless.");
   if(G.reserveFund>=145)news("🏦 reserve ≈ cap $150bn ("+fmt(G.reserveFund)+") — invest / cut idle %.");
   var imp=impeachmentRisk();
@@ -366,10 +377,10 @@ function monthEnd(){
       news("💥 Sabotage "+s.n+" — "+fmt(cost,1)+", 🔥▲.");break;}}
   // Mexico value convergence under heavy ownership / ideology closeness
   if(weightedShare()>14&&gap()<35&&rnd()<0.07){
-    var clash=VALUES.filter(function(v){return G.valuesUS[v.id]!==G.valuesMX[v.id];});
+    var clash=VALUES.filter(function(v){return HN().values[v.id]!==FN().values[v.id];});
     if(clash.length){var v=clash[Math.floor(rnd()*clash.length)];
-      G.valuesMX[v.id]=G.valuesUS[v.id];G.vStrMX[v.id]=0.20;
-      news("⚖️ 🇲🇽 → "+v.icon+" "+(G.valuesMX[v.id]===0?v.a:v.b)+" — ✓▲ 🤝 drift▲.");}}
+      FN().values[v.id]=HN().values[v.id];FN().vStr[v.id]=0.20;
+      news("⚖️ 🇲🇽 → "+v.icon+" "+(FN().values[v.id]===0?v.a:v.b)+" — ✓▲ 🤝 drift▲.");}}
   maybeEvent();
 }
 
@@ -389,27 +400,27 @@ function maybeEvent(){
         {label:"✅ Accept — 🤝▲▲ · 😠 reset",fn:function(){acceptDemand(kind);}},
         {label:"🤝 Negotiate ◆4 — half",fn:function(){if(G.influence<4){toast("Need ◆4");return false;}
           G.influence-=4;G.grievance=clamp(G.grievance-38,0,100);
-          G.relation=clamp(G.relation+relGain(7),-100,100);G.demandCooldown=180;
-          news("🤝 Negotiated. 🤝 "+Math.round(G.relation)+".");}},
+          G.relations[HF_PAIR]=clamp(G.relations[HF_PAIR]+relGain(7),-100,100);G.demandCooldown=180;
+          news("🤝 Negotiated. 🤝 "+Math.round(G.relations[HF_PAIR])+".");}},
         {label:"❌ Refuse — 🤝▼▼ · 🏷️▲",fn:function(){
-          G.relation=clamp(G.relation-20,-100,100);G.grievance=clamp(G.grievance+12,0,100);G.demandCooldown=90;
-          news("❌ Refused! 🤝 "+Math.round(G.relation)+".");
+          G.relations[HF_PAIR]=clamp(G.relations[HF_PAIR]-20,-100,100);G.grievance=clamp(G.grievance+12,0,100);G.demandCooldown=90;
+          news("❌ Refused! 🤝 "+Math.round(G.relations[HF_PAIR])+".");
           if(G.grievance>=95){var big=MX.slice().sort(function(a,b){return b.share-a.share;})[0];
             if(big&&big.share>10&&!big.occ){var cut=Math.min(15,big.share*0.4);reduceShare(big,cut);
               news("🏴 Nationalised: "+big.n+" 🇺🇸 −"+cut.toFixed(0)+"pts!");G.grievance=55;}}}}]
     };
     setSpeed(0);showEvent();return;
   }
-  if(G.month>=18&&(G.month-18)%24===0&&G.mexShiftCount<Math.floor((G.month-18)/24)+1){G.mexShiftCount++;
-    G.mexGovIdeo+=(rnd()<0.5?-14:16);
-    MX.forEach(function(s){s.ideo=clamp(s.ideo+(G.mexGovIdeo-mexIdeo())*0.25,-95,95);s.ideo0=s.ideo;});
+  if(G.month>=18&&(G.month-18)%24===0&&FN().shifts<Math.floor((G.month-18)/24)+1){FN().shifts++;
+    FN().ideo+=(rnd()<0.5?-14:16);
+    MX.forEach(function(s){s.ideo=clamp(s.ideo+(FN().ideo-mexIdeo())*0.25,-95,95);s.ideo0=s.ideo;});
     var flipped=[];
     for(var i=0;i<2;i++){var v=VALUES[Math.floor(rnd()*VALUES.length)];
-      if(flipped.indexOf(v.id)<0){flipped.push(v.id);G.valuesMX[v.id]=1-G.valuesMX[v.id];G.vStrMX[v.id]=0.20;}}
+      if(flipped.indexOf(v.id)<0){flipped.push(v.id);FN().values[v.id]=1-FN().values[v.id];FN().vStr[v.id]=0.20;}}
     pendingEvent={title:"🗳️ 🇲🇽 election — shift",
-      body:"🇲🇽 gov 🧭 → <b>"+Math.round(G.mexGovIdeo)+"</b> (gap <b>"+Math.round(gap())+"</b>)<br>"+
+      body:"🇲🇽 gov 🧭 → <b>"+Math.round(FN().ideo)+"</b> (gap <b>"+Math.round(gap())+"</b>)<br>"+
         "⚖️ "+flipped.map(function(id){var v=valById(id);
-          return v.icon+" "+(G.valuesMX[id]===0?v.a:v.b);}).join(" · ")+
+          return v.icon+" "+(FN().values[id]===0?v.a:v.b);}).join(" · ")+
         "<br>📖 Docs → ⚖️: ✓/✗ → 🤝 drift.",
       choices:[{label:"OK",fn:function(){news("🗳️ 🇲🇽 🧭/⚖️ shifted. Gap "+Math.round(gap())+".");}}]};
     setSpeed(0);showEvent();return;}
@@ -567,5 +578,5 @@ window.__game={get G(){return G;},tickDay:tickDay,MX:MX,US:US,PR:PR,VALUES:VALUE
   incursionAction:incursionAction,openBudget2:openBudget,openEconomy2:openEconomy,
   TOTAL_DAYS:TOTAL_DAYS,PARTIES:PARTIES,
   RNG:RNG,rngSeed:rngSeed,rnd:rnd,
-  Engine:Engine,saveGame:saveGame,loadGame:loadGame,readSave:readSave,clearSave:clearSave,SAVE_VERSION:SAVE_VERSION,
+  Engine:Engine,HN:HN,FN:FN,HF_PAIR:HF_PAIR,pairKey:pairKey,saveGame:saveGame,loadGame:loadGame,readSave:readSave,clearSave:clearSave,SAVE_VERSION:SAVE_VERSION,
   get pending(){return pendingEvent;}};

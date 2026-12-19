@@ -97,10 +97,10 @@ function draftBill() {
 // Push one social value toward a pole: stronger if it is already there, weaker (and flipped when weak) if not.
 function pushValue(v) {
   var val = valById(v.id); if (!val) return "";
-  if (G.valuesUS[v.id] === v.side) { G.vStrUS[v.id] = clamp(G.vStrUS[v.id] + 0.15, 0.05, 0.92); return ""; }
-  G.vStrUS[v.id] -= 0.15;
-  if (G.vStrUS[v.id] < 0.12) {
-    G.valuesUS[v.id] = v.side; G.vStrUS[v.id] = 0.18;
+  if (HN().values[v.id] === v.side) { HN().vStr[v.id] = clamp(HN().vStr[v.id] + 0.15, 0.05, 0.92); return ""; }
+  HN().vStr[v.id] -= 0.15;
+  if (HN().vStr[v.id] < 0.12) {
+    HN().values[v.id] = v.side; HN().vStr[v.id] = 0.18;
     return " ⚖️ → " + val.icon + " " + (v.side === 0 ? val.a : val.b);
   }
   return "";
@@ -110,7 +110,7 @@ function enactLaw(law) {
   var c = ensureCongress(), o = law.once || {};
   if (o.approval) G.approval = clamp(G.approval + o.approval, 2, 96);
   if (o.treasury) G.treasury += o.treasury;
-  if (o.relation) G.relation = clamp(G.relation + o.relation, -100, 100);
+  if (o.relation) G.relations[HF_PAIR] = clamp(G.relations[HF_PAIR] + o.relation, -100, 100);
   if (o.green) G.greenStock = clamp(G.greenStock + o.green, 0, 100);
   c.laws.push({ id: law.id, until: G.day + law.years * 360 });
   _lawFxCache.key = "";

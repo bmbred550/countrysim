@@ -77,7 +77,7 @@
       var G = g.G, e = G.econ || {};
       rows.push({
         day: G.day, treasury: r(G.treasury), influence: r(G.influence), approval: r(G.approval),
-        relation: r(G.relation), debt: r(G.debt), immigration: r(G.immigration), grievance: r(G.grievance),
+        relation: r(G.relations[w.HF_PAIR]), debt: r(G.debt), immigration: r(G.immigration), grievance: r(G.grievance),
         impeach: r(g.impeachmentRisk().risk), growth: r(e.growth), infl: r(e.infl), fed: r(e.fed),
         mxShare: r(g.MX.reduce(function (t, s) { return t + s.share; }, 0)),
         usLean: r(g.US.reduce(function (t, s) { return t + s.structLean; }, 0)),
@@ -104,7 +104,7 @@
     var snap = function () {
       var G = g.G, e = G.econ || {};
       rows.push({ day: G.day, treasury: r(G.treasury), influence: r(G.influence), approval: r(G.approval),
-        relation: r(G.relation), debt: r(G.debt), grievance: r(G.grievance), immigration: r(G.immigration),
+        relation: r(G.relations[w.HF_PAIR]), debt: r(G.debt), grievance: r(G.grievance), immigration: r(G.immigration),
         growth: r(e.growth), infl: r(e.infl), spy: G.spyLvl,
         mxShare: r(g.MX.reduce(function (t, s) { return t + s.share; }, 0)),
         occupied: g.MX.filter(function (s) { return s.occ; }).map(function (s) { return s.a; }).join(","),
@@ -484,7 +484,7 @@
       var t = { keep: ["COAH"], cede: ["NL"], rep: 0 };
       assert(!w.peaceCheck(t).ok, "Talks allowed before 30 days");
       play(w, g.G.day + 31, 0);
-      g.G.war.score = 5; g.G.relation = -60;
+      g.G.war.score = 5; g.G.relations[w.HF_PAIR] = -60;
       var c = w.peaceCheck(t);
       assert(c.ok && !c.accept && c.price === 10 + 20 + Math.round(mx("NL").pop), "Price/answer wrong: " + JSON.stringify(c));
       g.G.influence = 24;
@@ -806,7 +806,7 @@
       assert(j.goals.us_skills.state === "done" && g.G.influence >= Math.min(24, infB + 3) - 0.01, "Met goal did not pay its reward");
       assert(w.pursueGoal("mx_south"), "Could not pursue Lift the south");
       j.goals.mx_south.until = g.G.day + 1;
-      var rel0 = g.G.relation;
+      var rel0 = g.G.relations[w.HF_PAIR];
       play(w, (Math.floor(g.G.day / 30) + 1) * 30);
       assert(j.goals.mx_south.state === "failed", "Missed goal did not fail");
       // screen: tabs, cards and buttons
@@ -1456,6 +1456,33 @@
         for (var k in b) assert(a[k] === b[k], "Day " + b.day + ": " + k + " is " + a[k] + ", recorded " + b[k]);
       }
       return { rows: rows, info: rows.length + " snapshots match" };
+    } },
+    { name: "One record per country: values, ideology and relations in G.nations and G.relations, v6 saves upgrade", run: function (w) {
+      var g = start(w, "D", "balanced"), G = g.G, h = w.GameData.home, f = w.GameData.foreign, key2 = g.HF_PAIR;
+      assert(G.nations && G.nations[h] && G.nations[f] && G.relations && typeof G.relations[key2] === "number", "New game has no G.nations / G.relations");
+      assert(key2 === g.pairKey(f, h), "Pair key depends on order: " + key2);
+      ["valuesUS", "valuesMX", "vStrUS", "vStrMX", "usIdeo", "mexGovIdeo", "mexShiftCount", "relation"].forEach(function (k) {
+        assert(!(k in G), "Old field G." + k + " is still in a new game");
+      });
+      play(w, 90, 0);
+      var want = JSON.parse(JSON.stringify({ n: g.G.nations, r: g.G.relations }));
+      var ls = w.localStorage, key = "countrysim.save", backup = ls.getItem(key);
+      try {
+        // build the same game as a version 6 save, with the old per-country fields
+        var d = JSON.parse(JSON.stringify({ saveVersion: 6, savedAt: 0, rng: { seed: g.RNG.seed, s: g.RNG.s }, G: g.G, US: g.US, MX: g.MX, PR: g.PR }));
+        var o = d.G, H = o.nations[h], F = o.nations[f];
+        o.usIdeo = H.ideo; o.valuesUS = H.values; o.vStrUS = H.vStr;
+        o.mexGovIdeo = F.ideo; o.valuesMX = F.values; o.vStrMX = F.vStr; o.mexShiftCount = F.shifts;
+        o.relation = o.relations[key2];
+        delete o.nations; delete o.relations;
+        ls.setItem(key, JSON.stringify(d));
+        assert(g.loadGame(), "Version 6 save did not load");
+        var got = JSON.parse(JSON.stringify({ n: g.G.nations, r: g.G.relations }));
+        assert(JSON.stringify(got) === JSON.stringify(want), "v6 save upgraded differently: " + JSON.stringify(got).slice(0, 200));
+        assert(!("valuesUS" in g.G) && !("relation" in g.G), "v6 save kept its old fields");
+        play(w, g.G.day + 30, 0);
+      } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
+      return "🇺🇸 " + h + " + 🇲🇽 " + f + " records · relation " + key2 + " " + want.r[key2].toFixed(1) + " · v6 save upgraded identically";
     } }
   ];
 

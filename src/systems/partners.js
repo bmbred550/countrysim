@@ -107,7 +107,7 @@ function activePartnerIds() {
 // Social values the partner holds (0 = left pole, 1 = right pole of each VALUES pair) vs the US now.
 function partnerValueMatches(pid) {
   var pv = partnerData(pid).values || {}, m = 0;
-  VALUES.forEach(function (v) { if (G.valuesUS[v.id] === pv[v.id]) m++; });
+  VALUES.forEach(function (v) { if (HN().values[v.id] === pv[v.id]) m++; });
   return m;
 }
 
@@ -143,7 +143,7 @@ function partnerIdeo(pid) {
   var p = 0, t = 0; partnerRegions(pid).forEach(function (s) { p += s.pop; t += s.pop * s.ideo; }); return p ? t / p : 0;
 }
 
-function partnerGap(pid) { return Math.abs(G.usIdeo - partnerIdeo(pid)); }
+function partnerGap(pid) { return Math.abs(HN().ideo - partnerIdeo(pid)); }
 
 function newPartnerState(pid) {
   return { rel: 0, goodwill: 0, deals: {}, cd: {}, retaliation: 0, parts: [], init: false, pushback: 0, lastDiv: 0, cumDiv: 0 };
@@ -386,7 +386,7 @@ function tickPartners(G) {
         s.unemp = clamp(s.unemp - s.share * 0.004 * D, 1.5, 12);
         var ctrl = s.shareGov * 1.15 + s.sharePriv * 0.55;
         var rate = (ctrl < 10 ? 0.004 : ctrl < 30 ? 0.028 : 0.045) * r.ideoPull, resist = s.sent < 0 ? 0.45 : 1;
-        s.ideo = clamp(s.ideo + (G.usIdeo - s.ideo) * rate * (ctrl / 30) * resist * D, -95, 95);
+        s.ideo = clamp(s.ideo + (HN().ideo - s.ideo) * rate * (ctrl / 30) * resist * D, -95, 95);
         s.sent = clamp(s.sent + (p.rel * 0.5 + partnerSentBase(s) - (s.shareGov * 0.75 + s.sharePriv * 0.35) - s.sent) * 0.06 * D, -90, 90);
       } else {
         s.ideo = clamp(s.ideo + (s.ideo0 - s.ideo) * 0.01 * D, -95, 95);

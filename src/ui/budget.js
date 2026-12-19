@@ -91,8 +91,8 @@ function openBudget(){
       '<b>'+fmt(G.invDebt,1)+'</b> · int. '+fmt(invDebtInterest(),2)+
       '/mo · fee '+debtFeePct().toFixed(1)+'%':'— · fee '+debtFeePct().toFixed(1)+'%')+'</div>'+
     '<div><small>🇲🇽 INV. ×</small>×'+mxInvestEff().toFixed(2)+
-      ' <span class="sm mut">🇲🇽 '+(G.valuesMX.trade===0?"📦 Free Trade":"🧾 Protectionism")+
-      ' + '+(G.valuesMX.econ===0?"🏪 Market":"🏛️ State-led")+' → dev speed</span></div></div>';
+      ' <span class="sm mut">🇲🇽 '+(FN().values.trade===0?"📦 Free Trade":"🧾 Protectionism")+
+      ' + '+(FN().values.econ===0?"🏪 Market":"🏛️ State-led")+' → dev speed</span></div></div>';
   // Midnight Atlas board, "04 Budget": a header band, then one medallion row per sector (name, %, track,
   // −/+ taps of 1%); each sector's detail and the budget-wide figures fold away.
   var h='<div class="ma-budhead"><div><div class="ma-budtitle">National Budget</div><div class="sm">Year '+(1+Math.floor(G.month/12))+

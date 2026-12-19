@@ -67,10 +67,10 @@ function debtFeePct(){ // issuance fee % — fiscal health, confidence, overuse,
 function invDebtInterest(){return (G.invDebt||0)*0.0022*budgetEffects().interestMul*fedInterestMul();}
 
 function privConfTarget(){
-  var econ=G.valuesUS.econ===0?8*G.vStrUS.econ:-7*G.vStrUS.econ;
-  var trade=G.valuesUS.trade===0?6*G.vStrUS.trade:-5*G.vStrUS.trade;
+  var econ=HN().values.econ===0?8*HN().vStr.econ:-7*HN().vStr.econ;
+  var trade=HN().values.trade===0?6*HN().vStr.trade:-5*HN().vStr.trade;
   var rr=G.econ?G.econ.fed-G.econ.infl:1.15;
-  return clamp(42+(G.approval-50)*0.35+G.relation*0.08+econ+trade
+  return clamp(42+(G.approval-50)*0.35+G.relations[HF_PAIR]*0.08+econ+trade
     -18*crisisScale("debt")-5*crisisScale("social")-4*crisisScale("energy")
     -Math.max(0,rr-1)*3+Math.max(0,0.5-rr)*2
     +(G.treasury<0?-10:G.treasury>80?4:0)-G.grievance*0.08
@@ -80,8 +80,8 @@ function privCapMax(){var rr=G&&G.econ?G.econ.fed-G.econ.infl:1.15;
   return (38+G.privConf*0.45)*(1-clamp((rr-1)*0.04,-0.08,0.22));}
 
 function privEff(){ // how much share/stock $1 of steered private capital buys
-  var econ=G.valuesUS.econ===0?0.10*G.vStrUS.econ:-0.09*G.vStrUS.econ;
-  var trade=G.valuesUS.trade===0?0.06*G.vStrUS.trade:-0.05*G.vStrUS.trade;
+  var econ=HN().values.econ===0?0.10*HN().vStr.econ:-0.09*HN().vStr.econ;
+  var trade=HN().values.trade===0?0.06*HN().vStr.trade:-0.05*HN().vStr.trade;
   return clamp(0.80+G.privConf/240+econ+trade
     +(G.stance.id==="market"?0.05:G.stance.id==="interv"?-0.04:0),0.65,1.35);}
 
@@ -96,20 +96,20 @@ function usInvTotals(){var pr=0,gv=0;US.forEach(function(x){pr+=x.invPriv||0;gv+
 function mxInvestEff(){
   var lean=0;
   [{v:"trade",side:0},{v:"econ",side:0}].forEach(function(t){
-    lean+=G.valuesMX[t.v]===t.side?G.vStrMX[t.v]:-G.vStrMX[t.v];});
+    lean+=FN().values[t.v]===t.side?FN().vStr[t.v]:-FN().vStr[t.v];});
   return clamp(1+0.30*(lean/2),0.8,1.25);
 }
 
 function priceParts(s){
   var base=s.out*0.055*(0.7+s.dev/200);
-  var relM=clamp(1-G.relation/220,0.55,1.45);
+  var relM=clamp(1-G.relations[HF_PAIR]/220,0.55,1.45);
   var gapM=1+gap()/350;
   var stanceM=G.stance.invDisc;
   var valM=usVal("trade")===0?0.95:1.05;
   var spyM=1-0.03*G.spyLvl;
   var milM=G.militarise>0?1.06:1;
   return{base:base,relM:relM,gapM:gapM,stanceM:stanceM,valM:valM,spyM:spyM,milM:milM,
-    per1:base*relM*gapM*stanceM*valM*spyM*milM,banned:G.relation<=-60||!!s.occ};
+    per1:base*relM*gapM*stanceM*valM*spyM*milM,banned:G.relations[HF_PAIR]<=-60||!!s.occ};
 }
 
 
@@ -143,7 +143,7 @@ function investPreview(s,channel,amt,source){
   }
   var ok=true,reason="";
   if(isMX&&s.occ){ok=false;reason="⚔ Occupied — manage, don't buy";}
-  else if(isMX&&pp.banned){ok=false;reason="🚫 Banned — 🤝 "+Math.round(G.relation)+" ≤ −60";}
+  else if(isMX&&pp.banned){ok=false;reason="🚫 Banned — 🤝 "+Math.round(G.relations[HF_PAIR])+" ≤ −60";}
   else if(isMX&&gain<=0.05){ok=false;reason="Cap 80%";}
   else if(channel==="priv"&&amt>G.privCap+0.001){ok=false;
     reason="🏢 cap "+fmt(G.privCap,1)+" (max "+fmt(privCapMax(),0)+", +~"+
@@ -178,7 +178,7 @@ function invest(s,amt,channel,source){
     paid=payGovSource(amt,pv.source);s.shareGov+=gain;
     s.sent=clamp(s.sent-(gain>18?8:3),-90,90);
     G.grievance=clamp(G.grievance+gain*0.18,0,100);
-    G.relation=clamp(G.relation-clamp(gain*0.06,0.2,1.6),-100,100);
+    G.relations[HF_PAIR]=clamp(G.relations[HF_PAIR]-clamp(gain*0.06,0.2,1.6),-100,100);
     G.approval=clamp(G.approval+(usVal("econ")===1?0.4:-0.4)*Math.min(1,amt/10),2,96);
     G.cumGovInv+=amt;
   }
@@ -208,7 +208,7 @@ function investLocal(s,amt,channel,source){
   s.dev=clamp(s.dev+stock*0.05,5,97);s.unemp=clamp(s.unemp-stock*0.008,1.8,9);
   s.out=clamp(s.out+stock*0.015,2,220);
   var pull=(channel==="gov"?0.9:0.35)*Math.min(1,amt/15);
-  s.ideo=clamp(s.ideo+Math.sign(G.usIdeo-s.ideo)*Math.min(pull,Math.abs(G.usIdeo-s.ideo)),-95,95);
+  s.ideo=clamp(s.ideo+Math.sign(HN().ideo-s.ideo)*Math.min(pull,Math.abs(HN().ideo-s.ideo)),-95,95);
   pendingInvest=null;
   news((channel==="priv"?"🏢":"🏛️")+" "+fmt(amt,1)+" → 🇺🇸 "+s.n+": stock 🏢"+
     fmt(s.invPriv,1)+"/🏛️"+fmt(s.invGov,1)+" · jobs/dev▲ · "+paid);
@@ -228,7 +228,7 @@ function divest(s,pts){
   G.reserveFund=clamp(G.reserveFund+pv.toReserve,0,150);G.treasury+=pv.toTreasury;
   G.privCap=clamp(G.privCap+pv.privCut*priceParts(s).per1*0.56,0,privCapMax());
   G.grievance=clamp(G.grievance-pv.pts*0.5,0,100);
-  G.relation=clamp(G.relation+pv.pts*0.15,-100,100);
+  G.relations[HF_PAIR]=clamp(G.relations[HF_PAIR]+pv.pts*0.15,-100,100);
   news("↩️ Sold "+pv.pts.toFixed(0)+"pts "+s.n+" (🏛️"+pv.govCut.toFixed(1)+" first): "+
     fmt(pv.toReserve,1)+" → 🏦"+(pv.privCut>0.05?", "+fmt(pv.toTreasury,1)+" 🏢 exit tax":"")+
     ". 💸▲ 🤝▲");

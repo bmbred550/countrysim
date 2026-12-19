@@ -37,16 +37,16 @@ function openDiplomacy(){
       (G.spyLvl>0?' · 🕵 lv'+G.spyLvl+' ⚠️'+exposureRisk().toFixed(0)+'%':'')+'</div></div>'+
     incursionCardHTML()+
     '<div class="sect">🤝</div>'+
-    meterHTML("🤝",G.relation,-100,100,G.relation>=0?"var(--up)":"var(--down)",
-      relFace()+" <b>"+Math.round(G.relation)+"</b> · cap "+Math.round(relationCap())+
-      (G.relation<=-60?' · <b class="down">🚫 banned</b>':G.relation<=-30?' · 🏷️▲▲':""),-60)+
+    meterHTML("🤝",G.relations[HF_PAIR],-100,100,G.relations[HF_PAIR]>=0?"var(--up)":"var(--down)",
+      relFace()+" <b>"+Math.round(G.relations[HF_PAIR])+"</b> · cap "+Math.round(relationCap())+
+      (G.relations[HF_PAIR]<=-60?' · <b class="down">🚫 banned</b>':G.relations[HF_PAIR]<=-30?' · 🏷️▲▲':""),-60)+
     meterHTML("💸 🇺🇸 take",equityUS(),0,100,equityUS()>65?"var(--down)":"var(--teal)",
       "<b>"+Math.round(equityUS())+"%</b> 🇺🇸 vs "+Math.round(100-equityUS())+"% 🇲🇽 (💵 "+
       fmt(G.cumDiv,1)+" · 🇲🇽 "+fmt(G.cumMexGain,1)+")",65)+
     meterHTML("😠",G.grievance,0,100,G.grievance>=70?"var(--down)":G.grievance>=45?"var(--gold)":"var(--up)",
       "<b>"+Math.round(G.grievance)+"</b>/100 · 📜 at 70 · own "+weightedShare().toFixed(1)+"%",70)+
     '<h3 style="margin:10px 0 2px">🧭 gap '+Math.round(gap())+'</h3>'+
-    spectrumHTML([["🇺🇸",G.usIdeo],["🇲🇽",mexIdeo()]])+
+    spectrumHTML([["🇺🇸",HN().ideo],["🇲🇽",mexIdeo()]])+
     '<div class="sm mut">Closer → 🤝▲ 🏷️▼ · own 🇲🇽 → 🧭→🇺🇸</div>';
   if(G.lastRelParts.length)h+='<div class="card" style="margin-top:10px"><h3>🤝 drift/mo</h3>'+
     '<div class="why">'+G.lastRelParts.map(function(p){
@@ -145,7 +145,7 @@ function openDiplomacy(){
   if(atWar()){
     h+='<div class="btnrow"><button id="warPanelBtn" class="dangerbtn">⚔ War panel · '+sgn(Math.round(G.war.score))+
       ' · 😩 '+Math.round(G.war.weariness)+'</button></div>';
-  }else if(occupied().length||G.relation<-50){
+  }else if(occupied().length||G.relations[HF_PAIR]<-50){
     h+='<div class="btnrow"><button id="ceaseBtn" class="primary" '+
       ((G.cooldowns.ceasefire||0)>0||G.influence<4||G.treasury<10?"disabled":"")+
       '>🕊️ Ceasefire ◆4 · $10bn — 🤝+12 · 😠−15 · 🔥▼ · ⏳8mo'+

@@ -59,8 +59,8 @@ function sectorEff(cat,sideOverride,strOverride,greenOverride){
   var lean=0,aligned=[],clashing=[];
   catTies(cat,greenOverride).forEach(function(t){
     var v=valById(t.v);
-    var side=sideOverride&&sideOverride[t.v]!=null?sideOverride[t.v]:G.valuesUS[t.v];
-    var str=strOverride&&strOverride[t.v]!=null?strOverride[t.v]:G.vStrUS[t.v];
+    var side=sideOverride&&sideOverride[t.v]!=null?sideOverride[t.v]:HN().values[t.v];
+    var str=strOverride&&strOverride[t.v]!=null?strOverride[t.v]:HN().vStr[t.v];
     if(side===t.side){lean+=str;aligned.push(t.side===0?v.a:v.b);}
     else{lean-=str;clashing.push(side===0?v.a:v.b);}
   });

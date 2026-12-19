@@ -6,8 +6,8 @@
 function valueAlignmentWith(platform){
   var score=0,matches=0;
   VALUES.forEach(function(v){
-    if(G.valuesUS[v.id]===platform[v.id]){score+=G.vStrUS[v.id];matches++;}
-    else score-=G.vStrUS[v.id];});
+    if(HN().values[v.id]===platform[v.id]){score+=HN().vStr[v.id];matches++;}
+    else score-=HN().vStr[v.id];});
   return{score:score,matches:matches};
 }
 
@@ -24,7 +24,7 @@ function pollFor(path){
   add("💰 econ. ("+sgn(G.lastNet,1)+"/mo, 💳 "+fmt(G.debt)+")",
     clamp(G.lastNet,-6,6)*0.35+(G.treasury<0?-2:G.treasury>60?0.8:0)-(G.debt>1050?1.6:G.debt>950?0.7:0));
   add("🚧 border ("+Math.round(G.immigration)+")",-Math.max(0,G.immigration-95)*0.035+Math.max(0,80-G.immigration)*0.02);
-  add("🤝 🇲🇽 "+Math.round(G.relation),clamp(G.relation,-80,80)*0.018);
+  add("🤝 🇲🇽 "+Math.round(G.relations[HF_PAIR]),clamp(G.relations[HF_PAIR],-80,80)*0.018);
   var occ=occupied(),maxUnrest=occ.length?Math.max.apply(null,occ.map(function(s){return s.occ.unrest;})):0;
   add("🔥 unrest"+(occ.length?" (⚔×"+occ.length+", max "+Math.round(maxUnrest)+")":""),
     -occ.length*0.9-maxUnrest*0.035-Math.max(0,G.grievance-55)*0.03);
@@ -80,7 +80,7 @@ function policyEffectRaw(st){ // + helps the governing/candidate side in this st
   eff+=(r.social.root-1)*s.welfare*1.15;                         // 🧑‍🤝‍🧑 poorer/retiree
   eff+=(r.security.root-1)*(s.security*1.0+s.immigration*0.55);  // 🛡️ military/border
   eff+=(r.debt.root-1)*s.fiscal*0.9-(G.debt>1050?s.fiscal*0.5:0);// 💳 fiscally conservative
-  eff+=s.trade*(G.relation/55+(G.tradeDeal>0?0.45:0)+(G.tariff>0?-0.5:0)); // 📦 Mexico trade
+  eff+=s.trade*(G.relations[HF_PAIR]/55+(G.tradeDeal>0?0.45:0)+(G.tariff>0?-0.5:0)); // 📦 Mexico trade
   eff+=s.manufacturing*(weightedShare()/22);                      // 💼 Mexico investment jobs
   eff+=Math.min(2.4,(st.invPriv||0)*0.055+(st.invGov||0)*0.04)*
     (0.65+0.18*s.manufacturing+0.12*s.education);                  // 🇺🇸 local investment jobs
@@ -94,7 +94,7 @@ function policyEffectRaw(st){ // + helps the governing/candidate side in this st
 function valueAlignState(st){ // + state's preferred poles match current US values
   var pref=st.lean0>=0?PARTIES.D.platform:PARTIES.R.platform,score=0;
   VALUES.forEach(function(v){
-    score+=(G.valuesUS[v.id]===pref[v.id]?1:-1)*G.vStrUS[v.id];});
+    score+=(HN().values[v.id]===pref[v.id]?1:-1)*HN().vStr[v.id];});
   return score/VALUES.length;
 }
 
@@ -107,7 +107,7 @@ function demMargin(st,path){
   var candSign=info.party==="D"?1:-1;
   var transfer=path==="selfOpp"?0.55:path==="succOpp"?0.3:1;
   // national swing: record (approval/economy/border/Mexico) transfers partly to a defector/successor
-  var record=(G.approval-50)*0.21+clamp(G.lastNet,-6,6)*0.22+clamp(G.relation,-80,80)*0.006
+  var record=(G.approval-50)*0.21+clamp(G.lastNet,-6,6)*0.22+clamp(G.relations[HF_PAIR],-80,80)*0.006
     -Math.max(0,G.immigration-110)*0.02;
   m+=add("🌎 national swing",candSign*record*transfer);
   m+=add("🏛️ incumbency",candSign*1.1*transfer);
@@ -150,10 +150,10 @@ window._evCache={key:"",byPath:{}};
 
 function evProjection(path){
   path=path||G.chosenPath||"selfOwn";
-  var key=[G.day,G.approval.toFixed(1),G.lastNet.toFixed(2),Math.round(G.relation),Math.round(G.immigration),
+  var key=[G.day,G.approval.toFixed(1),G.lastNet.toFixed(2),Math.round(G.relations[HF_PAIR]),Math.round(G.immigration),
     Math.round(G.grievance),G.greenDev,Math.round(G.greenStock),
     BUDGET_CATS.map(function(c){return G.budget[c.id];}).join(","),
-    VALUES.map(function(v){return G.valuesUS[v.id]+G.vStrUS[v.id].toFixed(2);}).join(","),
+    VALUES.map(function(v){return HN().values[v.id]+HN().vStr[v.id].toFixed(2);}).join(","),
     Math.round(G.scandalHeat),G.defectorDebuff.toFixed(1),G.party,G.presidentTerms,G.chosenPath,
     G.campaignBoost.toFixed(2),JSON.stringify(G.stateCampaign),Math.round(G.treasury),Math.round(G.debt),
     G.tradeDeal>0,G.tariff>0,occupied().length,weightedShare().toFixed(1),
