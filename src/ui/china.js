@@ -24,7 +24,7 @@ function cnRenderHUD() {
     '<div class="stat" id="clockbox"><span class="date">' + hudIcon("clock", "📅") + ' ' + dateStr() + '</span>' +
     '<span class="sm mut">Y' + (1 + Math.floor(G.month / 12)) + '/10 · M' + (G.month + 1) + '/120</span>' +
     '<div id="termbar"><div id="termfill" style="width:' + Math.min(100, G.day / cnTotalDays() * 100) + '%"></div></div></div>' +
-    '<span class="stat" title="General Secretary and your line"><small>🇨🇳 LEADER</small>' + line.icon + ' You · ' + line.name + '</span>' +
+    '<span class="stat hud2" title="General Secretary and your line"><small>🇨🇳 LEADER</small>' + line.icon + ' You · ' + line.name + '</span>' +
     '<span class="stat" title="Party Congress: Year 5 and Year 10. ⭐ 50+ re-confirms you"><small>🏟️ ' + Math.min(cnGov().electionsToWin, G.congressesWon + 1) + '/' + cnGov().electionsToWin + '</small>' + (G.over ? "—" : left + "d") + '</span>' +
     '<span class="stat" title="⭐ Party confidence — 50 needed at each Congress"><small>⭐ PARTY</small>' + naCount("confidence", G.confidence, "int", G.confidence < 50 ? "down" : "up") + '</span>' +
     '<span class="stat" title="😊 Happiness of the people (population-weighted)"><small>😊</small><span class="' + (G.happy < 45 ? "down" : "") + '">' + cnFace(G.happy) + ' ' + Math.round(G.happy) + '</span></span>' +
@@ -33,7 +33,8 @@ function cnRenderHUD() {
     '<span class="stat goldstat" title="Treasury"><small>' + hudIcon("treasury", "💰") + '</small>' + naCount("treasury", G.treasury, "money", "v " + (G.treasury < 0 ? "down" : "")) +
     ' <span class="sm ' + (G.lastNet >= 0 ? "up" : "down") + '">' + sgn(G.lastNet, 1) + '/mo</span></span>' +
     '<span class="stat" title="◆ political capital — grows faster with ⭐ confidence (cap ◆24)"><small>' + hudIcon("influence", "◆") + '</small>' + naCount("influence", G.influence, "floor") + ' <span class="sm mut">+' + cnInfluenceRate().toFixed(1) + '/mo</span></span>' +
-    '<span class="stat" title="Economy: growth / inflation / jobless"><small>📈 ECON</small>' + e.growth.toFixed(1) + '% · 🔥' + e.infl.toFixed(1) + '% · 👷' + e.unemp.toFixed(1) + '%</span>' +
+    '<span class="stat hud2" title="Economy: growth / inflation / jobless"><small>📈 ECON</small>' + e.growth.toFixed(1) + '% · 🔥' + e.infl.toFixed(1) + '% · 👷' + e.unemp.toFixed(1) + '%</span>' +
+    hudMoreHTML("leader, economy") +
     '<span class="speed"><button id="btnDay" title="Advance one day">+Day ▸</button>' +
     '<button id="btnPause" aria-label="Pause" class="' + (speed === 0 ? "sel" : "") + '">⏸</button>' +
     '<button data-speed="1" class="' + (speed === 1 ? "sel" : "") + '" title="Play: days tick by">▶</button>' +
@@ -41,6 +42,7 @@ function cnRenderHUD() {
     '<button data-speed="3" class="' + (speed === 3 ? "sel" : "") + '" title="Fastest">⏩</button></span>';
   var hu = document.getElementById("hudUnrest"); if (hu) hu.onclick = function () { cnProvSort = "unrest"; openScreen("invest"); };
   naAnimateCounts();
+  wireHudMore();
   document.getElementById("btnDay").onclick = function () { setSpeed(0); if (reshowEvent()) return; tickDay(); };
   document.getElementById("btnPause").onclick = function () { setSpeed(0); };
   wire("[data-speed]", function (b) { b.onclick = function () { setSpeed(+b.getAttribute("data-speed")); reshowEvent(); }; });
@@ -122,19 +124,20 @@ function cnOpenScreen(k) {
 // ---------- Budget ----------
 function openCnBudget() {
   var B = window.GameData.chinaPlay.budget;
-  var h = '<div class="kv" style="margin-bottom:9px"><div><small>💰 TREASURY</small><b>' + fmt(G.treasury) + '</b> ' + sgn(G.lastNet, 1) + '/mo</div>' +
-    '<div><small>💳 DEBT</small><b>' + fmt(G.debt) + '</b></div></div>';
+  // Midnight Atlas: same budget look as the US sheet (header band, medallion rows with a gold track, detail folded)
+  var h = maBudHead('Year ' + (1 + Math.floor(G.month / 12)) + ' · ' + fmt(B.total) + '/mo · 💳 ' + fmt(G.debt), fmt(G.treasury), 'Treasury · ' + sgn(G.lastNet, 1) + '/mo', G.treasury < 0);
   h += B.sectors.map(function (c) {
     var low = G.budget[c.id] < c.min;
-    return '<div class="sector' + (low ? " warn" : "") + '"><div class="shead">' + medalHTML(c.id, c.icon) + '<b>' + c.name + '</b><span class="sm mut">min ' + c.min + '%' + (low ? ' · <span class="down">⚠️ underfunded</span>' : "") + '</span></div>' +
-      '<div class="whyline">' + c.fx + '</div>' +
+    return '<div class="sector ma-budrow' + (low ? " warn" : "") + '"><div class="shead">' + medalHTML(c.id, c.icon) + '<b>' + c.name + '</b><span class="sm mut">min ' + c.min + '%' + (low ? ' · <span class="down">⚠️ underfunded</span>' : "") + '</span></div>' +
       (c.id === "energy" ? '<div class="btnrow"><button data-cngreen="1" class="' + (G.greenDev ? "sel" : "") + '">🌱 Green ' + Math.round(G.greenStock) + '</button><button data-cngreen="0" class="' + (!G.greenDev ? "sel" : "") + '">⛏️ Coal</button></div>' : "") +
-      '<div class="stepper"><span class="grow"><b>' + G.budget[c.id] + '%</b> <span class="sm mut">= ' + fmt(B.total * G.budget[c.id] / 100, 1) + '/mo</span></span>' +
+      '<div class="stepper"><span class="grow">' + maTrack(G.budget[c.id], c.min) + '<span class="sm mut">= ' + fmt(B.total * G.budget[c.id] / 100, 1) + '/mo · min ' + c.min + '%</span></span>' +
       '<button data-cnbud="' + c.id + ':-1" aria-label="Decrease ' + c.name + ' by 1 percent">−</button><span class="val">' + G.budget[c.id] + '%</span>' +
-      '<button data-cnbud="' + c.id + ':1" aria-label="Increase ' + c.name + ' by 1 percent">+</button></div></div>';
+      '<button data-cnbud="' + c.id + ':1" aria-label="Increase ' + c.name + ' by 1 percent">+</button></div>' +
+      maFold("cn_" + c.id, '<div class="whyline">' + c.fx + '</div>') + '</div>';
   }).join("");
   h += '<div class="sector"><div class="shead"><b>🏦 Unspent (kept in the treasury)</b></div><div class="stepper"><span class="grow"><b>' + G.budget.reserve + '%</b> <span class="sm mut">+ taps take from here first</span></span></div></div>';
   openSheet("🏛️ Budget", h, "budget");
+  wireMaFolds();
   wire("[data-cnbud]", function (b) { b.onclick = function () { var p = b.getAttribute("data-cnbud").split(":"); if (cnBudgetShift(p[0], +p[1])) { openCnBudget(); cnRenderHUD(); } }; });
   wire("[data-cngreen]", function (b) { b.onclick = function () { cnSetGreen(b.getAttribute("data-cngreen") === "1"); openCnBudget(); }; });
 }
