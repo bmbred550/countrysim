@@ -6,7 +6,7 @@
 // ideo economic orientation −100 state-led … +100 market-led · out output $bn/mo · dev development 0–100 ·
 // unemp % · ind industries · res resources · geo geography ·
 // kind municipality, province, autonomous region or SAR.
-// national: whole-country totals for the world tier (pop millions, gdp $tn a year, trend growth % a year).
+// National totals (population, GDP, growth) come from the world list, data/world/countries.js.
 export default {
   id: "cn",
   name: "China",
@@ -15,7 +15,6 @@ export default {
   government: { type: "one-party", structure: "unitary", leader: { selection: "party-congress", electionEveryYears: 5, electionsToWin: 2, confidenceNeeded: 50 } },
   legislature: { chambers: ["National People's Congress"] },
   monetary: { currency: "CNY", sovereign: true, centralBank: "People's Bank of China", independent: false },
-  national: { pop: 1410, gdp: 18.7, growth: 4.5 },
   // Partner rules (src/systems/partners.js): starting relation before value matches, and the side of each
   // social-values pair (0 = first pole, 1 = second, as in VALUES) the government leans to. Game approximations.
   relationBase: 14,

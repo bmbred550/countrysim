@@ -3,7 +3,7 @@
 // Region fields as in mx.js: a abbr · n name · cap capital · x,y tile position · pop millions ·
 // ideo regional political lean −100 left … +100 right · out output $bn/mo · dev development 0–100 ·
 // unemp % · ind industries · res resources · geo geography · kind Land or city-state.
-// national: whole-country totals for the world tier (pop millions, gdp $tn a year, trend growth % a year).
+// National totals (population, GDP, growth) come from the world list, data/world/countries.js.
 export default {
   id: "de",
   name: "Germany",
@@ -12,7 +12,6 @@ export default {
   government: { type: "parliamentary", structure: "federal", leader: { selection: "parliament", electionEveryYears: 4 } },
   legislature: { chambers: ["Bundestag", "Bundesrat"] },
   monetary: { currency: "EUR", sovereign: false, centralBank: "European Central Bank", independent: true },
-  national: { pop: 84, gdp: 4.6, growth: 0.8 },
   // Partner rules (src/systems/partners.js): starting relation before value matches, and the side of each
   // social-values pair (0 = first pole, 1 = second, as in VALUES) the government leans to. Game approximations.
   relationBase: 22,
