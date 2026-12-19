@@ -31,8 +31,9 @@ var JOURNAL_METRIC = {
   tw_claim: ["🇨🇳", "policy: Claim it", function (v) { return v ? "yes" : "no"; }],
 };
 
-function journalFlag(c) { var d = GameData.countries && GameData.countries[c]; return d ? d.flag : c.toUpperCase(); }
-function journalCName(c) { var d = GameData.countries && GameData.countries[c]; return d ? d.name : c.toUpperCase(); }
+var JOURNAL_WORLD = "world"; // the 🌍 Global tab (src/stories/ui.js)
+function journalFlag(c) { if (c === JOURNAL_WORLD) return "🌍"; var d = GameData.countries && GameData.countries[c]; return d ? d.flag : c.toUpperCase(); }
+function journalCName(c) { if (c === JOURNAL_WORLD) return "World"; var d = GameData.countries && GameData.countries[c]; return d ? d.name : c.toUpperCase(); }
 
 function journalMetricInfo(m) {
   if (m.indexOf("rel_") === 0) { var p = m.slice(4); return [journalFlag(p) + "🤝", "relation with " + journalCName(p), function (v) { return Math.round(v); }]; }
@@ -58,11 +59,15 @@ function journalTabs() {
   var have = {};
   journalEntries().forEach(function (e) { if (journalVisible(e)) have[e.c] = true; });
   var home = (G && G.mode) || GameData.home; // home country's tab first
-  return [home].concat(journalTabOrder().filter(function (c) { return c !== home; })).filter(function (c) { return have[c]; });
+  var tabs = [home].concat(journalTabOrder().filter(function (c) { return c !== home; })).filter(function (c) { return have[c]; });
+  if (window.storyWorldHTML) tabs.splice(have[home] ? 1 : 0, 0, JOURNAL_WORLD); // 🌍 right after your own country
+  return tabs;
 }
 
 function journalCount(c) {
-  return journalOpenEvents().filter(function (e) { return !c || e.c === c; }).length;
+  var world = window.storyCount ? storyCount() : 0;
+  if (c === JOURNAL_WORLD) return world;
+  return journalOpenEvents().filter(function (e) { return !c || e.c === c; }).length + (c ? 0 : world);
 }
 
 function journalGoalCard(e) {
@@ -143,6 +148,12 @@ function journalRecordHTML(c) {
   return rows.length ? '<div class="diagram"><b>📜 Record</b>' + rows.join("") + '</div>' : "";
 }
 
+function journalWireTabs() {
+  Array.prototype.forEach.call(document.querySelectorAll("[data-jtab]"), function (b) {
+    b.onclick = function () { journalCountry = b.getAttribute("data-jtab"); document.getElementById("sheetBody").scrollTop = 0; openJournal(); };
+  });
+}
+
 function openJournal() {
   ensureJournal();
   var tabs = journalTabs();
@@ -155,6 +166,12 @@ function openJournal() {
     return '<button role="tab" aria-selected="' + sel + '" data-jtab="' + t + '" class="' + (sel ? "sel" : "") + '" aria-label="' + journalCName(t) +
       (n ? ", " + n + " decisions" : "") + '">' + journalFlag(t) + (n ? ' <span class="jdot">' + n + '</span>' : "") + '</button>';
   }).join("") + '</div>';
+  if (c === JOURNAL_WORLD) {
+    openSheet("📔 Journal · 🌍 World", h + storyWorldHTML(), "journal");
+    journalWireTabs();
+    wireStoryWorld(openJournal);
+    return;
+  }
   var mine = journalEntries().filter(function (e) { return e.c === c && journalVisible(e); });
   var open = mine.filter(function (e) { var s = journalEvent(e.id); return e.kind === "event" && s && s.state === "open"; });
   var goals = mine.filter(function (e) { return e.kind === "goal"; });
@@ -165,9 +182,7 @@ function openJournal() {
   h += '<p class="sm mut" style="line-height:1.6">📌 Pursue a goal → ✅ reward if met in time, ❌ penalty if not. ' +
     '❗ Special events appear here as the years pass' + (upcoming ? ' (' + upcoming + ' still to come for ' + journalFlag(c) + ')' : "") + '.</p>';
   openSheet("📔 Journal · " + journalFlag(c) + " " + journalCName(c), h, "journal");
-  Array.prototype.forEach.call(document.querySelectorAll("[data-jtab]"), function (b) {
-    b.onclick = function () { journalCountry = b.getAttribute("data-jtab"); document.getElementById("sheetBody").scrollTop = 0; openJournal(); };
-  });
+  journalWireTabs();
   if (window.wireTaiwanCard) wireTaiwanCard(openJournal);
   Array.prototype.forEach.call(document.querySelectorAll("[data-jgoal]"), function (b) {
     b.onclick = function () { if (pursueGoal(b.getAttribute("data-jgoal"))) { renderAll(); openJournal(); } };
