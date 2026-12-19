@@ -21,7 +21,7 @@ function tpRenderHUD() {
     '<div class="stat" id="clockbox"><span class="date">' + hudIcon("clock", "📅") + ' ' + dateStr() + '</span>' +
     '<span class="sm mut">Y' + (1 + Math.floor(G.month / 12)) + '/10 · M' + (G.month + 1) + '/120</span>' +
     '<div id="termbar"><div id="termfill" style="width:' + Math.min(100, G.day / TP().totalDays * 100) + '%"></div></div></div>' +
-    '<span class="stat" title="President of Taiwan and your party"><small>🇹🇼 PRESIDENT</small>' + party.icon + ' You · ' + party.name + '</span>' +
+    '<span class="stat hud2" title="President of Taiwan and your party"><small>🇹🇼 PRESIDENT</small>' + party.icon + ' You · ' + party.name + '</span>' +
     '<span class="stat" title="Presidential elections in Year 4 and Year 8; 50% of the vote wins"><small>🗳️ ' + Math.min(2, G.termsWon + 1) + '/2</small>' +
       (G.over || G.termsWon >= 2 ? "—" : left + "d") + ' · <span class="' + (share >= 50 ? "up" : "down") + '">' + share.toFixed(1) + '%</span></span>' +
     '<span class="stat" title="👍 Approval"><small>' + hudIcon("approval", "👍") + '</small>' + naCount("approval", G.approval, "pct", G.approval < 45 ? "down" : "up") + '</span>' +
@@ -29,13 +29,15 @@ function tpRenderHUD() {
     '<span class="stat" title="◆ political capital — grows faster with 👍 approval (cap ◆24)"><small>' + hudIcon("influence", "◆") + '</small>' + naCount("influence", G.influence, "floor") + ' <span class="sm mut">+' + tpInfluenceRate().toFixed(1) + '/mo</span></span>' +
     (window.tpLegChipHTML ? tpLegChipHTML() : "") +
     (G.invadeAt ? '<button class="stat chip down" id="tpThreat" title="Unprotected: invasion threat"><small>⚠️ UNPROTECTED</small>' + Math.max(0, G.invadeAt - G.day) + 'd</button>' : "") +
-    '<span class="stat" title="Economy: growth / inflation / jobless"><small>📈 ECON</small>' + e.growth.toFixed(1) + '% · 🔥' + e.infl.toFixed(1) + '% · 👷' + e.unemp.toFixed(1) + '%</span>' +
+    '<span class="stat hud2" title="Economy: growth / inflation / jobless"><small>📈 ECON</small>' + e.growth.toFixed(1) + '% · 🔥' + e.infl.toFixed(1) + '% · 👷' + e.unemp.toFixed(1) + '%</span>' +
+    hudMoreHTML("president, economy") +
     '<span class="speed"><button id="btnDay" title="Advance one day">+Day ▸</button>' +
     '<button id="btnPause" aria-label="Pause" class="' + (speed === 0 ? "sel" : "") + '">⏸</button>' +
     '<button data-speed="1" class="' + (speed === 1 ? "sel" : "") + '" title="Play: days tick by">▶</button>' +
     '<button data-speed="2" class="' + (speed === 2 ? "sel" : "") + '" title="Faster">▶▶</button>' +
     '<button data-speed="3" class="' + (speed === 3 ? "sel" : "") + '" title="Fastest">⏩</button></span>';
   naAnimateCounts();
+  wireHudMore();
   document.getElementById("btnDay").onclick = function () { setSpeed(0); if (reshowEvent()) return; tickDay(); };
   document.getElementById("btnPause").onclick = function () { setSpeed(0); };
   if (document.getElementById("tpHudBill")) document.getElementById("tpHudBill").onclick = function () { tpOpenDebate(); };
@@ -127,18 +129,19 @@ function openTpEconomy() {
 // ---------- Budget ----------
 function openTpBudget() {
   var B = TP().budget;
-  var h = '<div class="kv" style="margin-bottom:9px"><div><small>💰 TREASURY</small><b>' + fmt(G.treasury) + '</b> ' + sgn(G.lastNet, 1) + '/mo</div>' +
-    '<div><small>💳 DEBT</small><b>' + fmt(G.debt) + '</b></div><div><small>🏛️ SPENDING</small>' + fmt(tpSpend(), 1) + '/mo of ' + fmt(B.total) + '</div></div>';
+  // Midnight Atlas: same budget look as the US sheet (header band, medallion rows with a gold track, detail folded)
+  var h = maBudHead('Year ' + (1 + Math.floor(G.month / 12)) + ' · spending ' + fmt(tpSpend(), 1) + '/mo of ' + fmt(B.total) + ' · 💳 ' + fmt(G.debt), fmt(G.treasury), 'Treasury · ' + sgn(G.lastNet, 1) + '/mo', G.treasury < 0);
   h += B.sectors.map(function (c) {
     var low = G.budget[c.id] < c.min;
-    return '<div class="sector' + (low ? " warn" : "") + '"><div class="shead">' + medalHTML(c.id, c.icon) + '<b>' + c.name + '</b><span class="sm mut">min ' + c.min + '%' + (low ? ' · <span class="down">⚠️ underfunded 👍 −' + B.underfunded + '</span>' : "") + '</span></div>' +
-      '<div class="whyline">' + c.fx + '</div>' +
-      '<div class="stepper"><span class="grow"><b>' + G.budget[c.id] + '%</b> <span class="sm mut">= ' + fmt(B.total * G.budget[c.id] / 100, 1) + '/mo</span></span>' +
+    return '<div class="sector ma-budrow' + (low ? " warn" : "") + '"><div class="shead">' + medalHTML(c.id, c.icon) + '<b>' + c.name + '</b><span class="sm mut">min ' + c.min + '%' + (low ? ' · <span class="down">⚠️ underfunded 👍 −' + B.underfunded + '</span>' : "") + '</span></div>' +
+      '<div class="stepper"><span class="grow">' + maTrack(G.budget[c.id], c.min) + '<span class="sm mut">= ' + fmt(B.total * G.budget[c.id] / 100, 1) + '/mo · min ' + c.min + '%</span></span>' +
       '<button data-tpbud="' + c.id + ':-1" aria-label="Decrease ' + c.name + ' by 1 percent">−</button><span class="val">' + G.budget[c.id] + '%</span>' +
-      '<button data-tpbud="' + c.id + ':1" aria-label="Increase ' + c.name + ' by 1 percent">+</button></div></div>';
+      '<button data-tpbud="' + c.id + ':1" aria-label="Increase ' + c.name + ' by 1 percent">+</button></div>' +
+      maFold("tw_" + c.id, '<div class="whyline">' + c.fx + '</div>') + '</div>';
   }).join("");
   h += '<div class="sector"><div class="shead"><b>🏦 Unspent (kept in the treasury)</b></div><div class="stepper"><span class="grow"><b>' + G.budget.reserve + '%</b> <span class="sm mut">+ taps take from here first</span></span></div></div>';
   openSheet("🏛️ Budget", h, "budget");
+  wireMaFolds();
   tpWire("[data-tpbud]", function (b) { b.onclick = function () { var p = b.getAttribute("data-tpbud").split(":"); if (tpBudgetShift(p[0], +p[1])) { openTpBudget(); tpRenderHUD(); tpRenderDock(); } }; });
 }
 

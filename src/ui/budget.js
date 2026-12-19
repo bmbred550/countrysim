@@ -175,4 +175,18 @@ function openBudget(){
   if(gv)gv.onclick=function(){dossierCountry="US";dossierTab="values";valuesCountry="US";openDossier();};
 }
 
-Object.assign(window, { eduStocksHTML, sectorImpactLine, energyToggleHTML, openBudget });
+// Shared Midnight Atlas budget pieces for the China and Taiwan sheets (same look as the US sheet above).
+function maBudHead(sub,big,small,bad){
+  return '<div class="ma-budhead"><div><div class="ma-budtitle">National Budget</div><div class="sm">'+sub+'</div></div>'+
+    '<div class="ma-budtotal"><b class="'+(bad?"down":"")+'">'+big+'</b><span class="sm">'+small+'</span></div></div>';
+}
+function maTrack(pct,min){
+  var w=clamp(pct/35*100,0,100),m=clamp(min/35*100,0,100);
+  return '<span class="ma-track" aria-hidden="true"><i style="width:'+w.toFixed(1)+'%"></i><span class="knob" style="left:'+w.toFixed(1)+'%"></span>'+
+    '<span class="mintick" style="left:'+m.toFixed(1)+'%"></span></span>';
+}
+function maFold(key,inner){return '<details class="ma-fold" data-fold="'+key+'"'+(budFold[key]?" open":"")+'><summary>Details</summary>'+inner+'</details>';}
+function wireMaFolds(){Array.prototype.forEach.call(document.querySelectorAll("details[data-fold]"),function(d){
+  d.ontoggle=function(){budFold[d.getAttribute("data-fold")]=d.open;};});}
+
+Object.assign(window, { maBudHead, maTrack, maFold, wireMaFolds, eduStocksHTML, sectorImpactLine, energyToggleHTML, openBudget });

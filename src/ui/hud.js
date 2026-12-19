@@ -68,6 +68,13 @@ function tileHTML(s){
     (flag?'<span class="flag">'+flag+'</span>':"")+'<b>'+s.a+'</b><span>'+tileVal(s)+'</span></button>';
 }
 
+// Phones: a ⋯ button that folds the secondary top-bar stats (class hud2) away; shared by the US, China and Taiwan bars.
+function hudMoreHTML(what){
+  var open=document.body.classList.contains("hud-more");
+  return '<button class="stat hudmore" id="hudMore" aria-expanded="'+open+'" title="More stats: '+what+'" aria-label="More stats">'+(open?"▴":"⋯")+'</button>';
+}
+function wireHudMore(){var b=document.getElementById("hudMore");if(b)b.onclick=function(){document.body.classList.toggle("hud-more");renderHUD();};}
+
 function renderHUD(){
   if(G.mode==="cn")return cnRenderHUD(); // 🇨🇳 China mode: src/ui/china.js
   if(G.mode==="tw")return tpRenderHUD(); // 🇹🇼 Taiwan mode: src/ui/taiwan-play.js
@@ -102,7 +109,7 @@ function renderHUD(){
      (imm>110?"down":imm<75?"up":"")+'">'+Math.round(imm)+'</span></span>'+
    (G.lastDiv>=0.05?'<span class="stat hud2" title="Dividends"><small>💵</small>'+fmt(G.lastDiv,1)+'/mo</span>':"")+
 
-   '<button class="stat hudmore" id="hudMore" aria-expanded="'+document.body.classList.contains("hud-more")+'" title="More stats: president, economy, Mexico, immigration" aria-label="More stats">'+(document.body.classList.contains("hud-more")?"▴":"⋯")+'</button>'+
+   hudMoreHTML("president, economy, Mexico, immigration")+
    '<span class="speed"><button id="btnDay" title="Advance one day">+Day ▸</button>'+
    '<button id="btnPause" aria-label="Pause" class="'+(speed===0?"sel":"")+'">⏸</button>'+
    '<button data-speed="1" class="'+(speed===1?"sel":"")+'" title="Play: days tick by">▶</button>'+
@@ -113,7 +120,7 @@ function renderHUD(){
   var hb=document.getElementById("hudBill");if(hb)hb.onclick=function(){openDebate();};
   var hi=document.getElementById("hudImp");if(hi)hi.onclick=function(){politicsTab="impeach";openPolitics();};
   var hc=document.getElementById("hudCrisis");if(hc)hc.onclick=function(){openBudget();};
-  document.getElementById("hudMore").onclick=function(){document.body.classList.toggle("hud-more");renderHUD();};
+  wireHudMore();
   var hn=document.getElementById("hudInc");if(hn)hn.onclick=function(){openWar();};
   document.getElementById("btnDay").onclick=function(){setSpeed(0);if(reshowEvent())return;tickDay();};
   document.getElementById("btnPause").onclick=function(){setSpeed(0);};
@@ -196,4 +203,4 @@ function spectrumHTML(markers){
     '<div class="sm mut" style="display:flex;justify-content:space-between"><span>🟣 −100 statist</span><span>0</span><span>🟠 +100 market</span></div>';
 }
 
-Object.assign(window, { splitBarHTML, projRow, tileStyle, tileBg, tileVal, tileHTML, renderHUD, renderMap, renderDock, renderAll, meterHTML, spectrumHTML });
+Object.assign(window, { hudMoreHTML, wireHudMore, splitBarHTML, projRow, tileStyle, tileBg, tileVal, tileHTML, renderHUD, renderMap, renderDock, renderAll, meterHTML, spectrumHTML });

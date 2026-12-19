@@ -68,7 +68,7 @@ Each values banner shows Cucu's painted strip (`ART.values[id]`, `assets/values/
 - **Painted tiles:** each tile carries a colourless pigment texture (`.tile::before`, inline SVG noise, `soft-light`) over its bin colour, so the bins stay exact and text stays crisp.
 - **Oceans:** "Pacific Ocean" and "Atlantic Ocean" in italic parchment serif in the empty grid cells of the US map.
 - **Mexico:** in a dashed brass frame with ◇ markers and a MEXICO label (the frame is the border; the old "US–MEXICO BORDER" line is gone). On the political map Mexico's ideology tiles recede (lower saturation) so the US election reads first; every other mode shows them at full colour.
-- **Top bar on phones (≤640px):** ticker and hint are one line each; president, economy, Mexico relation, immigration and dividends fold behind a ⋯ button in the US game (alerts, date, election, treasury, ◆ and approval stay visible).
+- **Top bar on phones (≤640px):** ticker and hint are one line each; president, economy, Mexico relation, immigration and dividends fold behind a ⋯ button (alerts, date, election, treasury, ◆ and approval stay visible). China and Taiwan games fold the leader/president and economy stats the same way (`hudMoreHTML`/`wireHudMore`).
 
 ## Event postcard (follow-up to Cucu's art board)
 
@@ -80,5 +80,5 @@ Each values banner shows Cucu's painted strip (`ART.values[id]`, `assets/values/
 
 - **Header:** "National Budget" title band (year, $40bn/mo, total allocation) in ink and mineral teal; no painting yet (the pack has no budget header art).
 - **Sector rows:** a 44px painted medallion, the name, status and efficiency pill, a gold track with a brass knob (fill = share of the 35% scale, pale tick = minimum) beside the −/+ steppers (still 1% per tap), and $/mo · min. Energy's green toggle and the Education button stay on the row.
-- **Folded detail:** each sector's alignment, impact, min and 🛟 reserve bars sit under "Details"; the budget-wide figures and rules under "Budget figures & rules". Folds stay open across clock re-renders.
+- **Folded detail:** each sector's alignment, impact, min and 🛟 reserve bars sit under "Details"; the budget-wide figures and rules under "Budget figures & rules". Folds stay open across clock re-renders. The China and Taiwan budgets use the same pieces (`maBudHead`, `maTrack`, `maFold` in `src/ui/budget.js`), with the treasury in the header band.
 
