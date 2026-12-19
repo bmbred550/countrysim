@@ -60,9 +60,15 @@ function tpDefaultVotes(law) {
 }
 function tpBillTally(law) { var yes = tpDefaultVotes(law).filter(Boolean).length; return { yes: yes, no: TPL_SEATS - yes, pass: yes >= TPL_PASS }; }
 
+// A law that sets a minimum for a sector with none today (Defence after demilitarising) is not drafted.
+function tpLawUsable(l) {
+  var m = (l.fx || {}).min; if (!m) return true;
+  for (var id in m) if (tpSectorExempt(id)) return false;
+  return true;
+}
 function tpDraftPool(party) {
   return tpLaws().filter(function (l) {
-    if (tpLawInForce(l.id)) return false;
+    if (tpLawInForce(l.id) || !tpLawUsable(l)) return false;
     if (party === null) return l.side === "both";
     if (l.side === "opp") return party !== G.party;
     return l.side === party;
@@ -90,17 +96,19 @@ function tpEnactLaw(law) {
   if (o.chips) G.chips = clamp(G.chips + o.chips, 0, 100);
   c.laws.push({ id: law.id, until: G.day + law.years * 360 });
   if (G.taiwan) G.taiwan.actual = twActualNow(G.taiwan);
+  return lawMinNote(law, tpSector, tpSectorMin);
 }
 
 // Sum of the laws in force; all zero (×1) when none is in force.
 function tpLawFx() {
-  var fx = { growth: 0, infl: 0, revenue: 0, usMo: 0, cnMo: 0, polAut: 0, econAut: 0, mainland: 1, infMul: 1 };
+  var fx = { growth: 0, infl: 0, revenue: 0, usMo: 0, cnMo: 0, polAut: 0, econAut: 0, mainland: 1, infMul: 1, min: {} };
   if (!G || G.mode !== "tw" || !G.twLeg) return fx;
   G.twLeg.laws.forEach(function (l) {
     var f = (tpLawById(l.id) || {}).fx || {};
     ["growth", "infl", "revenue", "usMo", "cnMo", "polAut", "econAut"].forEach(function (k) { if (f[k]) fx[k] += f[k]; });
     if (f.mainland != null) fx.mainland *= f.mainland;
     if (f.infMul) fx.infMul *= f.infMul;
+    if (f.min) for (var k in f.min) fx.min[k] = (fx.min[k] || 0) + f.min[k]; // budget minimum % points (tpSectorMin)
   });
   return fx;
 }
@@ -158,14 +166,14 @@ function tpDriftBill(bill) {
 // Vote day: leaning and firm members vote their way; each undecided member is a coin flip.
 function tpResolveBill() {
   var c = tpLeg(), bill = c.bill; if (!bill) return null;
-  var law = tpLawById(bill.id), yes = 0;
+  var law = tpLawById(bill.id), yes = 0, note = "";
   bill.lean.forEach(function (l) { if (l > 0 || (l === 0 && rnd() < 0.5)) yes++; });
   var t = { yes: yes, no: TPL_SEATS - yes, pass: yes >= TPL_PASS };
   c.bill = null;
-  if (t.pass) { c.passed++; tpEnactLaw(law); } else c.failed++;
+  if (t.pass) { c.passed++; note = tpEnactLaw(law); } else c.failed++;
   if (bill.by === G.party || bill.by === "you") G.approval = clamp(G.approval + (t.pass ? 1 : -1), 5, 95);
   var msg = "🏛️ " + law.icon + " " + law.name + (t.pass ? " passed " : " failed ") + t.yes + "–" + t.no;
-  news(msg + "."); toast(msg);
+  news(msg + "." + note); toast(msg + note);
   return t;
 }
 
@@ -174,6 +182,7 @@ function tpProposePreview(id) {
   var c = tpLeg(), law = tpLawById(id);
   if (!law || law.side === "opp") return { ok: false, why: "not available" };
   if (tpLawInForce(id)) return { ok: false, why: "in force" };
+  if (!tpLawUsable(law)) return { ok: false, why: "no army to fund" };
   if (c.bill) return { ok: false, why: "a bill is being debated" };
   if (c.propCd > 0) return { ok: false, why: "⏳ " + durStr(c.propCd) };
   var t = tpBillTally(law);
@@ -192,11 +201,11 @@ function tpTickLeg() {
   if (G.over || G.mode !== "tw") return;
   var c = tpLeg();
   if (c.propCd > 0) c.propCd--;
-  var left = c.laws.filter(function (l) {
-    if (G.day < l.until) return true;
-    news("🏛️ " + tpLawById(l.id).icon + " " + tpLawById(l.id).name + " expired."); return false;
-  });
-  if (left.length !== c.laws.length) { c.laws = left; if (G.taiwan) G.taiwan.actual = twActualNow(G.taiwan); }
+  var gone = [], left = c.laws.filter(function (l) { if (G.day < l.until) return true; gone.push(tpLawById(l.id)); return false; });
+  if (gone.length) {
+    c.laws = left; if (G.taiwan) G.taiwan.actual = twActualNow(G.taiwan);
+    gone.forEach(function (law) { news("🏛️ " + law.icon + " " + law.name + " expired." + lawMinNote(law, tpSector, tpSectorMin).replace(/ now /g, " back to ")); });
+  }
   if (c.bill) {
     if (G.day >= c.bill.nextDrift) { tpDriftBill(c.bill); c.bill.nextDrift += TPL_DRIFT; }
     if (G.day >= c.bill.voteDay) tpResolveBill();
@@ -212,5 +221,5 @@ function tpTickLeg() {
 
 Object.assign(window, { TPL_SEATS, TPL_PASS, TPL_PROPOSE_COST, TPL_DEBATE, tpLaws, tpLawById, tpOtherParty, tpMakeSeats, tpSeatsFromShare,
   tpLeg, tpLegBill, tpLegCount, tpLegMajority, tpLawInForce, tpBillParty, tpLegReseat, tpLegLabel, tpDefaultVotes, tpBillTally, tpDraftPool,
-  tpDraftBill, tpEnactLaw, tpLawFx, tpStartDebate, tpDebateTally, tpLobbyCost, tpLobby, tpDriftBill, tpResolveBill, tpProposePreview,
+  tpLawUsable, tpDraftBill, tpEnactLaw, tpLawFx, tpStartDebate, tpDebateTally, tpLobbyCost, tpLobby, tpDriftBill, tpResolveBill, tpProposePreview,
   tpPropose, tpTickLeg });

@@ -1,7 +1,7 @@
 [
  {
   "day": 180,
-  "treasury": 117.08464,
+  "treasury": 137.08464,
   "influence": 18.474317,
   "approval": 51.026649,
   "relation": 13.821538,
@@ -18,7 +18,7 @@
  },
  {
   "day": 360,
-  "treasury": 135.86501,
+  "treasury": 155.86501,
   "influence": 24,
   "approval": 49.983126,
   "relation": 17.377546,
@@ -35,7 +35,7 @@
  },
  {
   "day": 540,
-  "treasury": 155.39772,
+  "treasury": 175.39772,
   "influence": 24,
   "approval": 49.883818,
   "relation": 25.455911,
@@ -52,7 +52,7 @@
  },
  {
   "day": 720,
-  "treasury": 175.62011,
+  "treasury": 195.62011,
   "influence": 24,
   "approval": 50.706807,
   "relation": 23.636124,
@@ -69,7 +69,7 @@
  },
  {
   "day": 900,
-  "treasury": 197.00953,
+  "treasury": 217.00953,
   "influence": 24,
   "approval": 50.027467,
   "relation": 21.942781,
@@ -86,7 +86,7 @@
  },
  {
   "day": 1080,
-  "treasury": 224.11502,
+  "treasury": 244.11502,
   "influence": 24,
   "approval": 50.303836,
   "relation": 20.367095,
@@ -103,7 +103,7 @@
  },
  {
   "day": 1260,
-  "treasury": 251.35696,
+  "treasury": 271.35696,
   "influence": 24,
   "approval": 48.596436,
   "relation": 18.900892,
@@ -120,19 +120,19 @@
  },
  {
   "day": 1440,
-  "treasury": 276.76544,
+  "treasury": 298.37698,
   "influence": 24,
-  "approval": 49.119903,
+  "approval": 49.117439,
   "relation": 12.088747,
   "debt": 498.99829,
   "immigration": 116.06746,
   "grievance": 0,
   "impeach": 4,
-  "growth": 2.1338856,
-  "infl": 1.7823549,
+  "growth": 2.1344509,
+  "infl": 1.7833299,
   "fed": 2.25,
   "mxShare": 0,
-  "usLean": -251.69374,
+  "usLean": -251.35475,
   "over": "election"
  }
 ]

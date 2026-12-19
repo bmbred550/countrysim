@@ -61,7 +61,11 @@ function tpEnsure(g) {
 
 // ---------- budget ----------
 function tpSector(id) { return TP().budget.sectors.filter(function (c) { return c.id === id; })[0]; }
-function tpUnderfunded() { return TP().budget.sectors.filter(function (c) { return G.budget[c.id] < c.min && !(c.id === "defence" && tpDemil()); }); }
+// A sector's minimum % today: data floor + 🏛️ laws in force (tpLawFx().min). Read this, never c.min.
+function tpSectorMin(id) { var lf = window.tpLawFx ? tpLawFx().min[id] || 0 : 0; return Math.max(0, tpSector(id).min + lf); }
+// A demilitarised Taiwan has no Defence minimum.
+function tpSectorExempt(id) { return id === "defence" && tpDemil(); }
+function tpUnderfunded() { return TP().budget.sectors.filter(function (c) { return G.budget[c.id] < tpSectorMin(c.id) && !tpSectorExempt(c.id); }); }
 function tpDemil() { return !!(G.taiwan && G.taiwan.demil); }
 function tpSpend() { var B = TP().budget; return B.total * (100 - G.budget.reserve) / 100; }
 function tpBudgetShift(id, d) {
@@ -90,7 +94,7 @@ function tpGrowthTarget() {
   add("💼 region investment", Math.min(1, invStock * 0.01));
   add("💾 chips " + Math.round(G.chips), (G.chips - P.chips.start) * P.chips.growth);
   add("🎓 education", tpOff("education") * B.education);
-  var en = G.budget.energy, emin = tpSector("energy").min;
+  var en = G.budget.energy, emin = tpSectorMin("energy");
   if (en < emin) add("⚡ power shortages", -(emin - en) * B.shortage);
   P.partners.forEach(function (p) {
     var d = G.dip[p.id];
@@ -417,6 +421,6 @@ function taiwanGameOver(kind, detail) {
 }
 
 Object.assign(window, { TP, tpParty, tpReg, tpFind, tpStance, taiwanFreshGame, tpMargin, tpShare, tpNationalShare, tpApprovalTarget,
-  tpInfluenceRate, tpVisit, tpInvest, tpEnsure, tpSector, tpUnderfunded, tpSpend, tpBudgetShift, tpGrowthTarget, tpMainlandBn,
+  tpInfluenceRate, tpVisit, tpInvest, tpEnsure, tpSector, tpSectorMin, tpSectorExempt, tpUnderfunded, tpSpend, tpBudgetShift, tpGrowthTarget, tpMainlandBn,
   tpMonthlyStrait, tpDemil, tpStepCount, tpCanStep, tpTakeStep, tpCanPact, tpPact, tpDemilitarise, tpCanRearm, tpRearm, tpCheckInvasion,
   tpQuestionMonth, tpBlockadeEvent, tpPartner, tpDiploNeed, tpDiplo, tpSetScreen, taiwanTickDay, taiwanMonthEnd, taiwanElection, taiwanGameOver });

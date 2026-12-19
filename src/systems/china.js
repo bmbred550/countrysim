@@ -23,10 +23,16 @@ function cnSector(id) { return CP().budget.sectors.filter(function (s) { return 
 function cnEff(id) {
   var c = cnSector(id), v = G.budget[id];
   if (v > c.base * 1.5) v = c.base * 1.5 + (v - c.base * 1.5) * 0.5;
-  if (v < c.min) v = v * 0.7;
+  if (v < cnSectorMin(id)) v = v * 0.7;
   return v;
 }
-function cnUnderfunded() { return CP().budget.sectors.filter(function (c) { return G.budget[c.id] < c.min; }); }
+// A sector's minimum % today: data floor + 📜 policies in force that raise it (policy `min`). Read this, never c.min.
+function cnSectorMin(id) {
+  var m = cnSector(id).min;
+  CP().policies.forEach(function (p) { if (p.min && p.min[id] && cnHas(p.id)) m += p.min[id]; });
+  return Math.max(0, m);
+}
+function cnUnderfunded() { return CP().budget.sectors.filter(function (c) { return G.budget[c.id] < cnSectorMin(c.id); }); }
 
 function cnHeavy(s) { return /⚫|🔩|⚙️|🛢️ refining|coal/.test(s.ind + " " + s.res); }
 function cnMarket(s) { return s.sar || s.ideo > 10; }
@@ -86,11 +92,13 @@ function cnPolicyFx() {
 function cnTogglePolicy(id) {
   var p = CP().policies.filter(function (x) { return x.id === id; })[0];
   if (!p) return false;
-  if (G.pol[id]) { delete G.pol[id]; G.polCd[id] = CP().repealDays; news("📜 " + p.icon + " " + p.name + " repealed."); return true; }
+  if (G.pol[id]) { delete G.pol[id]; G.polCd[id] = CP().repealDays; news("📜 " + p.icon + " " + p.name + " repealed." + lawMinNote(p, cnSector, cnSectorMin).replace(/ now /g, " back to ")); return true; }
   if ((G.polCd[id] || 0) > 0) { toast("⏳ " + G.polCd[id] + "d before it can return"); return false; }
   if (G.influence < p.cost) { toast("Need ◆" + p.cost); return false; }
   G.influence -= p.cost; G.pol[id] = 1;
-  news("📜 " + p.icon + " " + p.name + " in force.");
+  var note = lawMinNote(p, cnSector, cnSectorMin);
+  news("📜 " + p.icon + " " + p.name + " in force." + note);
+  if (note) toast(p.icon + note.slice(3));
   return true;
 }
 
@@ -446,7 +454,7 @@ function chinaGameOver(kind, detail) {
   if (window.openChinaEnd) window.openChinaEnd(titles[kind], detail);
 }
 
-Object.assign(window, { cnEnsurePartners, cnLine, cnGov, cnTotalDays, cnHas, cnProv, cnSector, cnEff, cnUnderfunded, cnMarket, chinaFreshGame, chinaSettle,
+Object.assign(window, { cnEnsurePartners, cnLine, cnGov, cnTotalDays, cnHas, cnProv, cnSector, cnSectorMin, cnEff, cnUnderfunded, cnMarket, chinaFreshGame, chinaSettle,
   cnPolicyFx, cnTogglePolicy, cnHappyTarget, cnNationalHappy, cnUnrestList, cnConfidenceTarget, cnInfluenceRate, cnRally, cnPurge,
   cnInvest, cnTour, cnConcede, cnCrackdown, cnBudgetShift, cnSetGreen, cnDiplo, chinaTickDay, chinaMonthEnd, chinaProtest,
   chinaRemovalVote, chinaCongress, chinaGameOver });
