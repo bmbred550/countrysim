@@ -26,7 +26,7 @@ function postmarkHTML(c) {
 function postcardHTML(o) {
   return '<div class="postcard">' +
     (o.art ? '<img src="' + o.art + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : "") +
-    postmarkHTML(o.c || (G && G.mode) || "us") +
+    postmarkHTML(o.c || (G && G.mode) || GameData.home) +
     (o.title ? '<h3>' + o.title + '</h3>' : "") + '<p>' + o.body + '</p></div>';
 }
 

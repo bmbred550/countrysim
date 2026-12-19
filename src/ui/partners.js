@@ -3,20 +3,20 @@
 // Mexico keeps its own panel (src/ui/diplomacy.js). Classic-script style like the other screens: builds
 // HTML from the game globals and publishes its functions on window. Rules live in src/systems/partners.js.
 
-window.diploCountry = "MX";     // which country the Diplo sheet shows: "MX" or a partner id ("cn", "de", "tw")
+window.diploCountry = null;     // which country the Diplo sheet shows: FOREIGN (Mexico), a partner id or a contact id (null = FOREIGN)
 
 function diploTabsHTML() {
   // Mexico, the detailed partners, then every other country in the world list by name (contacts, below).
   var contacts = contactIds().map(function (id) { var e = worldEntry(id); return [id, e.flag, e.name]; })
     .sort(function (a, b) { return a[2].localeCompare(b[2]); });
-  var items = [["MX", MX_DATA.flag, MX_DATA.name]].concat(partnerIds().map(function (pid) {
+  var items = [[FOREIGN, MX_DATA.flag, MX_DATA.name]].concat(partnerIds().map(function (pid) {
     var d = partnerData(pid); return [pid, d.flag, d.name];
   }), contacts);
-  return countryPickerHTML(items, diploCountry, "us", "data-diplotab"); // search box + short row (src/ui/picker.js)
+  return countryPickerHTML(items, diploCountry || FOREIGN, GameData.home, "data-diplotab"); // search box + short row (src/ui/picker.js)
 }
 
 function wireDiploTabs() {
-  wireCountryPicker("us", "data-diplotab", function (id) { diploCountry = id; openDiplomacy(); });
+  wireCountryPicker(GameData.home, "data-diplotab", function (id) { diploCountry = id; openDiplomacy(); });
 }
 
 function partnerFace(r) { return r >= 50 ? "😍" : r >= 25 ? "😊" : r >= 0 ? "😐" : r >= -30 ? "😟" : r >= -60 ? "😠" : "🚫"; }

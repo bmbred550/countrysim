@@ -179,7 +179,7 @@ function openBudget(){
     b.onclick=function(){setGreenDev(b.getAttribute("data-green")==="on");};});
   var ge=document.getElementById("goEdu");if(ge)ge.onclick=function(){openScreen("education");};
   var gv=document.getElementById("goValues2");
-  if(gv)gv.onclick=function(){dossierCountry="US";dossierTab="values";valuesCountry="US";openDossier();};
+  if(gv)gv.onclick=function(){dossierCountry=HOME;dossierTab="values";valuesCountry=HOME;openDossier();};
 }
 
 // Shared Midnight Atlas budget pieces for the China and Taiwan sheets (same look as the US sheet above).

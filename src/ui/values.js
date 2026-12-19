@@ -14,15 +14,15 @@ window.VAL_SCENE={trade:[188,32],econ:[222,262],imm:[24,210],fed:[150,262],
 function valuesHTML(editable){
   var showSal=intelOn(),view=valuesCountry;
   var h='<div class="tabs" role="tablist" aria-label="Whose values">'+
-    '<button data-vcountry="US" class="'+(view==="US"?"sel":"")+'">🇺🇸 USA</button>'+
-    '<button data-vcountry="MX" class="'+(view==="MX"?"sel":"")+'">🇲🇽 Mexico</button>'+
-    '<span class="sm mut" style="align-self:center">tap = effects · flag = other 🇺🇸/🇲🇽</span></div>'+
+    '<button data-vcountry="'+HOME+'" class="'+(view===HOME?"sel":"")+'">'+US_DATA.flag+' '+US_DATA.name+'</button>'+
+    '<button data-vcountry="'+FOREIGN+'" class="'+(view===FOREIGN?"sel":"")+'">'+MX_DATA.flag+' '+MX_DATA.name+'</button>'+
+    '<span class="sm mut" style="align-self:center">tap = effects · flag = other '+US_DATA.flag+'/'+MX_DATA.flag+'</span></div>'+
     '<div class="eu5stack">';
   h+=VALUES.map(function(v){
     var us=G.valuesUS[v.id],mx=G.valuesMX[v.id],match=us===mx;
-    var side=view==="US"?us:mx, str=view==="US"?G.vStrUS[v.id]:G.vStrMX[v.id];
-    var oSide=view==="US"?mx:us, oStr=view==="US"?G.vStrMX[v.id]:G.vStrUS[v.id];
-    var oFlag=view==="US"?"🇲🇽":"🇺🇸";
+    var side=view===HOME?us:mx, str=view===HOME?G.vStrUS[v.id]:G.vStrMX[v.id];
+    var oSide=view===HOME?mx:us, oStr=view===HOME?G.vStrMX[v.id]:G.vStrUS[v.id];
+    var oFlag=view===HOME?MX_DATA.flag:US_DATA.flag;
     var hues=VAL_SCENE[v.id], icons=VAL_POLE_ICON[v.id];
     // Midnight Atlas: Cucu's painted strip over the old gradient (the gradient shows if the file fails)
     var paint=window.ART&&ART.values&&ART.values[v.id];
@@ -34,7 +34,7 @@ function valuesHTML(editable){
       :'<span class="fill" style="left:50%;width:'+(str*50).toFixed(1)+'%"></span>';
     var oPos=50+(oSide===0?-1:1)*oStr*50;
     var banner='<button class="vbanner" data-vbanner="'+v.id+'" aria-expanded="'+(selectedValue===v.id)+
-      '" aria-label="'+v.a+" versus "+v.b+": "+(view==="US"?"USA":"Mexico")+" leans "+
+      '" aria-label="'+v.a+" versus "+v.b+": "+(view===HOME?US_DATA.name:MX_DATA.name)+" leans "+
       (side===0?v.a:v.b)+" strength "+str.toFixed(2)+'">'+
       '<span class="scene" style="'+scene+'"></span>'+
       '<span class="vribbon left '+(side===0?"lit":"dim")+'"><span class="medal">'+icons[0]+'</span><span>'+v.a+'</span></span>'+
@@ -48,7 +48,7 @@ function valuesHTML(editable){
     var drift=(match?0.20:-0.24)*v.sal;
     var tied=BUDGET_CATS.filter(function(c){return catTies(c).some(function(t){return t.v===v.id;});});
     var detail='<div class="vdetail">'+v.icon+' <b>'+(side===0?v.a:v.b)+'</b> '+
-      (view==="US"?"🇺🇸":"🇲🇽")+' lean <b>'+str.toFixed(2)+'</b> · '+oFlag+' '+
+      (view===HOME?US_DATA.flag:MX_DATA.flag)+' lean <b>'+str.toFixed(2)+'</b> · '+oFlag+' '+
       (oSide===0?v.a:v.b)+' '+oStr.toFixed(2)+' · '+(match?'<span class="up">✓ match</span>':'<span class="down">✗ clash</span>')+
       '<br>🤝 drift <b class="'+(drift>=0?"up":"down")+'">'+sgn(drift,2)+'/mo</b>'+
       (showSal?' · '+'★'.repeat(v.sal):' · ★? (🛰/🕵)')+

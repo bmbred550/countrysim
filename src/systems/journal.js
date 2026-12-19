@@ -15,7 +15,7 @@ var JOURNAL_EVENT_DAYS = 90;
 
 function journalEntries() { return (window.GameData && GameData.journal) || []; }
 function journalEntry(id) { return journalEntries().filter(function (e) { return e.id === id; })[0]; }
-function journalMode() { return (G && G.mode) || "us"; }
+function journalMode() { return (G && G.mode) || GameData.home; }
 
 function ensureJournal() {
   if (!G.journal) G.journal = { goals: {}, events: {}, flags: {} };
@@ -23,20 +23,20 @@ function ensureJournal() {
 }
 
 function journalHasPartner(pid) {
-  if (journalMode() !== "us") return !!(GameData.countries && GameData.countries[pid]);
+  if (journalMode() !== GameData.home) return !!(GameData.countries && GameData.countries[pid]);
   return typeof partnerIds === "function" && partnerIds().indexOf(pid) >= 0;
 }
 
 // Entries shown in this game: right mode, and the partner they need is in the game.
 function journalVisible(e) {
-  return (e.mode || "us") === journalMode() && (!e.req || journalHasPartner(e.req));
+  return (e.mode || GameData.home) === journalMode() && (!e.req || journalHasPartner(e.req));
 }
 
 function journalMetric(m) {
   var e = G.econ || {};
   if (m.indexOf("rel_") === 0) {
     var pid = m.slice(4);
-    if (journalMode() !== "us") return G.rel && G.rel[pid] != null ? G.rel[pid] : 0;
+    if (journalMode() !== GameData.home) return G.rel && G.rel[pid] != null ? G.rel[pid] : 0;
     return G.partners && G.partners[pid] ? G.partners[pid].rel : 0;
   }
   if (m.indexOf("deal_") === 0) {
@@ -102,7 +102,7 @@ function journalApply(fx) {
   if (fx.confidence && G.confidence != null) G.confidence = clamp(G.confidence + fx.confidence, 0, 100);
   if (fx.happy && G.happy != null) G.happy = clamp(G.happy + fx.happy, 0, 100);
   if (fx.rel) for (var pid in fx.rel) {
-    if (journalMode() !== "us") { if (G.rel && G.rel[pid] != null) G.rel[pid] = clamp(G.rel[pid] + fx.rel[pid], -100, 100); }
+    if (journalMode() !== GameData.home) { if (G.rel && G.rel[pid] != null) G.rel[pid] = clamp(G.rel[pid] + fx.rel[pid], -100, 100); }
     else if (G.partners && G.partners[pid]) G.partners[pid].rel = clamp(G.partners[pid].rel + fx.rel[pid], -100, 100);
   }
   if (fx.goodwill && G.partners) for (var gid in fx.goodwill)

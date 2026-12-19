@@ -96,9 +96,9 @@ rngSeed(nextSeed());
 
 /* ================= STATE ================= */
 var G=null,speed=0,timer=null,mapMode="political",mapView="NA",sortMode="share",
-  dossierCountry="US",dossierTab="overview",pendingStance="balanced",pendingEvent=null,
-  sheetKind="",selected=null,pendingReform=null,valuesCountry="US",selectedValue=null,pendingParty="D",
-  pendingInvest=null,investTab="MX",
+  dossierCountry=HOME,dossierTab="overview",pendingStance="balanced",pendingEvent=null,
+  sheetKind="",selected=null,pendingReform=null,valuesCountry=HOME,selectedValue=null,pendingParty="D",
+  pendingInvest=null,investTab=FOREIGN,
   pendingCountry="us",pendingLine="prosperity",pendingTwParty="green"; // 🌍 start screen: "us", "cn" (China mode, src/systems/china.js) or "tw" (Taiwan mode, src/systems/taiwan-play.js)
 function freshGame(stance,party){ party=party||"D";rngSeed(nextSeed());
   resetPartnerRegions(); // 🇨🇳🇩🇪 regions back to their data values
