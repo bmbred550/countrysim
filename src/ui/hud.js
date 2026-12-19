@@ -76,8 +76,7 @@ function hudMoreHTML(what){
 function wireHudMore(){var b=document.getElementById("hudMore");if(b)b.onclick=function(){document.body.classList.toggle("hud-more");renderHUD();};}
 
 function renderHUD(){
-  if(G.mode==="cn")return cnRenderHUD(); // 🇨🇳 China mode: src/ui/china.js
-  if(G.mode==="tw")return tpRenderHUD(); // 🇹🇼 Taiwan mode: src/ui/taiwan-play.js
+  var eng=currentEngine();if(eng.renderHUD)return eng.renderHUD(); // China, Taiwan: src/modes/
   var imm=G.immigration;
   document.getElementById("hud").innerHTML=
    '<div class="stat" id="clockbox"><span class="date">'+hudIcon("clock", "📅")+' '+dateStr()+'</span>'+
@@ -129,8 +128,7 @@ function renderHUD(){
 }
 
 function renderMap(){
-  if(G.mode==="cn")return cnRenderMap();
-  if(G.mode==="tw")return tpRenderMap();
+  var eng=currentEngine();if(eng.renderMap)return eng.renderMap();
   var modes=[["political","🗳️","Political / election map"],["ideo","🧭","Ideology"],
     ["share","🇺🇸 %","Share / control"],["econ","🏭","Development"],["sent","😊","Sentiment / unrest"]];
   var pv=mapView!=="NA"?mapView:null,pd=pv?partnerData(pv):null;
@@ -172,8 +170,7 @@ window.DOCK=[["map","🗺️","Map"],["budget","🏛️","Budget"],["economy","�
   ["invest","💼","Invest"],["diplo","🤝","Diplo"],["menu","☰","Menu"]];
 
 function renderDock(){
-  if(G&&G.mode==="cn")return cnRenderDock();
-  if(G&&G.mode==="tw")return tpRenderDock();
+  var eng=G&&currentEngine();if(eng&&eng.renderDock)return eng.renderDock();
   document.getElementById("dock").innerHTML=DOCK.map(function(d){
     var badge=(d[0]==="budget"&&warnSectors().length)?
         '<span class="badge">'+(crisisSectors().length?"🚨":"!")+'</span>'

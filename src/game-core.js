@@ -177,9 +177,13 @@ function totalScore(){var s=scoreParts(),t=0;s.forEach(function(x){t+=x[1];});re
    Continuous flows prorated /30 per day; lump items (demands, elections,
    exposure, sabotage, random events) settle at month boundaries.
    30 × +Day ≈ one old monthly tick. */
+// Which country is played (G.mode, or the home country in a classic game) and the engine that runs it
+// (data `play.engine`, src/engine/modes.js). Hooks an engine leaves out fall back to the classic game below.
+function playedId(g){g=g||G;return(g&&g.mode)||GameData.home;}
+function engineFor(id){return Engine.modes.forCountry(GameData.countries[id])||Engine.modes.get("classic");}
+function currentEngine(){return engineFor(playedId());}
 function tickDay(){
-  if(G&&G.mode==="cn"){chinaTickDay();return;} // 🇨🇳 China mode has its own day (src/systems/china.js)
-  if(G&&G.mode==="tw"){taiwanTickDay();return;} // 🇹🇼 Taiwan mode has its own day (src/systems/taiwan-play.js)
+  var eng=currentEngine();if(eng.tickDay){eng.tickDay();return;}
   if(!G||G.over||pendingEvent)return;
   G.day++;G.month=Math.floor(G.day/30);
   var D=1/30;
@@ -484,7 +488,7 @@ function chooseEvent(i){
   var ev=pendingEvent;
   var r=ev.choices[i].fn();if(r===false)return;
   if(pendingEvent===ev){pendingEvent=null;closeSheet();}
-  if(G.mode==="cn"||G.mode==="tw"){renderAll();return;} // 🇨🇳🇹🇼 no US follow-ups
+  var eng=currentEngine();if(eng.afterChoice){eng.afterChoice();return;}
   G.immigration=immigrationCalc().flow;renderAll();
   if(!pendingEvent&&!G.over&&(G.impeachDue||G.day>=G.nextElectionDay))checkPoliticalMilestones();
 }
@@ -505,7 +509,7 @@ function restoreStates(list,saved){
   var byA={};(saved||[]).forEach(function(x){byA[x.a]=x;});
   list.forEach(function(s){if(byA[s.a])Object.assign(s,byA[s.a]);});}
 // Night Atlas country skin (styles/game.css body[data-mode]); set on every start and load.
-function applySkin(){document.body.dataset.mode=G&&G.mode==="cn"?"cn":G&&G.mode==="tw"?"tw":"us";}
+function applySkin(){document.body.dataset.mode=playedId();}
 function loadGame(){
   var d=readSave();if(!d){toast("💾 ✗ no usable save");return false;}
   setSpeed(0);restoreStates(US,d.US);restoreStates(MX,d.MX);
@@ -523,20 +527,15 @@ function setSpeed(s){
   if(G)renderHUD();
 }
 
+// The classic game (the US): registered here because its rules live in this file. It overrides nothing.
+Engine.modes.register("classic",{intro:"usIntro"});
 document.getElementById("startBtn").onclick=function(){
-  if(pendingCountry==="tw"){ // 🇹🇼 Taiwan mode
-    resetPartnerRegions();G=taiwanFreshGame(pendingTwParty);G.seed=RNG.seed;
+  var eng=engineFor(pendingCountry);
+  if(eng.start){ // an engine with its own start (China, Taiwan: src/modes/)
+    resetPartnerRegions();var say=eng.start();
     pendingEvent=null;pendingReform=null;pendingPInvest=null;selected=null;
     document.getElementById("start").style.display="none";
-    news("🇹🇼 "+tpParty().icon+" "+tpParty().name+". 🗳️ Presidential elections Y4 · Y8 — 50%+ to win, then reach Y10 = 🏆.");
-    hint("Tap a region: 🚶 visit · 💼 invest · 🗳️ Politics: polls · +Day/▶.");
-    setSpeed(0);applySkin();renderAll();return;}
-  if(pendingCountry==="cn"){ // 🇨🇳 China mode
-    resetPartnerRegions();G=chinaFreshGame(pendingLine);G.seed=RNG.seed;chinaSettle();
-    pendingEvent=null;pendingReform=null;pendingPInvest=null;selected=null;
-    document.getElementById("start").style.display="none";
-    news("🇨🇳 "+cnLine().icon+" "+cnLine().name+". 🏟️ Party Congress Y5 · Y10 — ⭐ 50+ = 🏆.");
-    hint("Tap a province: 🏛️/🏢 invest · 🚶 tour · 🗳️ Politics: policies · +Day/▶.");
+    if(say)say();
     setSpeed(0);applySkin();renderAll();return;}
   var stance=STANCES.filter(function(s){return s.id===pendingStance;})[0];
   G=freshGame(stance,pendingParty);G.seed=RNG.seed;G.world=Engine.initWorld();ensureCandidates();initElectionMapTracking();pendingEvent=null;pendingReform=null;pendingPInvest=null;selected=null;mapMode="political";mapView="NA";

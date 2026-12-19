@@ -10,6 +10,7 @@ export default {
   id: "tw",
   name: "Taiwan",
   flag: "🇹🇼",
+  play: { engine: "taiwan", goal: "Win two elections. Decide the independence question." },
   playable: false,
   government: { type: "presidential", structure: "unitary", leader: { selection: "direct", electionEveryYears: 4 } },
   legislature: { chambers: ["Legislative Yuan"] },

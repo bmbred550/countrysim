@@ -8,6 +8,8 @@ export default {
   id: "us",
   name: "United States",
   flag: "🇺🇸",
+  // Playable: which game engine runs it (src/modes/) and the goal on its start-screen card.
+  play: { engine: "classic", goal: "Win five elections in ten years. Mexico is watching." },
   playable: true,
   government: { type: "presidential", structure: "federal", leader: { selection: "electoral-college", electionEveryYears: 2, electionsToWin: 5, winTarget: 270 } },
   legislature: { chambers: ["House", "Senate"] },

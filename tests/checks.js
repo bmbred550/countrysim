@@ -1526,6 +1526,23 @@
         play(w, g.G.day + 30, 0);
       } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
       return "🇺🇸 " + h + " + 🇲🇽 " + f + " records · relation " + key2 + " " + want.r[key2].toFixed(1) + " · v6 save upgraded identically";
+    } },
+    { name: "Game engines come from data: start cards, engine per country, a new playable country needs no code", run: function (w) {
+      var C = w.GameData.countries, M = w.Engine.modes;
+      assert(M.ids().join(",") === "china,taiwan,classic", "Engines: " + M.ids().join(","));
+      var cards = w.countryCards().map(function (c) { return c[0]; }).join(",");
+      assert(cards === "us,cn,tw", "Start cards: " + cards);
+      assert(M.forCountry(C.us).id === "classic" && M.forCountry(C.cn).id === "china" && M.forCountry(C.tw).id === "taiwan" && !M.forCountry(C.de), "Engine per country wrong");
+      // give Germany a play block in data: it gets a card at once, run by the classic engine
+      C.de.play = { engine: "classic", goal: "test" };
+      try {
+        var cards2 = w.countryCards().map(function (c) { return c[0]; }).join(",");
+        assert(cards2 === "us,cn,de,tw", "Germany with play data has no card: " + cards2);
+        C.de.play.engine = "nope";
+        assert(w.countryCards().length === 3, "A country with an unknown engine should not be offered");
+      } finally { delete C.de.play; }
+      assert(w.GameData.validateCountry(Object.assign({}, C.us, { play: { engine: "classic" } })).some(function (e) { return /play/.test(e); }), "Schema should ask for play.goal");
+      return "3 engines · cards " + cards + " · Germany gets a card from data alone · unknown engine hidden · schema ok";
     } }
   ];
 
