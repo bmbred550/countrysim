@@ -12,16 +12,17 @@ function aiOn() { return !/[?&]ai=0\b/.test((window.location && location.search)
 function aiData() { return (window.GameData && GameData.ai) || { goals: {}, governments: {}, countries: {}, engine: {} }; }
 function aiPlayer() { return (G && G.mode) || (window.GameData && GameData.home); }
 
-function aiWorldMajor(cid) {
+// The country's entry in the world list (data/world/countries.js): name, flag, government type, GDP.
+function aiWorldEntry(cid) {
   var w = window.GameData && GameData.world;
-  return (w && w.majors || []).filter(function (c) { return c.id === cid; })[0] || null;
+  return (w && w.byId && w.byId[cid]) || null;
 }
 
 // A country's full profile: its hand-tuned entry, filled in from its government type's defaults.
 function aiProfile(cid) {
   var D = aiData(), own = D.countries[cid] || {}, cd = window.GameData && GameData.countries && GameData.countries[cid];
-  var maj = aiWorldMajor(cid);
-  var gov = own.gov || (cd && cd.government && cd.government.type) || (maj && maj.government) || "default";
+  var maj = aiWorldEntry(cid);
+  var gov = own.gov || (cd && cd.government && cd.government.type) || (maj && maj.gov) || "default";
   var base = D.governments[gov] || D.governments["default"] || { goals: [], bold: 0.5, ideo: {} };
   return {
     id: cid, gov: gov,

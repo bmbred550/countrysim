@@ -8,8 +8,9 @@ Rules for editing are in `AGENTS.md`; this file explains the shape.
 1. `index.html` loads `styles/game.css` and the module `src/main.js`.
 2. `src/main.js`:
    - builds `window.Engine` = `{ rng, seedFromUrl, save, bus, clock }` from `src/engine/`;
-   - loads `data/countries/*.js`, checks each with `data/schema.js`, and publishes `window.GameData`
-     (`countries`, `home`, `foreign`, `world`). Any problem shows a red error page and stops;
+   - loads the world list `data/world/countries.js` and `data/countries/*.js`, checks them with `data/schema.js`
+     (`validateWorld`, `validateCountry`), copies each country file's national totals from the world list, and publishes
+     `window.GameData` (`countries`, `home`, `foreign`, `partners`, `world`). Any problem shows a red error page and stops;
    - builds the player's government rules (`Engine.gov = createGovernment(countries.us)`);
    - registers the world tiers on the clock (`registerTiers`);
    - imports every file in `src/systems/` and `src/ui/` (they publish their functions on `window`);
@@ -37,14 +38,14 @@ A year is 360 days (12 × 30). Game length, election cycle and votes needed come
 | `src/engine/` | RNG, save format, event bus, clock | ES modules, no DOM |
 | `data/countries/` | Countries with every region: playable (US) and partners (Mexico, China, Germany, Taiwan) | Plain data objects |
 | `data/journal.js` | Journal goals and special events per country (rules in `src/systems/journal.js`) | Plain data objects |
-| `data/world/` | Non-playable majors and blocs | Plain data objects |
+| `data/world/countries.js` | The world list: all 197 countries (national numbers, government type, land borders) and blocs | Plain data objects |
 | `data/ai/profiles.js` | What each computer-run country wants: shared goals, defaults by government type, hand-tuned countries | Plain data objects |
 | `src/ai/` | Computer-run countries: `engine.js` scores and chooses, `actions.js` is the only bridge to the game (calls the player's own functions) | Classic style, deterministic, `?ai=0` switches it off |
 | `data/stories/stories.js` | Global Journal: races and world events seen by every country | Plain data objects |
 | `src/stories/` | Global Journal rules (`stories.js`, month end from `tickJournal`) and its 🌍 Journal tab (`ui.js`) | Classic style, no random numbers |
 | `data/schema.js` | `validateCountry` | ES module |
 | `src/gov/` | Government types → rules | ES modules |
-| `src/sim/tiers.js` | World update (majors monthly, blocs quarterly) | ES module, deterministic |
+| `src/sim/tiers.js` | World update (big economies and partners monthly, the rest quarterly) | ES module, deterministic |
 | `src/systems/` | Game rules, one file per system (`war.js` runs on the clock as `onDay("war")`) | Classic style, globals on `window` |
 | `src/ui/` | HUD, map, sheets, one file per screen | Classic style, globals on `window` |
 | `src/game-core.js` | State, data adapter, daily turn, save wiring, start-up | Classic script |
@@ -69,7 +70,7 @@ ES-module style when it does not need those globals.
 **A screen**: create `src/ui/<name>.js` that builds HTML from state, import it in `src/main.js`,
 add its dock or menu entry, and make sure the "every screen opens" and overflow checks still pass.
 
-**A country**: add `data/countries/<id>.js` in the same shape as `us.js`/`mx.js`, list it in
+**A country**: every country is already in the world list `data/world/countries.js` (national numbers, borders, blocs). For more detail add `data/countries/<id>.js` in the same shape as `us.js`/`mx.js`, list it in
 `countries` in `src/main.js`, and let `validateCountry` tell you what is missing. Its
 `government.type` must be implemented in `src/gov/` (only `presidential` is today). The core still
 assumes the pair US (home) and Mexico (foreign); a third playable country needs the adapter in

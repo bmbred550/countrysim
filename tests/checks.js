@@ -289,31 +289,57 @@
       try { w.Engine.createGovernment && w.Engine.createGovernment({ government: { type: "parliamentary" } }); } catch (e) { threw = e.message; }
       return gov.type + " · " + gov.winTarget + "/" + gov.seats + " EV · " + gov.electionsToWin + " elections × " + gov.electionEveryDays + " days" + (threw ? " · parliamentary: not yet" : "");
     } },
-    { name: "World tiers: majors monthly, blocs quarterly, old saves upgrade", run: function (w) {
+    { name: "World tiers: big economies monthly, the rest quarterly, old saves upgrade", run: function (w) {
       var data = w.GameData.world, g = start(w, "D", "balanced");
-      assert(g.G.world && g.G.world.majors.cn, "New game has no G.world");
-      data.majors.concat(data.blocs).forEach(function (c) {
-        assert(c.id && c.name && c.pop > 0 && c.gdp > 0 && typeof c.growth === "number", "Bad world entry " + JSON.stringify(c));
-      });
+      assert(g.G.world && g.G.world.majors.cn && g.G.world.minors.bt, "New game has no G.world with majors and minors");
+      assert(!g.G.world.majors.us && !g.G.world.majors.mx, "The US and Mexico are simulated in full, not in the world tier");
+      assert(data.majors.length + data.minors.length === data.countries.length - 2, "Every other country should be in a tier");
       var t0 = Date.now();
       play(w, 360, 0);
-      var ms = Date.now() - t0, W = g.G.world, cn = data.majors.filter(function (c) { return c.id === "cn"; })[0];
+      var ms = Date.now() - t0, W = g.G.world, cn = data.byId.cn, bt = data.byId.bt;
       assert(W.month === 12, "World ran " + W.month + " months in a year");
       var want = cn.gdp * (1 + cn.growth / 100);
       assert(Math.abs(W.majors.cn.gdp - want) < 1e-9, "China gdp " + W.majors.cn.gdp + ", expected " + want);
-      var bloc = data.blocs[0], wantB = bloc.gdp * (1 + bloc.growth / 100);
-      assert(Math.abs(W.blocs[bloc.id].gdp - wantB) < 1e-9, "Bloc gdp " + W.blocs[bloc.id].gdp + ", expected " + wantB);
-      // a version 1 save (before step 11) still loads, and gets a world at the next month end
+      var wantB = bt.gdp * (1 + bt.growth / 100);
+      assert(Math.abs(W.minors.bt.gdp - wantB) < 1e-12, "Bhutan gdp " + W.minors.bt.gdp + ", expected " + wantB);
       var ls = w.localStorage, key = "countrysim.save", backup = ls.getItem(key);
       try {
+        // a version 1 save (before step 11) still loads, and gets a world at the next month end
         var d = JSON.parse(JSON.stringify({ saveVersion: 1, savedAt: 0, rng: { seed: g.RNG.seed, s: g.RNG.s }, G: g.G, US: g.US, MX: g.MX }));
         delete d.G.world; ls.setItem(key, JSON.stringify(d));
         assert(g.loadGame(), "Version 1 save did not load");
         assert(!g.G.world, "World should be empty right after loading a version 1 save");
         play(w, g.G.day + 30, 0);
         assert(g.G.world && g.G.world.month === 1, "World was not created after loading a version 1 save");
+        // a save from before the world list (11 majors and 6 blocs) keeps its countries and gains the rest
+        d = JSON.parse(JSON.stringify({ saveVersion: 6, savedAt: 0, rng: { seed: g.RNG.seed, s: g.RNG.s }, G: g.G, US: g.US, MX: g.MX, PR: g.PR }));
+        d.G.world = { majors: { cn: { gdp: 20, pop: 1410 }, in: { gdp: 4, pop: 1440 } }, blocs: { eur: { gdp: 9.5, pop: 330 } }, month: 5 };
+        ls.setItem(key, JSON.stringify(d));
+        assert(g.loadGame(), "Old-world save did not load");
+        play(w, g.G.day + 30, 0);
+        W = g.G.world;
+        assert(!W.blocs && W.month === 6 && Math.abs(W.majors.cn.gdp - 20 * Math.pow(1 + cn.growth / 100, 1 / 12)) < 1e-9 && W.minors.bt && W.majors.jp,
+          "Old-world save did not catch up: " + JSON.stringify({ blocs: !!W.blocs, month: W.month, cn: W.majors.cn }));
       } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
-      return data.majors.length + " majors, " + data.blocs.length + " blocs · 1 game year in " + ms + " ms · v1 save upgraded";
+      return data.majors.length + " monthly, " + data.minors.length + " quarterly · 1 game year in " + ms + " ms · v1 and old-world saves upgraded";
+    } },
+    { name: "World list: every country, symmetric borders, blocs, and the schema catches mistakes", run: function (w) {
+      var D = w.GameData, W = D.world;
+      assert(W.countries.length === 197, "Expected 197 countries (193 UN members + Taiwan, Palestine, Kosovo, Vatican City), found " + W.countries.length);
+      Object.keys(D.countries).forEach(function (id) {
+        var c = W.byId[id], n = D.countries[id].national;
+        assert(c && n && n.gdp === c.gdp && n.pop === c.pop && n.growth === c.growth, id + ": national totals should come from the world list");
+      });
+      var pop = 0, gdp = 0; W.countries.forEach(function (c) { pop += c.pop; gdp += c.gdp; });
+      assert(pop > 7500 && pop < 8500 && gdp > 95 && gdp < 120, "World totals look wrong: " + Math.round(pop) + "m people, $" + gdp.toFixed(1) + "tn");
+      var eu = W.blocs.filter(function (b) { return b.id === "eu"; })[0], au = W.blocs.filter(function (b) { return b.id === "au"; })[0];
+      assert(eu && eu.members.length === 27 && au && au.members.length === 54, "EU should have 27 members and the African Union 54");
+      var bad = JSON.parse(JSON.stringify({ countries: W.countries, blocs: W.blocs }));
+      bad.countries[0].borders.push("zz"); bad.countries[1].gov = "empire"; bad.countries.push(JSON.parse(JSON.stringify(bad.countries[2])));
+      bad.countries.filter(function (c) { return c.id === "de"; })[0].borders = ["pl"];
+      var found = D.validateWorld(bad, D.countries);
+      assert(found.length >= 4, "World schema missed planted mistakes: " + found.join(" | "));
+      return W.countries.length + " countries · " + Math.round(pop) + "m people · $" + gdp.toFixed(0) + "tn · " + W.blocs.length + " blocs · planted mistakes caught: " + found.length;
     } },
     { name: "Same seed gives the same game", run: function (w) {
       start(w, "R", "market"); play(w, 400); var a = snapshot(w);
@@ -812,6 +838,14 @@
       // profiles: hand-tuned, filled in from the government type, defaults for unknown countries
       assert(w.aiProfile("de").gov === "parliamentary" && w.aiProfile("de").goals[0][0] === "exporter", "Germany's profile is wrong");
       assert(w.aiProfile("zz").gov === "default" && w.aiProfile("zz").goals.length === 2, "Unknown country did not get default goals");
+      assert(w.aiProfile("sa").gov === "monarchy" && w.aiProfile("sa").flag === "🇸🇦", "Saudi Arabia should take its government and flag from the world list");
+      var ids = Object.keys(w.GameData.ai.countries).concat(w.storySeatIds()), byId = w.GameData.world.byId;
+      ids.forEach(function (c) { c.split(",").forEach(function (x) { assert(byId[x], "AI or story country '" + x + "' is not in the world list"); }); });
+      Object.keys(w.GameData.ai.countries).forEach(function (c) {
+        var p = w.GameData.ai.countries[c];
+        (p.goals || []).forEach(function (g) { assert(w.GameData.ai.goals[g[0]], c + ": unknown goal " + g[0]); });
+        (p.friends || []).concat(p.rivals || []).forEach(function (x) { assert(byId[x], c + ": unknown friend or rival " + x); });
+      });
       // different goals → different answers
       var ans = w.storyEventDef("gl_answer"), ctl = w.storyEventDef("gl_controls");
       assert(w.aiChoose("cn", ans.choices, "t").i === 0, "China should answer controls with a rare-earth ban");

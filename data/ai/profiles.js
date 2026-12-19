@@ -16,8 +16,8 @@
 //   goals [[id, weight]], bold 0–1 (cautious → bold: how readily it confronts and spends), ideo (−1…+1 on
 //   trade = free trade, green = green transition, liberty = civil liberties).
 // countries: hand-tuned countries. Any field left out comes from its government type. friends/rivals: country ids.
-//   name/flag/gdp ($tn) are used only for countries the game has no other data for yet (the world list, PR 58,
-//   will supply them).
+//   Name, flag, GDP and government type come from the world list (data/world/countries.js); a country not in the
+//   list here simply uses its government type's defaults.
 
 export default {
   // How the engine weighs things besides goals (points added to a move's score). ideo: × the country's ideology on
@@ -52,19 +52,19 @@ export default {
   },
 
   countries: {
-    us: { gdp: 27, goals: [["techlead", 4], ["growth", 3], ["power", 2]], bold: 0.6, friends: ["jp", "kr", "gb", "de", "nl", "tw"], rivals: ["cn", "ru"] },
+    us: { goals: [["techlead", 4], ["growth", 3], ["power", 2]], bold: 0.6, friends: ["jp", "kr", "gb", "de", "nl", "tw"], rivals: ["cn", "ru"] },
     cn: { goals: [["reunify", 4], ["growth", 3], ["power", 3], ["region", 2]], bold: 0.6, friends: ["ru"], rivals: ["us", "jp"] },
     tw: { goals: [["survival", 4], ["techlead", 3], ["growth", 3]], bold: 0.3, friends: ["us", "jp"], rivals: ["cn"] },
     de: { goals: [["exporter", 4], ["green", 2], ["growth", 2], ["power", 1]], bold: 0.3, friends: ["fr", "nl", "us"] },
-    mx: { gdp: 1.8, goals: [["growth", 3], ["power", 2], ["exporter", 2]], bold: 0.35, friends: ["us"] },
-    jp: { name: "Japan", flag: "🇯🇵", gdp: 4.1, gov: "parliamentary", goals: [["techlead", 2], ["growth", 3], ["power", 2]], bold: 0.35, friends: ["us", "tw"], rivals: ["cn"] },
-    kr: { name: "South Korea", flag: "🇰🇷", gdp: 1.7, gov: "presidential", goals: [["exporter", 3], ["techlead", 3], ["growth", 2]], bold: 0.4, friends: ["us"] },
-    nl: { name: "Netherlands", flag: "🇳🇱", gdp: 1.1, gov: "parliamentary", goals: [["exporter", 4], ["growth", 2], ["green", 2]], bold: 0.3, friends: ["de", "us", "gb"] },
-    in: { name: "India", flag: "🇮🇳", gdp: 3.9, gov: "parliamentary", goals: [["nonaligned", 4], ["growth", 3], ["region", 2]], bold: 0.45, rivals: ["cn"] },
-    ru: { name: "Russia", flag: "🇷🇺", gdp: 2.0, gov: "presidential", goals: [["sphere", 4], ["resource", 3], ["power", 3]], bold: 0.75, ideo: { trade: -0.3, green: -0.8, liberty: -1 }, friends: ["cn"], rivals: ["us", "gb"] },
-    sa: { name: "Saudi Arabia", flag: "🇸🇦", gdp: 1.1, gov: "monarchy", goals: [["resource", 4], ["power", 3], ["growth", 2]], bold: 0.45, friends: ["us"] },
-    gb: { name: "United Kingdom", flag: "🇬🇧", gdp: 3.6, gov: "parliamentary", goals: [["growth", 3], ["power", 2], ["green", 1]], bold: 0.5, friends: ["us", "jp", "nl"], rivals: ["ru"] },
-    fr: { name: "France", flag: "🇫🇷", gdp: 3.1, gov: "presidential", goals: [["growth", 3], ["green", 2], ["power", 2]], bold: 0.45, friends: ["de"] },
-    br: { name: "Brazil", flag: "🇧🇷", gdp: 2.2, gov: "presidential", goals: [["nonaligned", 3], ["growth", 3], ["resource", 1]], bold: 0.4 },
+    mx: { goals: [["growth", 3], ["power", 2], ["exporter", 2]], bold: 0.35, friends: ["us"] },
+    jp: { goals: [["techlead", 2], ["growth", 3], ["power", 2]], bold: 0.35, friends: ["us", "tw"], rivals: ["cn"] },
+    kr: { goals: [["exporter", 3], ["techlead", 3], ["growth", 2]], bold: 0.4, friends: ["us"] },
+    nl: { goals: [["exporter", 4], ["growth", 2], ["green", 2]], bold: 0.3, friends: ["de", "us", "gb"] },
+    in: { goals: [["nonaligned", 4], ["growth", 3], ["region", 2]], bold: 0.45, rivals: ["cn"] },
+    ru: { goals: [["sphere", 4], ["resource", 3], ["power", 3]], bold: 0.75, ideo: { trade: -0.3, green: -0.8, liberty: -1 }, friends: ["cn"], rivals: ["us", "gb"] },
+    sa: { goals: [["resource", 4], ["power", 3], ["growth", 2]], bold: 0.45, friends: ["us"] },
+    gb: { goals: [["growth", 3], ["power", 2], ["green", 1]], bold: 0.5, friends: ["us", "jp", "nl"], rivals: ["ru"] },
+    fr: { goals: [["growth", 3], ["green", 2], ["power", 2]], bold: 0.45, friends: ["de"] },
+    br: { goals: [["nonaligned", 3], ["growth", 3], ["resource", 1]], bold: 0.4 },
   },
 };
