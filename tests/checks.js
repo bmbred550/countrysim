@@ -726,20 +726,20 @@
       g = startTaiwan(w, "green"); G = g.G; play(w, 1);
       w.tpLeg();
       t0 = G.treasury; note = w.tpEnactLaw(w.tpLawById("defence"));
-      assert(G.treasury === t0 && w.tpSectorMin("defence") === 16 && /min now 16%/.test(note), "Special Defence Budget should raise Defence's minimum to 16% with no charge");
+      assert(G.treasury === t0 && w.budgetMin("defence") === 16 && /min now 16%/.test(note), "Special Defence Budget should raise Defence's minimum to 16% with no charge");
       G.budget.defence = 14;
-      assert(w.tpUnderfunded().some(function (c) { return c.id === "defence"; }), "14% Defence should be underfunded under the law");
+      assert(w.budgetUnderfunded().some(function (c) { return c.id === "defence"; }), "14% Defence should be underfunded under the law");
       G.taiwan.demil = true;
-      assert(!w.tpUnderfunded().some(function (c) { return c.id === "defence"; }), "A demilitarised Taiwan has no Defence minimum");
+      assert(!w.budgetUnderfunded().some(function (c) { return c.id === "defence"; }), "A demilitarised Taiwan has no Defence minimum");
       assert(!w.tpLawUsable(w.tpLawById("defence")) && w.tpLawUsable(w.tpLawById("semis")), "Defence bills must not be drafted without an army");
       G.taiwan.demil = false;
       // 🇨🇳 Social stability drive: Security min 10 → 14 while enacted
       g = startChina(w); G = g.G; play(w, 1);
-      assert(w.cnSectorMin("security") === 10, "China Security minimum should start at 10%");
+      assert(w.budgetMin("security") === 10, "China Security minimum should start at 10%");
       G.influence = 10; g.cnTogglePolicy("stability");
-      assert(w.cnSectorMin("security") === 14, "Stability drive should raise Security's minimum to 14%");
+      assert(w.budgetMin("security") === 14, "Stability drive should raise Security's minimum to 14%");
       g.cnTogglePolicy("stability");
-      assert(w.cnSectorMin("security") === 10, "Repealing should restore the minimum");
+      assert(w.budgetMin("security") === 10, "Repealing should restore the minimum");
       return "🇺🇸 🛣️ 8→12, 🎓 8→5, back on expiry · 🇹🇼 🛡️ 12→16, exempt when demilitarised · 🇨🇳 🛡️ 10→14";
     } },
     { name: "Education: three levels, budget split, delays, old saves", run: function (w) {
@@ -1125,7 +1125,7 @@
         d.querySelector('[data-cnact="tour"]').click(); assert(gs.tour > 0 && g.G.influence === i0 - 1, "Tour failed");
         assert(cnHasPart(w, gs, "investment") && cnHasPart(w, gs, "tour"), "Happiness reasons missing investment or tour");
         // budget taps and green toggle
-        var s0 = g.G.budget.social; assert(g.cnBudgetShift("social", 1) && g.G.budget.social === s0 + 1, "Budget tap failed");
+        var s0 = g.G.budget.social; assert(g.budgetShift("social", 1) && g.G.budget.social === s0 + 1, "Budget tap failed");
         var tot = 0; for (var k in g.G.budget) tot += g.G.budget[k]; assert(tot === 100, "Budget should total 100, is " + tot);
         // policy: ◆ to enact, free repeal, cooldown
         g.G.influence = 10; assert(g.cnTogglePolicy("consume") && g.G.pol.consume && g.G.influence === 8, "Policy did not enact for ◆2");
@@ -1299,7 +1299,7 @@
       var net0 = G.budget.reserve; d.querySelector('[data-tpbud="industry:1"]').click();
       assert(G.budget.industry === 19 && G.budget.reserve === net0 - 1, "Budget +1 should take from unspent");
       for (var i = 0; i < 9; i++) d.querySelector('[data-tpbud="social:-1"]').click();
-      assert(w.tpUnderfunded().length === 1 && w.tpApprovalTarget().parts.some(function (p) { return /underfunded/.test(p[0]); }), "Social below minimum should cost approval");
+      assert(w.budgetUnderfunded().length === 1 && w.tpApprovalTarget().parts.some(function (p) { return /underfunded/.test(p[0]); }), "Social below minimum should cost approval");
       for (i = 0; i < 9; i++) d.querySelector('[data-tpbud="social:1"]').click();
       // chips follow industry; growth parts list them
       for (i = 0; i < 8; i++) d.querySelector('[data-tpbud="industry:1"]').click();
@@ -1352,7 +1352,7 @@
       G.pact = null; G.rel.us = 35; var def = G.budget.defence, res = G.budget.reserve;
       w.openScreen("politics"); d.querySelector('[data-tpsec="demil"]').click();
       assert(t.demil && w.taiwanAutonomy(t).mil === 0 && G.budget.defence === 2 && G.budget.reserve === res + def - 2 && G.invadeAt === G.day + 360, "Demilitarise: defence 2%, autonomy 0, countdown 360d");
-      assert(!w.tpUnderfunded().some(function (c) { return c.id === "defence"; }) && d.getElementById("tpThreat"), "No underfunded defence; HUD warning");
+      assert(!w.budgetUnderfunded().some(function (c) { return c.id === "defence"; }) && d.getElementById("tpThreat"), "No underfunded defence; HUD warning");
       // a pact clears the threat, a lapse brings it back sooner
       G.rel.us = 65; G.influence = 20; assert(w.tpPact("us") && !G.invadeAt, "US pact clears the threat");
       G.rel.us = 30; w.tpQuestionMonth(); assert(!G.pact && G.invadeAt === G.day + 180, "Pact lapses → 180d");
@@ -1419,7 +1419,7 @@
       var inf = G.influence; w.tpLobby(no[0]); w.tpLobby(no[1]);
       assert(G.influence === inf - 4 && c.bill.lean[no[0]] === 2, "Two lobbies cost ◆1 + ◆3");
       c.bill.lean = c.bill.lean.map(function () { return 2; }); c.bill.voteDay = G.day; var chips = G.chips;
-      w.tpTickLeg(); assert(!c.bill && w.tpLawInForce("semis") && G.chips === chips + 3 && w.tpSectorMin("industry") === 14 && c.passed === 1, "Vote day: passed, 💾 +3, 💾 Industry min 14%");
+      w.tpTickLeg(); assert(!c.bill && w.tpLawInForce("semis") && G.chips === chips + 3 && w.budgetMin("industry") === 14 && c.passed === 1, "Vote day: passed, 💾 +3, 💾 Industry min 14%");
       assert(w.tpLawFx().min.industry === 4, "Law in force adds its effect");
       // an introduced bill pauses with the intro card
       c.nextBill = G.day; c.propCd = 0; w.tpTickLeg(); assert(c.bill && g.pending && /Bill introduced/.test(g.pending.title), "A new bill pauses on the intro card");
@@ -1543,6 +1543,21 @@
       } finally { delete C.de.play; }
       assert(w.GameData.validateCountry(Object.assign({}, C.us, { play: { engine: "classic" } })).some(function (e) { return /play/.test(e); }), "Schema should ask for play.goal");
       return "3 engines · cards " + cards + " · Germany gets a card from data alone · unknown engine hidden · schema ok";
+    } },
+    { name: "Budget sectors are shared: one minimum rule, underfunding and shifting for every engine", run: function (w) {
+      var M = w.Engine.modes, ids = function (e) { return w.budgetSectors(M.get(e)).map(function (c) { return c.id; }).join(","); };
+      assert(ids("classic") === "debt,infra,education,social,security,energy", "Classic sectors: " + ids("classic"));
+      assert(ids("china") === "debt,infra,education,social,security,energy" && ids("taiwan") === "defence,industry,social,education,energy", "China/Taiwan sectors: " + ids("china") + " · " + ids("taiwan"));
+      // an engine that only gives budget data and a bonus gets minimums and underfunding with no code of its own
+      var fake = { budget: function () { return { sectors: [{ id: "a", min: 10 }, { id: "b", min: 5 }] }; }, minBonus: function (id) { return id === "a" ? 4 : -9; }, minExempt: function (id) { return id === "b"; } };
+      assert(w.budgetMin("a", fake) === 14 && w.budgetMin("b", fake) === 0, "Minimum rule: " + w.budgetMin("a", fake) + " · " + w.budgetMin("b", fake));
+      var keep = w.G; w.G = { budget: { a: 12, b: 0, reserve: 0 } };
+      try {
+        assert(w.budgetUnderfunded(fake).map(function (c) { return c.id; }).join(",") === "a", "Underfunded should be a only (b exempt)");
+        assert(w.budgetShift("b", 1) && w.G.budget.a === 11 && w.G.budget.b === 1, "Shift takes from the largest line when the reserve is empty");
+        assert(w.budgetShift("a", -1) && w.G.budget.reserve === 1, "−1 goes to the reserve");
+      } finally { w.G = keep; }
+      return "classic 6 · China 6 · Taiwan 5 sectors · data-only engine gets min, underfunding, shift";
     } }
   ];
 

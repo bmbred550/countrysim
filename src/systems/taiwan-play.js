@@ -60,28 +60,13 @@ function tpEnsure(g) {
 }
 
 // ---------- budget ----------
-function tpSector(id) { return TP().budget.sectors.filter(function (c) { return c.id === id; })[0]; }
-// A sector's minimum % today: data floor + 🏛️ laws in force (tpLawFx().min). Read this, never c.min.
-function tpSectorMin(id) { var lf = window.tpLawFx ? tpLawFx().min[id] || 0 : 0; return Math.max(0, tpSector(id).min + lf); }
-// A demilitarised Taiwan has no Defence minimum.
+// Budget sectors: the shared rules in src/systems/sectors.js. The Taiwan engine reports 🏛️ laws in force
+// (tpLawFx().min) as its minBonus, and a demilitarised Taiwan has no Defence minimum (minExempt).
+function tpLawMinBonus(id) { return window.tpLawFx ? tpLawFx().min[id] || 0 : 0; }
 function tpSectorExempt(id) { return id === "defence" && tpDemil(); }
-function tpUnderfunded() { return TP().budget.sectors.filter(function (c) { return G.budget[c.id] < tpSectorMin(c.id) && !tpSectorExempt(c.id); }); }
 function tpDemil() { return !!(G.taiwan && G.taiwan.demil); }
 function tpSpend() { var B = TP().budget; return B.total * (100 - G.budget.reserve) / 100; }
-function tpBudgetShift(id, d) {
-  var b = G.budget;
-  if (d > 0) {
-    var from = b.reserve > 0 ? "reserve" : null;
-    if (!from) { var best = null; Object.keys(b).forEach(function (k) { if (k !== id && k !== "reserve" && (!best || b[k] > b[best])) best = k; }); from = best; }
-    if (!from || b[from] <= 0) return false;
-    b[from]--; b[id]++;
-  } else {
-    if (b[id] <= 0) return false;
-    b[id]--; b.reserve++;
-  }
-  return true;
-}
-function tpOff(id) { return G.budget[id] - tpSector(id).base; }
+function tpOff(id) { return G.budget[id] - budgetSector(id).base; }
 
 // ---------- economy ----------
 function tpMainlandBn() { var t = G.taiwan, bn = 0; if (t && t.cnInv) for (var k in t.cnInv) bn += t.cnInv[k]; return bn; }
@@ -94,7 +79,7 @@ function tpGrowthTarget() {
   add("💼 region investment", Math.min(1, invStock * 0.01));
   add("💾 chips " + Math.round(G.chips), (G.chips - P.chips.start) * P.chips.growth);
   add("🎓 education", tpOff("education") * B.education);
-  var en = G.budget.energy, emin = tpSectorMin("energy");
+  var en = G.budget.energy, emin = budgetMin("energy");
   if (en < emin) add("⚡ power shortages", -(emin - en) * B.shortage);
   P.partners.forEach(function (p) {
     var d = G.dip[p.id];
@@ -143,7 +128,7 @@ function tpApprovalTarget() {
   if (e.infl > 2) add("🔥 prices " + e.infl.toFixed(1) + "%", -(e.infl - 2) * A.infl);
   add("💭 wish " + Math.round(taiwanWish()) + " vs your line " + Math.round(tpStance()), A.lineBonus - Math.abs(taiwanWish() - tpStance()) * A.lineGap);
   add("🧑‍🤝‍🧑 social spending", tpOff("social") * TP().budget.social);
-  var uf = tpUnderfunded(); if (uf.length) add("⚠️ underfunded: " + uf.map(function (c) { return c.icon; }).join(""), -uf.length * TP().budget.underfunded);
+  var uf = budgetUnderfunded(); if (uf.length) add("⚠️ underfunded: " + uf.map(function (c) { return c.icon; }).join(""), -uf.length * TP().budget.underfunded);
   if (G.treasury < 0) add("💸 empty treasury", -4);
   return { total: clamp(t, 5, 95), parts: parts };
 }
@@ -420,7 +405,7 @@ function taiwanGameOver(kind, detail) {
   if (window.openTaiwanEnd) window.openTaiwanEnd(titles[kind], detail);
 }
 
-Object.assign(window, { TP, tpParty, tpReg, tpFind, tpStance, taiwanFreshGame, tpMargin, tpShare, tpNationalShare, tpApprovalTarget,
-  tpInfluenceRate, tpVisit, tpInvest, tpEnsure, tpSector, tpSectorMin, tpSectorExempt, tpUnderfunded, tpSpend, tpBudgetShift, tpGrowthTarget, tpMainlandBn,
+Object.assign(window, { tpLawMinBonus, TP, tpParty, tpReg, tpFind, tpStance, taiwanFreshGame, tpMargin, tpShare, tpNationalShare, tpApprovalTarget,
+  tpInfluenceRate, tpVisit, tpInvest, tpEnsure, tpSectorExempt, tpSpend, tpGrowthTarget, tpMainlandBn,
   tpMonthlyStrait, tpDemil, tpStepCount, tpCanStep, tpTakeStep, tpCanPact, tpPact, tpDemilitarise, tpCanRearm, tpRearm, tpCheckInvasion,
   tpQuestionMonth, tpBlockadeEvent, tpPartner, tpDiploNeed, tpDiplo, tpSetScreen, taiwanTickDay, taiwanMonthEnd, taiwanElection, taiwanGameOver });

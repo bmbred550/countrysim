@@ -177,6 +177,12 @@ function totalScore(){var s=scoreParts(),t=0;s.forEach(function(x){t+=x[1];});re
    Continuous flows prorated /30 per day; lump items (demands, elections,
    exposure, sabotage, random events) settle at month boundaries.
    30 × +Day ≈ one old monthly tick. */
+// The classic game (the US): registered here because its rules live in this file. Engines that leave out a
+// hook get the classic behaviour.
+Engine.modes.register("classic",{intro:"usIntro",
+  // Budget (shared rules: src/systems/sectors.js): sectors from the home country's data, 🏛️ laws raise minimums.
+  budget:function(){return{sectors:BUDGET_CATS};},
+  minBonus:function(id){return G?lawFx().min[id]||0:0;}});
 // Which country is played (G.mode, or the home country in a classic game) and the engine that runs it
 // (data `play.engine`, src/engine/modes.js). Hooks an engine leaves out fall back to the classic game below.
 function playedId(g){g=g||G;return(g&&g.mode)||GameData.home;}
@@ -527,8 +533,6 @@ function setSpeed(s){
   if(G)renderHUD();
 }
 
-// The classic game (the US): registered here because its rules live in this file. It overrides nothing.
-Engine.modes.register("classic",{intro:"usIntro"});
 document.getElementById("startBtn").onclick=function(){
   var eng=engineFor(pendingCountry);
   if(eng.start){ // an engine with its own start (China, Taiwan: src/modes/)
@@ -565,7 +569,7 @@ window.__game={get G(){return G;},tickDay:tickDay,MX:MX,US:US,PR:PR,VALUES:VALUE
   checkPoliticalMilestones:checkPoliticalMilestones,
   chinaFreshGame:chinaFreshGame,chinaTickDay:chinaTickDay,taiwanFreshGame:taiwanFreshGame,taiwanTickDay:taiwanTickDay,cnHappyTarget:cnHappyTarget,cnConfidenceTarget:cnConfidenceTarget,
   cnInvest:cnInvest,cnTour:cnTour,cnTogglePolicy:cnTogglePolicy,cnRally:cnRally,cnPurge:cnPurge,cnDiplo:cnDiplo,
-  cnBudgetShift:cnBudgetShift,cnCrackdown:cnCrackdown,cnConcede:cnConcede,ensureCandidates:ensureCandidates,
+  budgetShift:budgetShift,cnCrackdown:cnCrackdown,cnConcede:cnConcede,ensureCandidates:ensureCandidates,
   demMargin:demMargin,evProjection:evProjection,swingStates:swingStates,campaignInState:campaignInState,
   classifyMargin:classifyMargin,policyEffectRaw:policyEffectRaw,
   investPreview:investPreview,investLocal:investLocal,divest:divest,divestPreview:divestPreview,

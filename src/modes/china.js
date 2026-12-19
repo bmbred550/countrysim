@@ -13,6 +13,9 @@ export default {
       hint("Tap a province: 🏛️/🏢 invest · 🚶 tour · 🗳️ Politics: policies · +Day/▶.");
     };
   },
+  // Budget (shared rules: src/systems/sectors.js): sectors from data/china-play.js, 📜 policies raise minimums.
+  budget() { return GameData.chinaPlay.budget; },
+  minBonus(id) { return cnPolicyMinBonus(id); },
   tickDay() { chinaTickDay(); },
   afterChoice() { renderAll(); },
   renderHUD() { return cnRenderHUD(); },

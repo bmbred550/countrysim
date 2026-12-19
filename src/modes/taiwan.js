@@ -10,6 +10,11 @@ export default {
       hint("Tap a region: 🚶 visit · 💼 invest · 🗳️ Politics: polls · +Day/▶.");
     };
   },
+  // Budget (shared rules: src/systems/sectors.js): sectors from data/taiwan-play.js, 🏛️ laws raise minimums,
+  // a demilitarised Taiwan has no Defence minimum.
+  budget() { return GameData.taiwanPlay.budget; },
+  minBonus(id) { return tpLawMinBonus(id); },
+  minExempt(id) { return tpSectorExempt(id); },
   tickDay() { taiwanTickDay(); },
   afterChoice() { renderAll(); },
   renderHUD() { return tpRenderHUD(); },

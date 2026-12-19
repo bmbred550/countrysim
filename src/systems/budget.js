@@ -3,37 +3,15 @@
 // read and write the game globals (G, US, MX, …) by name, and are published on window so the rest of the
 // game calls them exactly as before.
 
-/* Budget sectors. ties: value poles this sector works best under —
-   spending efficiency scales with how strongly US values lean that way.
-   base = neutral allocation % the impact formulas are calibrated around. */
-/* min = soft floor %: below it the sector 🛟 reserve drains and effect
-   falls nonlinearly; 0% + 🛟0 = 🚨 crisis (crisisFx) until restored ≥ min.
-   🏦 idle Investment Reserve fund is separate (min 0, exempt). */
-window.BUDGET_CATS=[
-{id:"debt",icon:"💳",name:"Debt",base:14,min:5,fx:"💳 interest▼ · room▲ · 👍—",
- crisisFx:"🚨 💳 default scare · interest▲▲ · 🏢😊▼▼ · 👍▼",
- ties:[{v:"econ",side:0},{v:"trade",side:0}]},
-{id:"infra",icon:"🛣️",name:"Infrastructure",base:18,min:8,fx:"📈 growth▲ · 👍▲ · 🇲🇽 dev▲",
- crisisFx:"🚨 🛣️ decay · 📈▼ · 🏙️ dev▼ · 💥 failures · 👍▼",
- ties:[{v:"fed",side:1},{v:"trade",side:0}]},
-{id:"education",icon:"🎓",name:"Education",base:16,min:8,fx:"🎓 human cap▲ slow · 💰▲ · 🕵▲",
- crisisFx:"🚨 🎓 cap.▼▼ · 📈▼ slow · 👍▼",
- ties:[{v:"secular",side:0},{v:"media",side:0}]},
-{id:"social",icon:"🧑‍🤝‍🧑",name:"Social / Welfare",base:24,min:12,fx:"👍▲▲ · stability▲ · 🔥▼",
- crisisFx:"🚨 🧑‍🤝‍🧑 poverty/unrest · 👍▼▼ · 🏛️⚠️▲",
- ties:[{v:"econ",side:1},{v:"imm",side:0}]},
-{id:"security",icon:"🛡️",name:"National Security",base:18,min:8,fx:"🚧▲ · 🪖/🕵▲ · 🔥▼",
- crisisFx:"🚨 🚧 border loose · 🚧 flow▲▲ · 🪖/🕵▼ · 🇲🇽⚔ incursion risk",
- ties:[{v:"civil",side:1},{v:"imm",side:1}]},
-{id:"energy",icon:"⚡",name:"Energy",base:10,min:6,fx:"⚡ supply/price · 📈 jobs · 🔌 independence · 🌱 toggle ↓",
- crisisFx:"🚨 ⚡ blackouts · ⛏️▲ · 🔥▲ · 📈▼ · 👍▼",
- ties:[{v:"green",side:0},{v:"green",side:1},{v:"econ",side:0},{v:"econ",side:1},{v:"trade",side:0},{v:"secular",side:0}]}
-];
+// The sectors themselves (ties, minimums, effects) are data: `budget.sectors` in the home country's data file
+// (data/countries/us.js); src/main.js publishes them as BUDGET_CATS. Minimums, underfunding and shifting are
+// shared by every engine: src/systems/sectors.js.
 
-function catById(id){return BUDGET_CATS.filter(function(c){return c.id===id;})[0];}
-/* A sector's minimum % today: the data floor plus 🏛️ laws in force that raise or lower it
-   (lawFx().min, 0 when no law is in force). Read this, never c.min, in rules and screens. */
-function sectorMin(id){var c=catById(id),lf=G?lawFx().min[id]||0:0;return Math.max(0,c.min+lf);}
+// The classic game's sectors and minimums, through the shared rules (src/systems/sectors.js). A sector's
+// minimum % today = data floor + 🏛️ laws in force (lawFx().min). Read sectorMin(), never c.min.
+function classicEngine(){return Engine.modes.get("classic");}
+function catById(id){return budgetSector(id,classicEngine());}
+function sectorMin(id){return budgetMin(id,classicEngine());}
 
 /* ===== value-alignment efficiency =====
    A sector tied to poles the country leans toward (side matches, strength

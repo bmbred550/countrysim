@@ -10,6 +10,32 @@ export default {
   flag: "🇺🇸",
   // Playable: which game engine runs it (src/modes/) and the goal on its start-screen card.
   play: { engine: "classic", goal: "Win five elections in ten years. Mexico is watching." },
+  // Budget sectors (% of the federal budget). ties: value poles this sector works best under (spending
+  // efficiency scales with how strongly US values lean that way). base = neutral allocation % the impact
+  // formulas are calibrated around. min = soft floor %: below it the sector 🛟 reserve drains and effect
+  // falls nonlinearly; 0% + 🛟0 = 🚨 crisis (crisisFx) until restored ≥ min. 🏦 idle reserve is separate.
+  budget: {
+    sectors: [
+    {id:"debt",icon:"💳",name:"Debt",base:14,min:5,fx:"💳 interest▼ · room▲ · 👍—",
+     crisisFx:"🚨 💳 default scare · interest▲▲ · 🏢😊▼▼ · 👍▼",
+     ties:[{v:"econ",side:0},{v:"trade",side:0}]},
+    {id:"infra",icon:"🛣️",name:"Infrastructure",base:18,min:8,fx:"📈 growth▲ · 👍▲ · 🇲🇽 dev▲",
+     crisisFx:"🚨 🛣️ decay · 📈▼ · 🏙️ dev▼ · 💥 failures · 👍▼",
+     ties:[{v:"fed",side:1},{v:"trade",side:0}]},
+    {id:"education",icon:"🎓",name:"Education",base:16,min:8,fx:"🎓 human cap▲ slow · 💰▲ · 🕵▲",
+     crisisFx:"🚨 🎓 cap.▼▼ · 📈▼ slow · 👍▼",
+     ties:[{v:"secular",side:0},{v:"media",side:0}]},
+    {id:"social",icon:"🧑‍🤝‍🧑",name:"Social / Welfare",base:24,min:12,fx:"👍▲▲ · stability▲ · 🔥▼",
+     crisisFx:"🚨 🧑‍🤝‍🧑 poverty/unrest · 👍▼▼ · 🏛️⚠️▲",
+     ties:[{v:"econ",side:1},{v:"imm",side:0}]},
+    {id:"security",icon:"🛡️",name:"National Security",base:18,min:8,fx:"🚧▲ · 🪖/🕵▲ · 🔥▼",
+     crisisFx:"🚨 🚧 border loose · 🚧 flow▲▲ · 🪖/🕵▼ · 🇲🇽⚔ incursion risk",
+     ties:[{v:"civil",side:1},{v:"imm",side:1}]},
+    {id:"energy",icon:"⚡",name:"Energy",base:10,min:6,fx:"⚡ supply/price · 📈 jobs · 🔌 independence · 🌱 toggle ↓",
+     crisisFx:"🚨 ⚡ blackouts · ⛏️▲ · 🔥▲ · 📈▼ · 👍▼",
+     ties:[{v:"green",side:0},{v:"green",side:1},{v:"econ",side:0},{v:"econ",side:1},{v:"trade",side:0},{v:"secular",side:0}]}
+    ],
+  },
   playable: true,
   government: { type: "presidential", structure: "federal", leader: { selection: "electoral-college", electionEveryYears: 2, electionsToWin: 5, winTarget: 270 } },
   legislature: { chambers: ["House", "Senate"] },

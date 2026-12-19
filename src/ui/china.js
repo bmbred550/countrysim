@@ -100,7 +100,7 @@ var CN_DOCK = [["map", "🗺️", "Map"], ["budget", "🏛️", "Budget"], ["eco
   ["invest", "🏞️", "Provinces"], ["diplo", "🤝", "Diplo"], ["menu", "☰", "Menu"]];
 function cnRenderDock() {
   document.getElementById("dock").innerHTML = CN_DOCK.map(function (d) {
-    var badge = (d[0] === "budget" && cnUnderfunded().length) || (d[0] === "politics" && (G.confidence < 50 || G.nextCongress - G.day <= 180)) ||
+    var badge = (d[0] === "budget" && budgetUnderfunded().length) || (d[0] === "politics" && (G.confidence < 50 || G.nextCongress - G.day <= 180)) ||
       (d[0] === "invest" && cnUnrestList(50).length) || (d[0] === "economy" && (G.crash > 0 || G.econ.infl >= 4)) ? '<span class="badge">!</span>'
       : (d[0] === "menu" && window.journalCount && journalCount()) ? '<span class="badge">❗</span>' : ""; // 📔 open Journal decisions
     var sel = sheetKind === d[0] || (d[0] === "invest" && sheetKind === "cnprov") || (d[0] === "menu" && ["news", "help", "journal"].indexOf(sheetKind) >= 0);
@@ -127,7 +127,7 @@ function openCnBudget() {
   // Midnight Atlas: same budget look as the US sheet (header band, medallion rows with a gold track, detail folded)
   var h = maBudHead('Year ' + (1 + Math.floor(G.month / 12)) + ' · ' + fmt(B.total) + '/mo · 💳 ' + fmt(G.debt), fmt(G.treasury), 'Treasury · ' + sgn(G.lastNet, 1) + '/mo', G.treasury < 0);
   h += B.sectors.map(function (c) {
-    var mn = cnSectorMin(c.id), mnL = minLabelHTML(c.min, mn - c.min, '📜'), low = G.budget[c.id] < mn;
+    var mn = budgetMin(c.id), mnL = minLabelHTML(c.min, mn - c.min, '📜'), low = G.budget[c.id] < mn;
     return '<div class="sector ma-budrow' + (low ? " warn" : "") + '"><div class="shead">' + medalHTML(c.id, c.icon) + '<b>' + c.name + '</b><span class="sm mut">min ' + mnL + (low ? ' · <span class="down">⚠️ underfunded</span>' : "") + '</span></div>' +
       (c.id === "energy" ? '<div class="btnrow"><button data-cngreen="1" class="' + (G.greenDev ? "sel" : "") + '">🌱 Green ' + Math.round(G.greenStock) + '</button><button data-cngreen="0" class="' + (!G.greenDev ? "sel" : "") + '">⛏️ Coal</button></div>' : "") +
       '<div class="stepper"><span class="grow">' + maTrack(G.budget[c.id], mn) + '<span class="sm mut">= ' + fmt(B.total * G.budget[c.id] / 100, 1) + '/mo · min ' + mnL + '</span></span>' +
@@ -138,7 +138,7 @@ function openCnBudget() {
   h += '<div class="sector"><div class="shead"><b>🏦 Unspent (kept in the treasury)</b></div><div class="stepper"><span class="grow"><b>' + G.budget.reserve + '%</b> <span class="sm mut">+ taps take from here first</span></span></div></div>';
   openSheet("🏛️ Budget", h, "budget");
   wireMaFolds();
-  wire("[data-cnbud]", function (b) { b.onclick = function () { var p = b.getAttribute("data-cnbud").split(":"); if (cnBudgetShift(p[0], +p[1])) { openCnBudget(); cnRenderHUD(); } }; });
+  wire("[data-cnbud]", function (b) { b.onclick = function () { var p = b.getAttribute("data-cnbud").split(":"); if (budgetShift(p[0], +p[1])) { openCnBudget(); cnRenderHUD(); } }; });
   wire("[data-cngreen]", function (b) { b.onclick = function () { cnSetGreen(b.getAttribute("data-cngreen") === "1"); openCnBudget(); }; });
 }
 

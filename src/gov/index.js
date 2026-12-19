@@ -1,8 +1,8 @@
 // Government types. createGovernment(country) turns a country's data into the rules the game core
 // uses for leadership and elections. Presidential (US) and one-party (China mode) are playable;
 // parliamentary (Germany prototype) comes later in the roadmap.
-import { presidential } from "./presidential.js?v=66";
-import { oneParty } from "./one-party.js?v=66";
+import { presidential } from "./presidential.js?v=67";
+import { oneParty } from "./one-party.js?v=67";
 
 const TYPES = {
   presidential,

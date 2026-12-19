@@ -96,7 +96,7 @@ function tpEnactLaw(law) {
   if (o.chips) G.chips = clamp(G.chips + o.chips, 0, 100);
   c.laws.push({ id: law.id, until: G.day + law.years * 360 });
   if (G.taiwan) G.taiwan.actual = twActualNow(G.taiwan);
-  return lawMinNote(law, tpSector, tpSectorMin);
+  return lawMinNote(law);
 }
 
 // Sum of the laws in force; all zero (×1) when none is in force.
@@ -108,7 +108,7 @@ function tpLawFx() {
     ["growth", "infl", "revenue", "usMo", "cnMo", "polAut", "econAut"].forEach(function (k) { if (f[k]) fx[k] += f[k]; });
     if (f.mainland != null) fx.mainland *= f.mainland;
     if (f.infMul) fx.infMul *= f.infMul;
-    if (f.min) for (var k in f.min) fx.min[k] = (fx.min[k] || 0) + f.min[k]; // budget minimum % points (tpSectorMin)
+    if (f.min) for (var k in f.min) fx.min[k] = (fx.min[k] || 0) + f.min[k]; // budget minimum % points (budgetMin)
   });
   return fx;
 }
@@ -204,7 +204,7 @@ function tpTickLeg() {
   var gone = [], left = c.laws.filter(function (l) { if (G.day < l.until) return true; gone.push(tpLawById(l.id)); return false; });
   if (gone.length) {
     c.laws = left; if (G.taiwan) G.taiwan.actual = twActualNow(G.taiwan);
-    gone.forEach(function (law) { news("🏛️ " + law.icon + " " + law.name + " expired." + lawMinNote(law, tpSector, tpSectorMin).replace(/ now /g, " back to ")); });
+    gone.forEach(function (law) { news("🏛️ " + law.icon + " " + law.name + " expired." + lawMinNote(law).replace(/ now /g, " back to ")); });
   }
   if (c.bill) {
     if (G.day >= c.bill.nextDrift) { tpDriftBill(c.bill); c.bill.nextDrift += TPL_DRIFT; }
