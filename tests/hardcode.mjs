@@ -3,7 +3,8 @@
 // The aim is to bring these numbers down to zero as the world plan proceeds, so that a new country is a data
 // file and never new code. Run by tests/run.mjs on every PR:
 //   - a count above the baseline fails: read the country from data instead (GameData, tags, the government type);
-//   - a count below the baseline also fails until the baseline is lowered, so the gain cannot be lost later.
+//   - a count below the baseline passes and says so: lower the baseline in the same PR when you can, so the gain
+//     cannot be lost later (it does not fail, so PRs running side by side do not break each other).
 //   UPDATE_HARDCODE=1 node tests/run.mjs   re-records the baseline (say why in the PR if any number went up).
 // Comments are not counted. data/ may name countries freely: that is where country facts belong.
 import { readFile, readdir, writeFile } from "node:fs/promises";
@@ -80,6 +81,6 @@ export async function checkHardcoding(root, update) {
     }
   }
   if (up.length) return { ok: false, info: `more hard-coded countries than before (read them from data instead): ${up.join(", ")}` };
-  if (down.length) return { ok: false, info: `fewer hard-coded countries — well done; lower the baseline with UPDATE_HARDCODE=1: ${down.join(", ")}` };
+  if (down.length) return { ok: true, info: `${summary} — fewer than the baseline, lower it with UPDATE_HARDCODE=1: ${down.join(", ")}` };
   return { ok: true, info: summary };
 }
