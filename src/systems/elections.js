@@ -204,7 +204,7 @@ function resolveElection(){
     " — 🇲🇽 drift "+sgn(valuesNet().net,2)+"/mo, cap "+Math.round(relationCap())+".":"";
   news("🗳️🏆 "+num+"/5 WON ("+candEV+" EV): "+PARTIES[G.party].icon+" "+
     G.presidentName+" Y"+(num*2+1)+"–"+(num*2+2)+"."+relNote);
-  pendingEvent={title:"🏆 Election "+num+"/5 won — "+candEV+" EV",
+  pendingEvent={title:"🏆 Election "+num+"/5 won — "+candEV+" EV",poster:"electionNight",
     body:"<b>"+info.label+"</b> <b>"+candEV+"–"+oppEV+" EV</b> (proj. "+poll.ev.candEV+"+"+
       poll.ev.tossEV+").<br><br>"+resultHTML+"<br>"+breakdown+
       "<br><br>🏛️ <b>"+G.presidentName+"</b> ("+PARTIES[G.party].icon+" "+

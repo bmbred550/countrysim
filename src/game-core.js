@@ -443,7 +443,7 @@ function gameOver(kind,detail){
     '<button id="againBtn" style="width:100%">🔄 New game</button>';
   // The end card can be closed to look at the map; +Day / ▶ bring it back (reshowEvent) instead of doing nothing.
   showEndCard=function(){
-    openSheet(titles[kind]||"🏁 Game over",h,"end");
+    openSheet(titles[kind]||"🏁 Game over",(kind==="win"?posterHTML("electionNight","Victory"):posterHTML("defeat","Defeat"))+h,"end");
     document.getElementById("againBtn").onclick=function(){
       closeSheet();document.getElementById("start").style.display="flex";
       document.querySelector("#start .wrap").scrollTop=0;};

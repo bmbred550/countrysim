@@ -625,3 +625,8 @@ button:focus-visible{outline:3px solid var(--na-brass);outline-offset:2px}
 .ma-medal-fb{font-size:20px;line-height:1}
 .arthead{background-color:var(--ma-ink)}
 @media(max-height:500px){.arthead{height:96px}.arthead>.arthead-title{font-size:21px}}
+
+/* ---------- Midnight Atlas slice 5: line icons + result posters (Claude, to Cucu's spec) ---------- */
+#hud .stat small .na-icon,#clockbox .date .na-icon{width:1.25em;height:1.25em;vertical-align:-.25em}
+.menubtn .ic .na-icon{width:24px;height:24px}
+#saveBtn .na-icon,#restartBtn .na-icon{vertical-align:-.2em}

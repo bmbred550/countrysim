@@ -69,3 +69,21 @@ function artheadHTML(s, title) {
 }
 
 Object.assign(window, { medalHTML, placeArt, artheadHTML });
+
+// ---------- Slice 5: line icons in the chrome, election-night and defeat posters ----------
+// Dock / Menu key → Cucu's line icon (src/ui/icons.js). Keys without an icon keep their emoji.
+var UI_ICON = { map: "map", budget: "budget", economy: "economy", politics: "politics", invest: "invest", diplo: "diplo",
+  menu: "menu", news: "news", help: "help", education: "education", journal: "journal", war: "war" };
+function uiIcon(key, emoji) {
+  if (key === "politics" && G && G.mode === "cn") return emoji; // ⭐ Party: no Party icon in the set yet
+  return (window.naIcon && UI_ICON[key] && naIcon(UI_ICON[key])) || emoji;
+}
+function hudIcon(name, emoji) { return (window.naIcon && naIcon(name)) || emoji; }
+
+// Painted poster band for results: ART.places.electionNight / defeat, with a short caption.
+function posterHTML(key, caption) {
+  var src = window.ART && ART.places[key];
+  return src ? '<div class="arthead ma-posterband" style="background-image:url(\'' + src + '\')"><div class="arthead-title">' + caption + '</div></div>' : "";
+}
+
+Object.assign(window, { uiIcon, hudIcon, posterHTML });

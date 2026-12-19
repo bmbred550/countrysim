@@ -15,7 +15,7 @@ function openMenu(){
   var h='<div class="menugrid">'+items.map(function(m){
     return '<button class="menubtn" data-menu="'+m[0]+'" aria-label="'+m[2]+'">'+
       (m[4]?'<span class="badge">'+m[4]+'</span>':"")+
-      '<span class="ic">'+m[1]+'</span><span class="lbl">'+m[2]+'</span>'+
+      '<span class="ic">'+uiIcon(m[0],m[1])+'</span><span class="lbl">'+m[2]+'</span>'+
       '<span class="sub">'+m[3]+'</span></button>';}).join("")+'</div>'+saveRestartHTML();
   openSheet("☰ Menu",h,"menu");
   wireSaveRestart();
@@ -114,7 +114,7 @@ function openHelp(){
 
 // 💾 Save now / 🔄 Restart: in the Menu (easy to find) and at the end of Help.
 function saveRestartHTML(){
-  return '<div class="btnrow"><button id="saveBtn">💾 Save now</button><button id="restartBtn">🔄 Restart</button></div>';
+  return '<div class="btnrow"><button id="saveBtn">'+hudIcon("save","💾")+' Save now</button><button id="restartBtn">'+hudIcon("restart","🔄")+' Restart</button></div>';
 }
 function wireSaveRestart(){
   document.getElementById("saveBtn").onclick=function(){saveGame(false);};
