@@ -88,3 +88,45 @@ export function validateCountry(c) {
   }
   return errors;
 }
+
+// The world list (data/world/countries.js): every country with national numbers, land borders and blocs.
+// validateWorld(world, countryFiles) returns a list of problems (empty = valid). countryFiles = the detailed
+// country files by id; each must appear in the list.
+export const WORLD_GOVERNMENTS = ["presidential", "parliamentary", "one-party", "monarchy", "military", "theocracy", "transitional"];
+export const CONTINENTS = ["Africa", "Asia", "Europe", "North America", "South America", "Oceania"];
+
+export function validateWorld(world, countryFiles) {
+  const errors = [];
+  const err = (path, msg) => errors.push(`world${path}: ${msg}`);
+  if (!world || !Array.isArray(world.countries) || !world.countries.length) return ["world.countries: must be a non-empty list"];
+  const byId = {};
+  world.countries.forEach((c, i) => {
+    const p = `.countries[${i}${c && c.id ? " " + c.id : ""}]`;
+    if (!c || typeof c !== "object") { err(p, "not an object"); return; }
+    if (!isStr(c.id) || !/^[a-z]{2,3}$/.test(c.id)) err(p + ".id", "must be 2–3 lowercase letters");
+    else if (byId[c.id]) err(p + ".id", "duplicate");
+    else byId[c.id] = c;
+    if (!isStr(c.name)) err(p + ".name", "missing");
+    if (!isStr(c.flag)) err(p + ".flag", "missing");
+    if (!CONTINENTS.includes(c.continent)) err(p + ".continent", `must be one of ${CONTINENTS.join(", ")}`);
+    if (!WORLD_GOVERNMENTS.includes(c.gov)) err(p + ".gov", `must be one of ${WORLD_GOVERNMENTS.join(", ")}`);
+    if (!isNum(c.pop) || c.pop <= 0) err(p + ".pop", "must be a positive number");
+    if (!isNum(c.gdp) || c.gdp <= 0) err(p + ".gdp", "must be a positive number");
+    if (!isNum(c.growth)) err(p + ".growth", "must be a number");
+    if (!Array.isArray(c.borders)) err(p + ".borders", "must be a list");
+  });
+  world.countries.forEach((c) => {
+    if (!c || !Array.isArray(c.borders)) return;
+    c.borders.forEach((b) => {
+      if (!byId[b]) err(`.${c.id}.borders`, `unknown country ${b}`);
+      else if (b === c.id) err(`.${c.id}.borders`, "borders itself");
+      else if (!byId[b].borders.includes(c.id)) err(`.${c.id}.borders`, `lists ${b}, but ${b} does not list ${c.id}`);
+    });
+  });
+  (world.blocs || []).forEach((b, i) => {
+    if (!b || !isStr(b.id) || !isStr(b.name) || !Array.isArray(b.members)) { err(`.blocs[${i}]`, "needs id, name and members"); return; }
+    b.members.forEach((m) => { if (!byId[m]) err(`.blocs.${b.id}`, `unknown member ${m}`); });
+  });
+  for (const id in countryFiles || {}) if (!byId[id]) err("", `country file ${id} is not in the world list`);
+  return errors;
+}

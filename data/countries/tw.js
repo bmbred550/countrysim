@@ -5,7 +5,7 @@
 // Region fields as in mx.js: a abbr · n name · cap seat · x,y tile position · pop millions ·
 // ideo regional political lean −100 left … +100 right · out output $bn/mo · dev development 0–100 ·
 // unemp % · ind industries · res resources · geo geography · kind special municipality, provincial city or county.
-// national: whole-country totals for the world tier (pop millions, gdp $tn a year, trend growth % a year).
+// National totals (population, GDP, growth) come from the world list, data/world/countries.js.
 export default {
   id: "tw",
   name: "Taiwan",
@@ -14,7 +14,6 @@ export default {
   government: { type: "presidential", structure: "unitary", leader: { selection: "direct", electionEveryYears: 4 } },
   legislature: { chambers: ["Legislative Yuan"] },
   monetary: { currency: "TWD", sovereign: true, centralBank: "Central Bank (Taiwan)", independent: true },
-  national: { pop: 23.4, gdp: 0.78, growth: 3.0 },
   // Partner rules (src/systems/partners.js): starting relation before value matches, and the side of each
   // social-values pair (0 = first pole, 1 = second, as in VALUES) the government leans to. Game approximations.
   relationBase: 24,

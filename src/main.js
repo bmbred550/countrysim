@@ -2,77 +2,77 @@
 // game core (src/game-core.js), a classic script that reaches the engine through window.Engine and the
 // data through window.GameData.
 // Keep every ?v= number in index.html and src/ the same; bump it in each PR that changes a file.
-import { createRng, seedFromUrl } from "./engine/rng.js?v=58";
-import * as save from "./engine/save.js?v=58";
-import { createBus } from "./engine/events.js?v=58";
-import { createClock } from "./engine/clock.js?v=58";
-import { validateCountry } from "../data/schema.js?v=58";
-import us from "../data/countries/us.js?v=58";
-import mx from "../data/countries/mx.js?v=58";
-import cn from "../data/countries/cn.js?v=58";
-import de from "../data/countries/de.js?v=58";
-import tw from "../data/countries/tw.js?v=58";
-import { createGovernment } from "./gov/index.js?v=58";
-import world from "../data/world/world.js?v=58";
-import laws from "../data/laws.js?v=58";
-import education from "../data/education.js?v=58";
-import journal from "../data/journal.js?v=58";
-import chinaPlay from "../data/china-play.js?v=58";
-import taiwan from "../data/taiwan.js?v=58";
-import taiwanPlay from "../data/taiwan-play.js?v=58";
-import twLaws from "../data/tw-laws.js?v=58";
-import { ART, artForEventText } from "../data/art.js?v=58";
-import { initWorld, registerTiers } from "./sim/tiers.js?v=58";
+import { createRng, seedFromUrl } from "./engine/rng.js?v=59";
+import * as save from "./engine/save.js?v=59";
+import { createBus } from "./engine/events.js?v=59";
+import { createClock } from "./engine/clock.js?v=59";
+import { validateCountry, validateWorld } from "../data/schema.js?v=59";
+import us from "../data/countries/us.js?v=59";
+import mx from "../data/countries/mx.js?v=59";
+import cn from "../data/countries/cn.js?v=59";
+import de from "../data/countries/de.js?v=59";
+import tw from "../data/countries/tw.js?v=59";
+import { createGovernment } from "./gov/index.js?v=59";
+import world from "../data/world/countries.js?v=59";
+import laws from "../data/laws.js?v=59";
+import education from "../data/education.js?v=59";
+import journal from "../data/journal.js?v=59";
+import chinaPlay from "../data/china-play.js?v=59";
+import taiwan from "../data/taiwan.js?v=59";
+import taiwanPlay from "../data/taiwan-play.js?v=59";
+import twLaws from "../data/tw-laws.js?v=59";
+import { ART, artForEventText } from "../data/art.js?v=59";
+import { initWorld, registerTiers, tierWorld } from "./sim/tiers.js?v=59";
 // Game systems (rules). Each publishes its functions on window.
-import "./systems/influence.js?v=58";
-import "./systems/economy.js?v=58";
-import "./systems/budget.js?v=58";
-import "./systems/education.js?v=58";
-import "./systems/investment.js?v=58";
-import "./systems/values.js?v=58";
-import "./systems/lean.js?v=58";
-import "./systems/elections.js?v=58";
-import "./systems/impeachment.js?v=58";
-import "./systems/immigration.js?v=58";
-import "./systems/equity.js?v=58";
-import "./systems/diplomacy.js?v=58";
-import "./systems/intel.js?v=58";
-import "./systems/military.js?v=58";
-import "./systems/partners.js?v=58";
-import "./systems/congress.js?v=58";
-import "./systems/war.js?v=58";
-import "./systems/journal.js?v=58";
-import "./systems/taiwan.js?v=58";
-import "./systems/china.js?v=58";
-import "./systems/taiwan-play.js?v=58";
-import "./systems/tw-legislature.js?v=58";
+import "./systems/influence.js?v=59";
+import "./systems/economy.js?v=59";
+import "./systems/budget.js?v=59";
+import "./systems/education.js?v=59";
+import "./systems/investment.js?v=59";
+import "./systems/values.js?v=59";
+import "./systems/lean.js?v=59";
+import "./systems/elections.js?v=59";
+import "./systems/impeachment.js?v=59";
+import "./systems/immigration.js?v=59";
+import "./systems/equity.js?v=59";
+import "./systems/diplomacy.js?v=59";
+import "./systems/intel.js?v=59";
+import "./systems/military.js?v=59";
+import "./systems/partners.js?v=59";
+import "./systems/congress.js?v=59";
+import "./systems/war.js?v=59";
+import "./systems/journal.js?v=59";
+import "./systems/taiwan.js?v=59";
+import "./systems/china.js?v=59";
+import "./systems/taiwan-play.js?v=59";
+import "./systems/tw-legislature.js?v=59";
 // Screens. Each publishes its functions on window.
-import "./ui/map-palette.js?v=58";
-import "./ui/hud.js?v=58";
-import "./ui/icons.js?v=58";
-import "./ui/postcard.js?v=58";
-import "./ui/motion.js?v=58";
-import "./ui/sheet.js?v=58";
-import "./ui/values.js?v=58";
-import "./ui/state.js?v=58";
-import "./ui/budget.js?v=58";
-import "./ui/economy.js?v=58";
-import "./ui/menu.js?v=58";
-import "./ui/invest.js?v=58";
-import "./ui/diplomacy.js?v=58";
-import "./ui/picker.js?v=58";
-import "./ui/partners.js?v=58";
-import "./ui/war.js?v=58";
-import "./ui/education.js?v=58";
-import "./ui/dossier.js?v=58";
-import "./ui/politics.js?v=58";
-import "./ui/congress.js?v=58";
-import "./ui/journal.js?v=58";
-import "./ui/taiwan.js?v=58";
-import "./ui/taiwan-play.js?v=58";
-import "./ui/tw-legislature.js?v=58";
-import "./ui/china.js?v=58";
-import "./ui/start.js?v=58";
+import "./ui/map-palette.js?v=59";
+import "./ui/hud.js?v=59";
+import "./ui/icons.js?v=59";
+import "./ui/postcard.js?v=59";
+import "./ui/motion.js?v=59";
+import "./ui/sheet.js?v=59";
+import "./ui/values.js?v=59";
+import "./ui/state.js?v=59";
+import "./ui/budget.js?v=59";
+import "./ui/economy.js?v=59";
+import "./ui/menu.js?v=59";
+import "./ui/invest.js?v=59";
+import "./ui/diplomacy.js?v=59";
+import "./ui/picker.js?v=59";
+import "./ui/partners.js?v=59";
+import "./ui/war.js?v=59";
+import "./ui/education.js?v=59";
+import "./ui/dossier.js?v=59";
+import "./ui/politics.js?v=59";
+import "./ui/congress.js?v=59";
+import "./ui/journal.js?v=59";
+import "./ui/taiwan.js?v=59";
+import "./ui/taiwan-play.js?v=59";
+import "./ui/tw-legislature.js?v=59";
+import "./ui/china.js?v=59";
+import "./ui/start.js?v=59";
 
 const bus = createBus();
 window.Engine = {
@@ -84,10 +84,18 @@ window.Engine = {
 };
 
 const countries = { us, mx, cn, de, tw };
-const problems = Object.values(countries).flatMap(validateCountry);
+const problems = validateWorld(world, countries);
+// Every detailed country file takes its national totals from the world list (one source for the numbers).
+const worldById = {};
+world.countries.forEach((c) => { worldById[c.id] = c; });
+for (const id in countries) {
+  const w = worldById[id];
+  if (w) countries[id].national = { pop: w.pop, gdp: w.gdp, growth: w.growth };
+}
+problems.push(...Object.values(countries).flatMap(validateCountry));
 // Midnight Atlas painting paths (data/art.js, relative to index.html) for the screens.
 Object.assign(window, { ART, artForEventText });
-window.GameData = { countries, validateCountry, problems, laws, education, chinaPlay, journal, taiwan, taiwanPlay, twLaws };
+window.GameData = { countries, validateCountry, validateWorld, problems, laws, education, chinaPlay, journal, taiwan, taiwanPlay, twLaws };
 
 // The player's country and its government rules (election cycle, game length, votes needed to win).
 if (!problems.length) {
@@ -95,14 +103,12 @@ if (!problems.length) {
   window.GameData.foreign = "mx";
   window.Engine.gov = createGovernment(countries.us);
   window.Engine.createGovernment = createGovernment;
-  // Partner countries: the player deals with them but does not play them (yet). Their national totals
-  // join the world tier's monthly majors, so the background world model keeps covering them.
-  window.GameData.partners = ["cn", "de", "tw"];
-  const partnerMajors = window.GameData.partners.map((id) => {
-    const c = countries[id];
-    return { id, name: c.name, flag: c.flag, government: c.government.type, pop: c.national.pop, gdp: c.national.gdp, growth: c.national.growth };
-  });
-  const worldData = { majors: [...partnerMajors, ...world.majors], blocs: world.blocs };
+  // Partner countries: every detailed country file other than the two played in full (home and foreign).
+  // The player deals with them; China and Taiwan are also playable in their own modes.
+  window.GameData.partners = Object.keys(countries).filter((id) => id !== window.GameData.home && id !== window.GameData.foreign);
+  // The world tier: every country in the world list not simulated in full detail (partners always monthly).
+  const tiers = tierWorld(world.countries, [window.GameData.home, window.GameData.foreign], window.GameData.partners);
+  const worldData = { countries: world.countries, blocs: world.blocs, byId: worldById, majors: tiers.majors, minors: tiers.minors };
   window.GameData.world = worldData;
   window.Engine.initWorld = () => initWorld(worldData);
   registerTiers(window.Engine.clock, worldData);
@@ -123,6 +129,6 @@ if (problems.length) {
 }
 
 const core = document.createElement("script");
-core.src = "src/game-core.js?v=58";
+core.src = "src/game-core.js?v=59";
 core.async = false;
 document.body.appendChild(core);
