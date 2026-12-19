@@ -16,23 +16,22 @@ function cnLine() { var id = G.line; return CP().lines.filter(function (l) { ret
 function cnGov() { return window.Engine.cnGov || (window.Engine.cnGov = window.Engine.createGovernment(window.GameData.countries.cn)); }
 function cnTotalDays() { return cnGov().totalDays; }
 function cnHas(id) { return !!(G.pol && G.pol[id]); }
-function cnProv() { return G.cnProv; }
-function cnSector(id) { return CP().budget.sectors.filter(function (s) { return s.id === id; })[0]; }
+function cnProv() { return myNation().regions; }
 
 // Effective budget share: diminishing above 1.5× base, weak below the minimum.
 function cnEff(id) {
-  var c = cnSector(id), v = G.budget[id];
+  var c = budgetSector(id), v = G.budget[id];
   if (v > c.base * 1.5) v = c.base * 1.5 + (v - c.base * 1.5) * 0.5;
-  if (v < cnSectorMin(id)) v = v * 0.7;
+  if (v < budgetMin(id)) v = v * 0.7;
   return v;
 }
-// A sector's minimum % today: data floor + 📜 policies in force that raise it (policy `min`). Read this, never c.min.
-function cnSectorMin(id) {
-  var m = cnSector(id).min;
+// Points that 📜 policies in force add to a sector's minimum (policy `min`); the China engine's minBonus hook.
+// Minimums, underfunding and shifting are the shared rules in src/systems/sectors.js.
+function cnPolicyMinBonus(id) {
+  var m = 0;
   CP().policies.forEach(function (p) { if (p.min && p.min[id] && cnHas(p.id)) m += p.min[id]; });
-  return Math.max(0, m);
+  return m;
 }
-function cnUnderfunded() { return CP().budget.sectors.filter(function (c) { return G.budget[c.id] < cnSectorMin(c.id); }); }
 
 function cnHeavy(s) { return /⚫|🔩|⚙️|🛢️ refining|coal/.test(s.ind + " " + s.res); }
 function cnMarket(s) { return s.sar || s.ideo > 10; }
@@ -63,8 +62,9 @@ function chinaFreshGame(lineId) {
     privCap: st.privCap, pol: {}, polCd: {}, rel: rel, dip: dip,
     congressesWon: 0, nextCongress: cnGov().electionEveryDays, congressWarned: 0,
     warned: false, rallyCd: 0, rallyUses: 0, purge: 0, purgeCd: 0, lastNet: 0, lastParts: [],
-    cnProv: window.GameData.countries.cn.regions.map(cnMakeProv),
   };
+  // the played country's record (stage 5c): its provinces live here, like every country's state
+  g.nations = {}; g.nations[g.mode] = { regions: window.GameData.countries[g.mode].regions.map(cnMakeProv) };
   g.econ.hist.push({ g: g.econ.growth, i: g.econ.infl, f: g.econ.unemp });
   return g;
 }
@@ -92,11 +92,11 @@ function cnPolicyFx() {
 function cnTogglePolicy(id) {
   var p = CP().policies.filter(function (x) { return x.id === id; })[0];
   if (!p) return false;
-  if (G.pol[id]) { delete G.pol[id]; G.polCd[id] = CP().repealDays; news("📜 " + p.icon + " " + p.name + " repealed." + lawMinNote(p, cnSector, cnSectorMin).replace(/ now /g, " back to ")); return true; }
+  if (G.pol[id]) { delete G.pol[id]; G.polCd[id] = CP().repealDays; news("📜 " + p.icon + " " + p.name + " repealed." + lawMinNote(p).replace(/ now /g, " back to ")); return true; }
   if ((G.polCd[id] || 0) > 0) { toast("⏳ " + G.polCd[id] + "d before it can return"); return false; }
   if (G.influence < p.cost) { toast("Need ◆" + p.cost); return false; }
   G.influence -= p.cost; G.pol[id] = 1;
-  var note = lawMinNote(p, cnSector, cnSectorMin);
+  var note = lawMinNote(p);
   news("📜 " + p.icon + " " + p.name + " in force." + note);
   if (note) toast(p.icon + note.slice(3));
   return true;
@@ -111,18 +111,18 @@ function cnHappyTarget(s) {
   add("📈 national growth", (e.growth - 4) * H.growth);
   add("👷 jobs", -(s.unemp - 5) * H.unemp);
   if (e.infl > 2) add("🔥 prices", -(e.infl - 2) * H.infl);
-  add("🧑‍🤝‍🧑 welfare", (cnEff("social") - cnSector("social").base) * H.welfare * (cnPoor(s) ? 1.5 : 1));
-  add("🎓 schools", (cnEff("education") - cnSector("education").base) * H.education);
+  add("🧑‍🤝‍🧑 welfare", (cnEff("social") - budgetSector("social").base) * H.welfare * (cnPoor(s) ? 1.5 : 1));
+  add("🎓 schools", (cnEff("education") - budgetSector("education").base) * H.education);
   if (cnHeavy(s) && !G.greenDev) add("🏭 smog", -H.pollution * (1 - G.greenStock / 100));
   add("🌱 clean air", G.greenStock * H.green - 1.5);
   add("🧭 line gap", -Math.abs(s.ideo - cnLine().ideo) * H.lineGap + 2);
-  var sec = cnEff("security") - cnSector("security").base;
+  var sec = cnEff("security") - budgetSector("security").base;
   if (sec > 0 && cnMarket(s)) add("🛡️ policing", -sec * H.control * (s.sar ? 2 : 1));
   add("💼 investment", Math.min(H.investMax, (s.inv + s.priv) * H.invest));
   if (s.tour > 0) add("🚶 inspection tour", H.tour * s.tour / H.tourDays);
   if (s.crack > 0) add("🛡️ crackdown", -H.crackdown * s.crack / H.crackDays);
   if (G.crash > 0) add("🏚️ property crash", -H.propertyCrash);
-  cnUnderfunded().forEach(function (c) { if (c.id === "social" || c.id === "education" || c.id === "energy") add(c.icon + " underfunded", -3); });
+  budgetUnderfunded().forEach(function (c) { if (c.id === "social" || c.id === "education" || c.id === "energy") add(c.icon + " underfunded", -3); });
   if (cnHas("hukou") && s.pop >= 40 && s.dev < 70) add("🏠 hukou reform", 5);
   if (cnHas("property")) add("🏚️ property rescue", 2);
   if (cnHas("prosperity")) add("⚖️ prosperity tax", s.dev < 70 ? 4 : s.dev >= 80 ? -4 : 0);
@@ -230,21 +230,6 @@ function cnCrackdown(s) {
 }
 
 // ---------- budget / energy ----------
-function cnBudgetShift(id, d) {
-  var b = G.budget;
-  if (d > 0) {
-    // take 1% from the largest other line that is above its minimum (reserve first)
-    var from = b.reserve > 0 ? "reserve" : null;
-    if (!from) { var best = null; Object.keys(b).forEach(function (k) { if (k !== id && k !== "reserve" && (!best || b[k] > b[best])) best = k; }); from = best; }
-    if (!from || b[from] <= 0) return false;
-    b[from]--; b[id]++;
-  } else {
-    if (b[id] <= 0) return false;
-    b[id]--; b.reserve++;
-  }
-  return true;
-}
-
 function cnSetGreen(on) {
   if (G.greenDev === on) return;
   G.greenDev = on;
@@ -297,7 +282,7 @@ function chinaTickDay() {
     + (G.greenDev ? -0.25 + G.greenStock * 0.008 : 0.25) + pf.growth + deals * P.diplomacy.deal.growth
     + ours * P.diplomacy.tariff.growth + theirs * P.diplomacy.theirTariffGrowth - (G.crash > 0 ? 1.6 : 0)
     - Math.max(0, G.debt - 4500) * 0.001 + Math.min(1, privStock * 0.004) + (G.purge > 0 ? P.party.purge.growth : 0)
-    - cnUnderfunded().length * 0.3;
+    - budgetUnderfunded().length * 0.3;
   e.growth = clamp(e.growth + (gT - e.growth) * 0.02, -4, 10);
   var iT = 0.8 + (e.growth - 4.6) * 0.7 + pf.infl + (G.greenDev ? 0 : 0.2) + ours * 0.2;
   e.infl = clamp(e.infl + (iT - e.infl) * 0.02, -3, 12);
@@ -454,7 +439,7 @@ function chinaGameOver(kind, detail) {
   if (window.openChinaEnd) window.openChinaEnd(titles[kind], detail);
 }
 
-Object.assign(window, { cnEnsurePartners, cnLine, cnGov, cnTotalDays, cnHas, cnProv, cnSector, cnSectorMin, cnEff, cnUnderfunded, cnMarket, chinaFreshGame, chinaSettle,
+Object.assign(window, { cnPolicyMinBonus, cnEnsurePartners, cnLine, cnGov, cnTotalDays, cnHas, cnProv, cnEff, cnMarket, chinaFreshGame, chinaSettle,
   cnPolicyFx, cnTogglePolicy, cnHappyTarget, cnNationalHappy, cnUnrestList, cnConfidenceTarget, cnInfluenceRate, cnRally, cnPurge,
-  cnInvest, cnTour, cnConcede, cnCrackdown, cnBudgetShift, cnSetGreen, cnDiplo, chinaTickDay, chinaMonthEnd, chinaProtest,
+  cnInvest, cnTour, cnConcede, cnCrackdown, cnSetGreen, cnDiplo, chinaTickDay, chinaMonthEnd, chinaProtest,
   chinaRemovalVote, chinaCongress, chinaGameOver });

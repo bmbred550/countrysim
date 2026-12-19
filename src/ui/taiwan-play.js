@@ -83,7 +83,7 @@ var TP_DOCK = [["map", "🗺️", "Map"], ["budget", "🏛️", "Budget"], ["eco
   ["invest", "🏞️", "Regions"], ["diplo", "🤝", "Diplo"], ["menu", "☰", "Menu"]];
 function tpRenderDock() {
   document.getElementById("dock").innerHTML = TP_DOCK.map(function (d) {
-    var badge = (d[0] === "politics" && (G.nextElection - G.day <= 180 || tpNationalShare() < 50)) || (d[0] === "budget" && tpUnderfunded().length) ? '<span class="badge">!</span>'
+    var badge = (d[0] === "politics" && (G.nextElection - G.day <= 180 || tpNationalShare() < 50)) || (d[0] === "budget" && budgetUnderfunded().length) ? '<span class="badge">!</span>'
       : (d[0] === "menu" && window.journalCount && journalCount()) ? '<span class="badge">❗</span>' : "";
     var sel = sheetKind === d[0] || (d[0] === "invest" && sheetKind === "tpreg") || (d[0] === "menu" && ["news", "help", "journal"].indexOf(sheetKind) >= 0);
     return '<button data-dock="' + d[0] + '" class="' + (sel ? "sel" : "") + '" aria-label="' + d[2] + '"><span class="ic">' + uiIcon(d[0], d[1]) + '</span><span class="lbl">' + d[2] + '</span>' + badge + '</button>';
@@ -132,7 +132,7 @@ function openTpBudget() {
   // Midnight Atlas: same budget look as the US sheet (header band, medallion rows with a gold track, detail folded)
   var h = maBudHead('Year ' + (1 + Math.floor(G.month / 12)) + ' · spending ' + fmt(tpSpend(), 1) + '/mo of ' + fmt(B.total) + ' · 💳 ' + fmt(G.debt), fmt(G.treasury), 'Treasury · ' + sgn(G.lastNet, 1) + '/mo', G.treasury < 0);
   h += B.sectors.map(function (c) {
-    var mn = tpSectorMin(c.id), mnL = minLabelHTML(c.min, mn - c.min), low = G.budget[c.id] < mn && !tpSectorExempt(c.id);
+    var mn = budgetMin(c.id), mnL = minLabelHTML(c.min, mn - c.min), low = G.budget[c.id] < mn && !tpSectorExempt(c.id);
     return '<div class="sector ma-budrow' + (low ? " warn" : "") + '"><div class="shead">' + medalHTML(c.id, c.icon) + '<b>' + c.name + '</b><span class="sm mut">min ' + mnL + (low ? ' · <span class="down">⚠️ underfunded 👍 −' + B.underfunded + '</span>' : "") + '</span></div>' +
       '<div class="stepper"><span class="grow">' + maTrack(G.budget[c.id], mn) + '<span class="sm mut">= ' + fmt(B.total * G.budget[c.id] / 100, 1) + '/mo · min ' + mnL + '</span></span>' +
       '<button data-tpbud="' + c.id + ':-1" aria-label="Decrease ' + c.name + ' by 1 percent">−</button><span class="val">' + G.budget[c.id] + '%</span>' +
@@ -142,7 +142,7 @@ function openTpBudget() {
   h += '<div class="sector"><div class="shead"><b>🏦 Unspent (kept in the treasury)</b></div><div class="stepper"><span class="grow"><b>' + G.budget.reserve + '%</b> <span class="sm mut">+ taps take from here first</span></span></div></div>';
   openSheet("🏛️ Budget", h, "budget");
   wireMaFolds();
-  tpWire("[data-tpbud]", function (b) { b.onclick = function () { var p = b.getAttribute("data-tpbud").split(":"); if (tpBudgetShift(p[0], +p[1])) { openTpBudget(); tpRenderHUD(); tpRenderDock(); } }; });
+  tpWire("[data-tpbud]", function (b) { b.onclick = function () { var p = b.getAttribute("data-tpbud").split(":"); if (budgetShift(p[0], +p[1])) { openTpBudget(); tpRenderHUD(); tpRenderDock(); } }; });
 }
 
 // ---------- Diplo ----------
@@ -163,8 +163,8 @@ function openTpDiplo() {
   }
   if (p.id === "us") {
     var A = Dp.arms, Pl = Dp.plant;
-    h += '<div class="btnrow"><button data-tpdip="us:arms" ' + (G.usCd.arms > 0 || G.influence < A.cost || G.treasury < A.money ? "disabled" : "") + '>🛡️ Arms ◆' + A.cost + ' + ' + fmt(A.money) + (G.usCd.arms > 0 ? ' ⏳' + G.usCd.arms + 'd' : '') + '</button>' +
-      '<button data-tpdip="us:plant" ' + (G.usCd.plant > 0 || G.influence < Pl.cost ? "disabled" : "") + '>🏗️ Chip plant in US ◆' + Pl.cost + (G.usCd.plant > 0 ? ' ⏳' + G.usCd.plant + 'd' : '') + '</button></div>' +
+    h += '<div class="btnrow"><button data-tpdip="us:arms" ' + (myNation().cd.arms > 0 || G.influence < A.cost || G.treasury < A.money ? "disabled" : "") + '>🛡️ Arms ◆' + A.cost + ' + ' + fmt(A.money) + (myNation().cd.arms > 0 ? ' ⏳' + myNation().cd.arms + 'd' : '') + '</button>' +
+      '<button data-tpdip="us:plant" ' + (myNation().cd.plant > 0 || G.influence < Pl.cost ? "disabled" : "") + '>🏗️ Chip plant in US ◆' + Pl.cost + (myNation().cd.plant > 0 ? ' ⏳' + myNation().cd.plant + 'd' : '') + '</button></div>' +
       '<p class="sm mut" style="line-height:1.6">🛡️ arms: 🇺🇸🤝 +' + A.rel + ', 🇨🇳🤝 ' + A.cnRel + ' (' + G.arms + ' bought) · 🏗️ plant: 🇺🇸🤝 +' + Pl.rel + ', 💾 ' + Pl.chips + ' · 🛡️ Defence and 💾 chips raise 🇺🇸🤝 each month</p>';
   }
   if (cn) {

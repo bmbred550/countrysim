@@ -121,6 +121,7 @@ function enactLaw(law) {
 // " · 🛡️ min now 16%": what a law in force does to budget minimums, for the news line when it passes.
 // Shared by every legislature: cat(id) gives the sector, minNow(id) its minimum with the law counted.
 function lawMinNote(law, cat, minNow) {
+  cat = cat || budgetSector; minNow = minNow || budgetMin; // default: the played engine's sectors (src/systems/sectors.js)
   var m = (law.fx || {}).min || law.min, out = ""; // laws: fx.min · China policies: min
   if (m) for (var id in m) { var c = cat(id); if (c) out += " · " + c.icon + " " + c.name + " min now " + minNow(id) + "%"; }
   return out;

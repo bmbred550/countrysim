@@ -23,8 +23,8 @@ document.getElementById("sheetDay").onclick=function(){var b=document.getElement
 function closeSheet(){document.getElementById("overlay").classList.remove("open");sheetKind="";renderDock();}
 
 function openScreen(k){
-  if(G&&G.mode==="cn"&&k!=="map"&&k!=="news"&&cnOpenScreen(k))return; // 🇨🇳 China mode screens (src/ui/china.js)
-  if(G&&G.mode==="tw"&&k!=="map"&&k!=="news"&&tpOpenScreen(k))return; // 🇹🇼 Taiwan mode screens (src/ui/taiwan-play.js)
+  var eng=G&&currentEngine(); // an engine's own screens (China, Taiwan: src/modes/)
+  if(eng&&eng.openScreen&&k!=="map"&&k!=="news"&&eng.openScreen(k))return;
   if(k==="map"){closeSheet();return;}
   if(k==="budget")openBudget(); else if(k==="economy")openEconomy();
   else if(k==="politics")openPolitics(); else if(k==="invest")openInvest();

@@ -2,86 +2,90 @@
 // game core (src/game-core.js), a classic script that reaches the engine through window.Engine and the
 // data through window.GameData.
 // Keep every ?v= number in index.html and src/ the same; bump it in each PR that changes a file.
-import { createRng, seedFromUrl } from "./engine/rng.js?v=65";
-import * as save from "./engine/save.js?v=65";
-import { createBus } from "./engine/events.js?v=65";
-import { createClock } from "./engine/clock.js?v=65";
-import { validateCountry, validateWorld } from "../data/schema.js?v=65";
-import us from "../data/countries/us.js?v=65";
-import mx from "../data/countries/mx.js?v=65";
-import cn from "../data/countries/cn.js?v=65";
-import de from "../data/countries/de.js?v=65";
-import tw from "../data/countries/tw.js?v=65";
-import { createGovernment } from "./gov/index.js?v=65";
-import world from "../data/world/countries.js?v=65";
-import worldDiplomacy from "../data/world/diplomacy.js?v=65";
-import laws from "../data/laws.js?v=65";
-import education from "../data/education.js?v=65";
-import journal from "../data/journal.js?v=65";
-import chinaPlay from "../data/china-play.js?v=65";
-import taiwan from "../data/taiwan.js?v=65";
-import taiwanPlay from "../data/taiwan-play.js?v=65";
-import twLaws from "../data/tw-laws.js?v=65";
-import aiProfiles from "../data/ai/profiles.js?v=65";
-import stories from "../data/stories/stories.js?v=65";
-import { ART, artForEventText } from "../data/art.js?v=65";
-import { initWorld, registerTiers, tierWorld } from "./sim/tiers.js?v=65";
+import { createRng, seedFromUrl } from "./engine/rng.js?v=68";
+import * as save from "./engine/save.js?v=68";
+import { createBus } from "./engine/events.js?v=68";
+import { createClock } from "./engine/clock.js?v=68";
+import { createModes } from "./engine/modes.js?v=68";
+import chinaEngine from "./modes/china.js?v=68";
+import taiwanEngine from "./modes/taiwan.js?v=68";
+import { validateCountry, validateWorld } from "../data/schema.js?v=68";
+import us from "../data/countries/us.js?v=68";
+import mx from "../data/countries/mx.js?v=68";
+import cn from "../data/countries/cn.js?v=68";
+import de from "../data/countries/de.js?v=68";
+import tw from "../data/countries/tw.js?v=68";
+import { createGovernment } from "./gov/index.js?v=68";
+import world from "../data/world/countries.js?v=68";
+import worldDiplomacy from "../data/world/diplomacy.js?v=68";
+import laws from "../data/laws.js?v=68";
+import education from "../data/education.js?v=68";
+import journal from "../data/journal.js?v=68";
+import chinaPlay from "../data/china-play.js?v=68";
+import taiwan from "../data/taiwan.js?v=68";
+import taiwanPlay from "../data/taiwan-play.js?v=68";
+import twLaws from "../data/tw-laws.js?v=68";
+import aiProfiles from "../data/ai/profiles.js?v=68";
+import stories from "../data/stories/stories.js?v=68";
+import { ART, artForEventText } from "../data/art.js?v=68";
+import { initWorld, registerTiers, tierWorld } from "./sim/tiers.js?v=68";
 // Game systems (rules). Each publishes its functions on window.
-import "./systems/influence.js?v=65";
-import "./systems/economy.js?v=65";
-import "./systems/budget.js?v=65";
-import "./systems/education.js?v=65";
-import "./systems/investment.js?v=65";
-import "./systems/values.js?v=65";
-import "./systems/lean.js?v=65";
-import "./systems/elections.js?v=65";
-import "./systems/impeachment.js?v=65";
-import "./systems/immigration.js?v=65";
-import "./systems/equity.js?v=65";
-import "./systems/diplomacy.js?v=65";
-import "./systems/intel.js?v=65";
-import "./systems/military.js?v=65";
-import "./systems/partners.js?v=65";
-import "./systems/congress.js?v=65";
-import "./systems/war.js?v=65";
-import "./systems/journal.js?v=65";
-import "./systems/taiwan.js?v=65";
-import "./systems/china.js?v=65";
-import "./systems/taiwan-play.js?v=65";
-import "./systems/tw-legislature.js?v=65";
+import "./systems/influence.js?v=68";
+import "./systems/economy.js?v=68";
+import "./systems/budget.js?v=68";
+import "./systems/sectors.js?v=68";
+import "./systems/education.js?v=68";
+import "./systems/investment.js?v=68";
+import "./systems/values.js?v=68";
+import "./systems/lean.js?v=68";
+import "./systems/elections.js?v=68";
+import "./systems/impeachment.js?v=68";
+import "./systems/immigration.js?v=68";
+import "./systems/equity.js?v=68";
+import "./systems/diplomacy.js?v=68";
+import "./systems/intel.js?v=68";
+import "./systems/military.js?v=68";
+import "./systems/partners.js?v=68";
+import "./systems/congress.js?v=68";
+import "./systems/war.js?v=68";
+import "./systems/journal.js?v=68";
+import "./systems/taiwan.js?v=68";
+import "./systems/china.js?v=68";
+import "./systems/taiwan-play.js?v=68";
+import "./systems/tw-legislature.js?v=68";
 // Computer-run countries (src/ai/) and the Global Journal (src/stories/): kept in their own folders.
-import "./ai/engine.js?v=65";
-import "./ai/actions.js?v=65";
-import "./stories/stories.js?v=65";
-import "./stories/approaches.js?v=65";
+import "./ai/engine.js?v=68";
+import "./ai/actions.js?v=68";
+import "./stories/stories.js?v=68";
+import "./stories/approaches.js?v=68";
 // Screens. Each publishes its functions on window.
-import "./ui/map-palette.js?v=65";
-import "./ui/hud.js?v=65";
-import "./ui/icons.js?v=65";
-import "./ui/postcard.js?v=65";
-import "./ui/motion.js?v=65";
-import "./ui/sheet.js?v=65";
-import "./ui/values.js?v=65";
-import "./ui/state.js?v=65";
-import "./ui/budget.js?v=65";
-import "./ui/economy.js?v=65";
-import "./ui/menu.js?v=65";
-import "./ui/invest.js?v=65";
-import "./ui/diplomacy.js?v=65";
-import "./ui/picker.js?v=65";
-import "./ui/partners.js?v=65";
-import "./ui/war.js?v=65";
-import "./ui/education.js?v=65";
-import "./ui/dossier.js?v=65";
-import "./ui/politics.js?v=65";
-import "./ui/congress.js?v=65";
-import "./ui/journal.js?v=65";
-import "./stories/ui.js?v=65";
-import "./ui/taiwan.js?v=65";
-import "./ui/taiwan-play.js?v=65";
-import "./ui/tw-legislature.js?v=65";
-import "./ui/china.js?v=65";
-import "./ui/start.js?v=65";
+import "./ui/map-palette.js?v=68";
+import "./ui/hud.js?v=68";
+import "./ui/icons.js?v=68";
+import "./ui/postcard.js?v=68";
+import "./ui/motion.js?v=68";
+import "./ui/sheet.js?v=68";
+import "./ui/values.js?v=68";
+import "./ui/state.js?v=68";
+import "./ui/budget.js?v=68";
+import "./ui/economy.js?v=68";
+import "./ui/menu.js?v=68";
+import "./ui/invest.js?v=68";
+import "./ui/diplomacy.js?v=68";
+import "./ui/picker.js?v=68";
+import "./ui/partners.js?v=68";
+import "./ui/war.js?v=68";
+import "./ui/education.js?v=68";
+import "./ui/dossier.js?v=68";
+import "./ui/politics.js?v=68";
+import "./ui/congress.js?v=68";
+import "./ui/journal.js?v=68";
+import "./stories/ui.js?v=68";
+import "./ui/taiwan.js?v=68";
+import "./ui/taiwan-play.js?v=68";
+import "./ui/tw-legislature.js?v=68";
+import "./ui/china.js?v=68";
+import "./ui/start.js?v=68";
 
 const bus = createBus();
 window.Engine = {
@@ -90,7 +94,12 @@ window.Engine = {
   save,
   bus,
   clock: createClock(bus),
+  modes: createModes(),
 };
+// Game engines other than the classic one (which src/game-core.js registers itself). A country picks one in
+// its data file (`play.engine`).
+window.Engine.modes.register("china", chinaEngine);
+window.Engine.modes.register("taiwan", taiwanEngine);
 
 const countries = { us, mx, cn, de, tw };
 const problems = validateWorld(world, countries);
@@ -109,6 +118,8 @@ window.GameData = { countries, validateCountry, validateWorld, worldDiplomacy, p
 // The player's country and its government rules (election cycle, game length, votes needed to win).
 if (!problems.length) {
   window.GameData.home = "us";
+  // The classic game's budget sectors come from the home country's data file (src/systems/budget.js).
+  window.BUDGET_CATS = countries[window.GameData.home].budget.sectors;
   window.GameData.foreign = "mx";
   window.Engine.gov = createGovernment(countries.us);
   window.Engine.createGovernment = createGovernment;
@@ -138,6 +149,6 @@ if (problems.length) {
 }
 
 const core = document.createElement("script");
-core.src = "src/game-core.js?v=65";
+core.src = "src/game-core.js?v=68";
 core.async = false;
 document.body.appendChild(core);

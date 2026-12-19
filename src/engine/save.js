@@ -3,7 +3,7 @@
 // a function that turns a save of that version into the next one.
 
 export const SAVE_KEY = "countrysim.save";
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 export const UPGRADES = {
   // Version 1 → 2 (restructure step 11): games gained G.world. Leave it empty; the world tier
@@ -36,6 +36,22 @@ export const UPGRADES = {
       for (const k of ["usIdeo", "valuesUS", "vStrUS", "mexGovIdeo", "valuesMX", "vStrMX", "mexShiftCount", "relation"]) delete G[k];
     }
     d.saveVersion = 7;
+    return d;
+  },
+  // Version 7 → 8 (world plan stage 5c): a China or Taiwan game's own state moves into the played country's
+  // record G.nations[G.mode]: provinces/regions (cnProv, twReg → regions), the Legislative Yuan (twLeg →
+  // legislature), the US action cooldowns (usCd → cd) and China's base-relation shift (cnBaseAdj → relAdj.cn).
+  7: (d) => {
+    const G = d.G;
+    if (G && G.mode && (G.cnProv || G.twReg)) {
+      const me = { regions: G.cnProv || G.twReg };
+      if (G.twLeg) me.legislature = G.twLeg;
+      if (G.usCd) me.cd = G.usCd;
+      if (G.cnBaseAdj != null) me.relAdj = { cn: G.cnBaseAdj };
+      G.nations = Object.assign(G.nations || {}, { [G.mode]: me });
+      for (const k of ["cnProv", "twReg", "twLeg", "usCd", "cnBaseAdj"]) delete G[k];
+    }
+    d.saveVersion = 8;
     return d;
   },
 };

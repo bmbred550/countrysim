@@ -11,6 +11,7 @@ export default {
   id: "cn",
   name: "China",
   flag: "🇨🇳",
+  play: { engine: "china", goal: "Survive two Party Congresses. Keep 33 provinces content." },
   playable: true,
   government: { type: "one-party", structure: "unitary", leader: { selection: "party-congress", electionEveryYears: 5, electionsToWin: 2, confidenceNeeded: 50 } },
   legislature: { chambers: ["National People's Congress"] },

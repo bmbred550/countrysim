@@ -13,27 +13,29 @@ function renderPartyPick(){
     b.onclick=function(){pendingParty=b.getAttribute("data-party");renderPartyPick();};});
 }
 
-// 🌍 Country picker: the United States (the classic game), China (China mode) or Taiwan (Taiwan mode).
+// 🌍 Country picker: every country whose data file has `play` (engine and goal), in data order.
 // Midnight Atlas (DESIGN.md): painted country cards (ART.countries) on the painted start poster
 // (ART.startPoster). Paintings load after the page is drawn; if one fails, the ink background stays.
-var COUNTRY_CARDS=[["us","🇺🇸 United States","Win five elections in ten years. Mexico is watching."],
-  ["cn","🇨🇳 China","Survive two Party Congresses. Keep 33 provinces content."],
-  ["tw","🇹🇼 Taiwan","Win two elections. Decide the independence question."]];
+function playableCountries(){
+  return Object.keys(GameData.countries).map(function(id){return GameData.countries[id];})
+    .filter(function(c){return c.play&&Engine.modes.forCountry(c);});}
+function countryCards(){return playableCountries().map(function(c){return[c.id,c.flag+" "+c.name,c.play.goal];});}
 function artUrl(path){return path?"url('"+path+"')":"none";}
 function renderCountryPick(){
   var art=window.ART||{countries:{}};
-  document.getElementById("countryPick").innerHTML=COUNTRY_CARDS.map(function(o){
+  document.getElementById("countryPick").innerHTML=countryCards().map(function(o){
     return '<button class="partybtn country-art'+(pendingCountry===o[0]?" sel":"")+'" data-country="'+o[0]+'" aria-pressed="'+(pendingCountry===o[0])+
       '" style="background-image:'+artUrl(art.countries[o[0]])+'"><h3>'+o[1]+'</h3><p>'+o[2]+'</p></button>';}).join("");
   var st=document.getElementById("start");
   if(art.startPoster&&!st.style.backgroundImage)st.style.backgroundImage=artUrl(art.startPoster);
   Array.prototype.forEach.call(document.querySelectorAll("[data-country]"),function(b){
     b.onclick=function(){pendingCountry=b.getAttribute("data-country");renderStances();};});
-  var cn=pendingCountry==="cn",tw=pendingCountry==="tw";
-  document.getElementById("usIntro").style.display=cn||tw?"none":"";
-  document.getElementById("cnIntro").style.display=cn?"":"none";
-  document.getElementById("twIntro").style.display=tw?"":"none";
-  document.getElementById("startBtn").textContent="▶ Start — Year 1 of 10"+(cn?" 🇨🇳":tw?" 🇹🇼":"");
+  // each engine has its own intro block in index.html (party and stance pickers, Party line, Taiwan party)
+  var eng=engineFor(pendingCountry);
+  Engine.modes.ids().forEach(function(id){var e=Engine.modes.get(id),el=e.intro&&document.getElementById(e.intro);
+    if(el)el.style.display=e===eng?"":"none";});
+  var c=GameData.countries[pendingCountry];
+  document.getElementById("startBtn").textContent="▶ Start — Year 1 of 10"+(pendingCountry!==GameData.home&&c?" "+c.flag:"");
 }
 
 function renderCnLines(){
@@ -69,6 +71,7 @@ function renderStances(){
 
 function refreshLoadBtn(){var d=readSave(),b=document.getElementById("loadBtn");
   b.style.display=d?"block":"none";
-  if(d){var m=Math.floor(d.G.day/30);b.textContent="💾 Continue — "+(d.G.mode==="cn"?"🇨🇳 ":d.G.mode==="tw"?"🇹🇼 ":"")+MONTHS[m%12]+" Y"+(1+Math.floor(m/12));}}
+  if(d){var m=Math.floor(d.G.day/30);var pc=GameData.countries[playedId(d.G)];
+    b.textContent="💾 Continue — "+(pc&&pc.id!==GameData.home?pc.flag+" ":"")+MONTHS[m%12]+" Y"+(1+Math.floor(m/12));}}
 
-Object.assign(window, { renderCountryPick, renderCnLines, renderTwParties, renderPartyPick, renderStances, refreshLoadBtn });
+Object.assign(window, { playableCountries, countryCards, renderCountryPick, renderCnLines, renderTwParties, renderPartyPick, renderStances, refreshLoadBtn });

@@ -4,7 +4,7 @@
 // style: reads and writes G by name and publishes its functions on window. Randomness only through rnd(), only
 // in a Taiwan game.
 //
-// State (G.twLeg, created on first use, so older Taiwan saves get one on load): seats [{p:"green"|"blue",
+// State (the played country's record: myNation().legislature, created on first use, so older Taiwan saves get one on load): seats [{p:"green"|"blue",
 // mod}] ×20, nextBill (day), bill (the one being debated or null), laws [{id, until}], propCd (days until the
 // player can propose again), passed / failed (counts).
 // Bill: {id, by: "you"|"both"|party id, day, voteDay, nextDrift, lean[20], base[20], lobbied[20], lobbyN, want}
@@ -28,11 +28,12 @@ function tpMakeSeats(mine) {
 function tpSeatsFromShare(share) { return clamp(Math.round(TPL_SEATS * share / 100), 6, 14); }
 
 function tpLeg() {
-  if (G.twLeg) return G.twLeg;
-  G.twLeg = { seats: tpMakeSeats(tpSeatsFromShare(tpNationalShare())), nextBill: G.day + 120, bill: null, laws: [], propCd: 0, passed: 0, failed: 0 };
-  return G.twLeg;
+  var me = myNation();
+  if (me.legislature) return me.legislature;
+  me.legislature = { seats: tpMakeSeats(tpSeatsFromShare(tpNationalShare())), nextBill: G.day + 120, bill: null, laws: [], propCd: 0, passed: 0, failed: 0 };
+  return me.legislature;
 }
-function tpLegBill() { return G && G.mode === "tw" && G.twLeg ? G.twLeg.bill : null; }
+function tpLegBill() { return G && G.mode === "tw" && myNation().legislature ? myNation().legislature.bill : null; }
 function tpLegCount(p) { return tpLeg().seats.filter(function (s) { return s.p === p; }).length; }
 function tpLegMajority() { var m = tpLegCount(G.party); return m > 10 ? G.party : m < 10 ? tpOtherParty(G.party) : null; }
 function tpLawInForce(id) { return tpLeg().laws.some(function (l) { return l.id === id; }); }
@@ -96,19 +97,19 @@ function tpEnactLaw(law) {
   if (o.chips) G.chips = clamp(G.chips + o.chips, 0, 100);
   c.laws.push({ id: law.id, until: G.day + law.years * 360 });
   if (G.taiwan) G.taiwan.actual = twActualNow(G.taiwan);
-  return lawMinNote(law, tpSector, tpSectorMin);
+  return lawMinNote(law);
 }
 
 // Sum of the laws in force; all zero (×1) when none is in force.
 function tpLawFx() {
   var fx = { growth: 0, infl: 0, revenue: 0, usMo: 0, cnMo: 0, polAut: 0, econAut: 0, mainland: 1, infMul: 1, min: {} };
-  if (!G || G.mode !== "tw" || !G.twLeg) return fx;
-  G.twLeg.laws.forEach(function (l) {
+  if (!G || G.mode !== "tw" || !myNation().legislature) return fx;
+  myNation().legislature.laws.forEach(function (l) {
     var f = (tpLawById(l.id) || {}).fx || {};
     ["growth", "infl", "revenue", "usMo", "cnMo", "polAut", "econAut"].forEach(function (k) { if (f[k]) fx[k] += f[k]; });
     if (f.mainland != null) fx.mainland *= f.mainland;
     if (f.infMul) fx.infMul *= f.infMul;
-    if (f.min) for (var k in f.min) fx.min[k] = (fx.min[k] || 0) + f.min[k]; // budget minimum % points (tpSectorMin)
+    if (f.min) for (var k in f.min) fx.min[k] = (fx.min[k] || 0) + f.min[k]; // budget minimum % points (budgetMin)
   });
   return fx;
 }
@@ -204,7 +205,7 @@ function tpTickLeg() {
   var gone = [], left = c.laws.filter(function (l) { if (G.day < l.until) return true; gone.push(tpLawById(l.id)); return false; });
   if (gone.length) {
     c.laws = left; if (G.taiwan) G.taiwan.actual = twActualNow(G.taiwan);
-    gone.forEach(function (law) { news("🏛️ " + law.icon + " " + law.name + " expired." + lawMinNote(law, tpSector, tpSectorMin).replace(/ now /g, " back to ")); });
+    gone.forEach(function (law) { news("🏛️ " + law.icon + " " + law.name + " expired." + lawMinNote(law).replace(/ now /g, " back to ")); });
   }
   if (c.bill) {
     if (G.day >= c.bill.nextDrift) { tpDriftBill(c.bill); c.bill.nextDrift += TPL_DRIFT; }
