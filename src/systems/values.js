@@ -42,24 +42,24 @@ window.VAL_STR0={trade:[.55,.58],econ:[.48,.46],imm:[.62,.40],fed:[.38,.50],
 /* ================= DERIVED ================= */
 function mexIdeo(){var p=0,s=0;MX.forEach(function(x){p+=x.pop;s+=x.pop*x.ideo;});return s/p;}
 
-function gap(){return Math.abs(G.usIdeo-mexIdeo());}
+function gap(){return Math.abs(HN().ideo-mexIdeo());}
 
 function relGain(x){return x*(1+0.15*G.spyLvl);}
 
 /* values alignment */
 function valuesNet(){var net=0,matches=0,clashes=0;
-  VALUES.forEach(function(v){if(G.valuesUS[v.id]===G.valuesMX[v.id]){net+=0.20*v.sal;matches++;}
+  VALUES.forEach(function(v){if(HN().values[v.id]===FN().values[v.id]){net+=0.20*v.sal;matches++;}
     else{net-=0.24*v.sal;clashes++;}});
   return{net:net,matches:matches,clashes:clashes};}
 
 function relationCap(){var vn=valuesNet();return clamp(52+vn.net*9,8,95);}
 
-function usVal(id){return G.valuesUS[id];}
+function usVal(id){return HN().values[id];}
 
 /* ---- values reform ---- */
 function reformPreview(v){
-  var cur=G.valuesUS[v.id],next=1-cur;
-  var matchNow=cur===G.valuesMX[v.id],matchNext=next===G.valuesMX[v.id];
+  var cur=HN().values[v.id],next=1-cur;
+  var matchNow=cur===FN().values[v.id],matchNext=next===FN().values[v.id];
   var driftDelta=((matchNext?0.20:-0.24)-(matchNow?0.20:-0.24))*v.sal;
   var preferred=v.us[G.stance.id];
   var appr=next===preferred?2:(G.stance.id==="balanced"?-2:-4);
@@ -73,7 +73,7 @@ function reformPreview(v){
 function doReform(id){
   var v=valById(id),p=reformPreview(v);
   if(G.influence<p.cost||G.reformCd>0){toast("Need ◆"+p.cost+" · ⏳ reform");return;}
-  G.influence-=p.cost;G.reformCd=180;G.valuesUS[id]=p.next;G.vStrUS[id]=0.18;
+  G.influence-=p.cost;G.reformCd=180;HN().values[id]=p.next;HN().vStr[id]=0.18;
   G.approval=clamp(G.approval+p.appr,2,96);pendingReform=null;
   news("⚖️ 🇺🇸 → "+(p.next===0?v.a:v.b)+". 🤝 drift "+sgn(p.driftDelta,2)+"/mo, 👍 "+sgn(p.appr)+".");
   hint("⚖️ "+valuesNet().matches+"✓/"+valuesNet().clashes+"✗ — 🤝 cap "+Math.round(relationCap())+".");
@@ -84,11 +84,11 @@ function doReform(id){
 function driftValuesToward(platform,strength){
   var changed=[];
   VALUES.forEach(function(v){
-    if(G.valuesUS[v.id]!==platform[v.id]){
-      G.vStrUS[v.id]-=strength;
-      if(G.vStrUS[v.id]<0.12){G.valuesUS[v.id]=platform[v.id];G.vStrUS[v.id]=0.18;
+    if(HN().values[v.id]!==platform[v.id]){
+      HN().vStr[v.id]-=strength;
+      if(HN().vStr[v.id]<0.12){HN().values[v.id]=platform[v.id];HN().vStr[v.id]=0.18;
         changed.push(v.icon+" "+(platform[v.id]===0?v.a:v.b));}
-    }else G.vStrUS[v.id]=clamp(G.vStrUS[v.id]+0.05,0.05,0.92);
+    }else HN().vStr[v.id]=clamp(HN().vStr[v.id]+0.05,0.05,0.92);
   });
   return changed;
 }

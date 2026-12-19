@@ -25,7 +25,7 @@ function openInvest(){
       '/🏛️'+govShareW().toFixed(1)+') · 🚧 border <b>'+borderShare().toFixed(1)+'%</b> · 🧭 gap <b>'+
       Math.round(gap())+'</b> · 😠 <b>'+Math.round(G.grievance)+'</b>/100 · 💵→💰 <b class="up">'+
       fmt(G.lastDiv,1)+'/mo</b> · 🏢 💵 '+fmt(G.lastPrivDiv,1)+'/mo'+
-      (G.relation<=-60?' · <b class="down">🚫 BANNED (🤝≤−60)</b>':"")+'</p>'+
+      (G.relations[HF_PAIR]<=-60?' · <b class="down">🚫 BANNED (🤝≤−60)</b>':"")+'</p>'+
       '<div class="tabs">'+sorts.map(function(x){
         return '<button data-sort="'+x[0]+'" class="'+(sortMode===x[0]?"sel":"")+'">'+x[1]+'</button>';}).join("")+'</div>';
     h+=list.map(function(st){

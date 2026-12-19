@@ -103,8 +103,8 @@ function renderHUD(){
    '<span class="stat hud2" title="Economy: GDP growth / inflation / Fed rate — tap 📈 Economy"><small>📈 ECON</small>'+
      G.econ.growth.toFixed(1)+'% · 🔥<span class="'+(G.econ.infl>4?"down":"")+'">'+G.econ.infl.toFixed(1)+
      '%</span> · 🏦'+G.econ.fed.toFixed(2)+'%</span>'+
-   '<span class="stat hud2" title="Relation with Mexico"><small>'+hudIcon("relation", "🤝")+'</small>'+relFace()+' '+Math.round(G.relation)+
-     (G.relation<=-60?' <span class="down">🚫</span>':"")+'</span>'+
+   '<span class="stat hud2" title="Relation with Mexico"><small>'+hudIcon("relation", "🤝")+'</small>'+relFace()+' '+Math.round(G.relations[HF_PAIR])+
+     (G.relations[HF_PAIR]<=-60?' <span class="down">🚫</span>':"")+'</span>'+
    '<span class="stat hud2" title="Illegal immigration flow index (100 = start)"><small>🚧</small><span class="'+
      (imm>110?"down":imm<75?"up":"")+'">'+Math.round(imm)+'</span></span>'+
    (G.lastDiv>=0.05?'<span class="stat hud2" title="Dividends"><small>💵</small>'+fmt(G.lastDiv,1)+'/mo</span>':"")+

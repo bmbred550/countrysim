@@ -19,9 +19,9 @@ function valuesHTML(editable){
     '<span class="sm mut" style="align-self:center">tap = effects · flag = other '+US_DATA.flag+'/'+MX_DATA.flag+'</span></div>'+
     '<div class="eu5stack">';
   h+=VALUES.map(function(v){
-    var us=G.valuesUS[v.id],mx=G.valuesMX[v.id],match=us===mx;
-    var side=view===HOME?us:mx, str=view===HOME?G.vStrUS[v.id]:G.vStrMX[v.id];
-    var oSide=view===HOME?mx:us, oStr=view===HOME?G.vStrMX[v.id]:G.vStrUS[v.id];
+    var us=HN().values[v.id],mx=FN().values[v.id],match=us===mx;
+    var side=view===HOME?us:mx, str=view===HOME?HN().vStr[v.id]:FN().vStr[v.id];
+    var oSide=view===HOME?mx:us, oStr=view===HOME?FN().vStr[v.id]:HN().vStr[v.id];
     var oFlag=view===HOME?MX_DATA.flag:US_DATA.flag;
     var hues=VAL_SCENE[v.id], icons=VAL_POLE_ICON[v.id];
     // Midnight Atlas: Cucu's painted strip over the old gradient (the gradient shows if the file fails)
@@ -97,8 +97,8 @@ function reformCardHTML(){
       return d.cat.icon+' '+d.cat.name+' ×'+d.from.toFixed(2)+' → <b class="'+
         (d.to>=d.from?"up":"down")+'">×'+d.to.toFixed(2)+'</b>';}).join(" · ")+
       ' <span class="sm mut">(lean 0.18 → consolidates)</span><br>':"")+
-    (p.next===G.valuesMX[v.id]?'✓ = 🇲🇽 ('+(G.valuesMX[v.id]===0?v.a:v.b)+') ▲':
-      '✗ ≠ 🇲🇽 ('+(G.valuesMX[v.id]===0?v.a:v.b)+') ▼')+'</div>'+
+    (p.next===FN().values[v.id]?'✓ = 🇲🇽 ('+(FN().values[v.id]===0?v.a:v.b)+') ▲':
+      '✗ ≠ 🇲🇽 ('+(FN().values[v.id]===0?v.a:v.b)+') ▼')+'</div>'+
     '<div class="btnrow"><button id="reformConfirm" class="primary">✅ Reform ◆'+p.cost+'</button>'+
     '<button id="reformCancel">Cancel</button></div></div>';
 }

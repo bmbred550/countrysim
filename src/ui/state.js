@@ -105,14 +105,14 @@ function openState(s){
          '<div><small>💼 STOCK</small>🏢 '+fmt(s.invPriv,1)+' · 🏛️ '+fmt(s.invGov,1)+
           splitBarHTML(s.invPriv,s.invGov,"Private vs government investment stock")+'</div>')+
    '</div>';
-  h+='<h3 style="margin:14px 0 2px">🧭</h3>'+spectrumHTML([["📍",s.ideo],["🇺🇸",G.usIdeo],["🇲🇽",mexIdeo()]])+
-     '<div class="sm mut">📍 here · 🇺🇸 '+sgn(G.usIdeo)+' · 🇲🇽 avg '+Math.round(mexIdeo())+'</div>';
+  h+='<h3 style="margin:14px 0 2px">🧭</h3>'+spectrumHTML([["📍",s.ideo],["🇺🇸",HN().ideo],["🇲🇽",mexIdeo()]])+
+     '<div class="sm mut">📍 here · 🇺🇸 '+sgn(HN().ideo)+' · 🇲🇽 avg '+Math.round(mexIdeo())+'</div>';
   if(isMX&&intelOn()){
     var resist=s.sent<0?"high (😊▼ drift½)":"normal";
     var drift=s.share<10?"weak (<10%)":s.share<30?"med.":"strong (≥30%)";
     h+='<div class="card goldcard" style="margin-top:10px"><h3>🛰 Intel — '+s.n+'</h3><div class="why">'+
       'Resist: <b>'+resist+'</b> · 🧭 drift: <b>'+drift+'</b><br>'+
-      '⚔ start 🔥: <b>'+(s.occ?Math.round(s.occ.unrest):Math.round(clamp(34+Math.abs(s.ideo-G.usIdeo)*0.18-s.sent*0.15,22,68)))+
+      '⚔ start 🔥: <b>'+(s.occ?Math.round(s.occ.unrest):Math.round(clamp(34+Math.abs(s.ideo-HN().ideo)*0.18-s.sent*0.15,22,68)))+
       '</b> · 😊 '+Math.round(s.sent)+'</div></div>';
   }
   if(isMX&&s.occ){
@@ -134,18 +134,18 @@ function openState(s){
         fmt(s.out*0.35,1)+', 🔥+11'+(s.extractCd>0?" · ⏳ "+durStr(s.extractCd):"")+')</button>')+
       '<button data-occ="withdraw">🕊️ Hand back (🤝+9)</button></div>'+
       (!o.integrated?
-        (o.unrest<30&&Math.abs(s.ideo-G.usIdeo)<35?
+        (o.unrest<30&&Math.abs(s.ideo-HN().ideo)<35?
           '<div class="btnrow"><button data-occ="integrate" class="primary">🗳️ Integrate ◆6 — '+
           integrationOdds(s)+'%</button></div><p class="sm mut">✓ 🇺🇸 territory, 🔥½ · ✗ 🔥+24</p>'
            :'<p class="sm mut">🗳️ Integrate 🔒: 🔥&lt;30 (now '+Math.round(o.unrest)+
-           ') · gap&lt;35 (now '+Math.round(Math.abs(s.ideo-G.usIdeo))+'). 🏛️ civic → there.</p>')
+           ') · gap&lt;35 (now '+Math.round(Math.abs(s.ideo-HN().ideo))+'). 🏛️ civic → there.</p>')
         :"")+
       '</div>';
   }
   if(isMX&&!s.occ){
     var divGovNow=s.shareGov/100*s.out*0.10*s.ret, divPrivNow=s.sharePriv/100*s.out*0.10*s.ret;
     h+='<div class="card" style="margin-top:12px"><h3>💼 Invest 🏢/🏛️</h3>';
-    if(pp.banned)h+='<p class="down"><b>🚫 BANNED</b> — 🤝 '+Math.round(G.relation)+
+    if(pp.banned)h+='<p class="down"><b>🚫 BANNED</b> — 🤝 '+Math.round(G.relations[HF_PAIR])+
       ' ≤ −60. Fix 🤝 first (aid/summit/🕊️/⚖️/sell).</p>';
     else{
       h+='<div class="why">🏷️/1%: <b class="gold">'+fmt(pp.per1,2)+'</b><br>'+
