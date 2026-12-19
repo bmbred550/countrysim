@@ -62,7 +62,7 @@ function tpTileVal(s) {
 function tpRenderMap() {
   if (["vote", "econ", "invest"].indexOf(tpMapMode) < 0) tpMapMode = "vote";
   var modes = [["vote", "🗳️", "Vote"], ["econ", "🏭", "Development"], ["invest", "💼", "Investment"]];
-  var h = '<div class="mapwrap"><div class="panel"><div class="maphead"><h2>🇹🇼 Taiwan</h2><span class="modes">' + modes.map(function (m) {
+  var h = '<div class="mapwrap"' + mapBackdrop("tw") + '><div class="panel"><div class="maphead"><h2>🇹🇼 Taiwan</h2><span class="modes">' + modes.map(function (m) {
     return '<button data-tpmode="' + m[0] + '" class="' + (tpMapMode === m[0] ? "sel" : "") + '" title="' + m[2] + '" aria-label="' + m[2] + '">' + m[1] + '</button>';
   }).join("") + '</span></div>' +
     '<div class="tilegrid" style="grid-template-columns:repeat(8,1fr)" aria-label="Taiwan tile map">' + tpReg().map(function (s) {

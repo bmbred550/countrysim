@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" role="img" aria-label="Night Atlas backdrop, United States: contour rings and faint stars">
+  <!-- Decorative map-table backdrop. Use at low opacity behind the tile grid,
+       or inline the paths. Colours: parchment contour, brass stars. -->
+  <g fill="none" stroke="#f2e6c9" stroke-width="1.4">
+    <ellipse cx="400" cy="250" rx="150" ry="96" opacity=".16"/>
+    <ellipse cx="400" cy="250" rx="235" ry="152" opacity=".12"/>
+    <ellipse cx="400" cy="250" rx="325" ry="212" opacity=".09"/>
+    <ellipse cx="400" cy="250" rx="405" ry="266" opacity=".06"/>
+    <path d="M0 120 C180 92 300 150 470 122 C620 98 710 128 800 108" opacity=".10"/>
+    <path d="M0 402 C170 372 320 428 480 398 C620 372 720 402 800 384" opacity=".10"/>
+  </g>
+  <g fill="#c9a45c">
+    <path d="M96 74l2.4 5.6 6 .7-4.4 4.1 1.2 5.9-5.2-3-5.2 3 1.2-5.9-4.4-4.1 6-.7Z" opacity=".55"/>
+    <path d="M692 62l2 4.7 5 .6-3.7 3.5 1 5-4.3-2.5-4.3 2.5 1-5L685 67.3l5-.6Z" opacity=".45"/>
+    <path d="M724 438l2 4.7 5 .6-3.7 3.5 1 5-4.3-2.5-4.3 2.5 1-5-3.7-3.5 5-.6Z" opacity=".4"/>
+    <circle cx="150" cy="452" r="2.4" opacity=".5"/><circle cx="640" cy="150" r="2" opacity=".45"/>
+    <circle cx="250" cy="60" r="1.8" opacity=".4"/><circle cx="560" cy="468" r="2.2" opacity=".45"/>
+  </g>
+</svg>

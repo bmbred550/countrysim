@@ -80,7 +80,7 @@ function cnRenderMap() {
   var tw = cnMapView === "tw" && window.twCnMapHTML;
   var views = '<span class="modes">' + [["cn", "🇨🇳", "China"], ["tw", "🇹🇼", "Taiwan"]].map(function (v) {
     return '<button data-cnview="' + v[0] + '" class="' + (cnMapView === v[0] ? "sel" : "") + '" title="' + v[2] + '" aria-label="' + v[2] + ' map">' + v[1] + '</button>'; }).join("") + '</span>';
-  var h = '<div class="mapwrap"><div class="panel"><div class="maphead">' + views + (tw ? '<h2>🏭 Mainland investment</h2>' : '<span class="modes">' + modes.map(function (m) {
+  var h = '<div class="mapwrap"' + mapBackdrop(tw ? "tw" : "cn") + '><div class="panel"><div class="maphead">' + views + (tw ? '<h2>🏭 Mainland investment</h2>' : '<span class="modes">' + modes.map(function (m) {
     return '<button data-cnmode="' + m[0] + '" class="' + (cnMapMode === m[0] ? "sel" : "") + '" title="' + m[2] + '" aria-label="' + m[2] + '">' + m[1] + '</button>';
   }).join("") + '</span>') + '</div>' + (tw ? twCnMapHTML() :
     '<div class="tilegrid" style="grid-template-columns:repeat(10,1fr)" aria-label="China tile map">' + cnProv().map(cnTileHTML).join("") + '</div>' +

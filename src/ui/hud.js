@@ -76,7 +76,7 @@ function renderHUD(){
    '<div class="stat" id="clockbox"><span class="date">'+hudIcon("clock", "📅")+' '+dateStr()+'</span>'+
    '<span class="sm mut">Y'+(1+Math.floor(G.month/12))+'/10 · M'+(G.month+1)+'/120</span>'+
    '<div id="termbar"><div id="termfill" style="width:'+Math.min(100,G.day/TOTAL_DAYS*100)+'%"></div></div></div>'+
-   '<span class="stat" title="President and party"><small>🏛️ PRES.</small>'+PARTIES[G.party].icon+' '+
+   '<span class="stat hud2" title="President and party"><small>🏛️ PRES.</small>'+PARTIES[G.party].icon+' '+
      G.presidentName+' · '+PARTIES[G.party].short+'</span>'+
    '<span class="stat" title="Five must-win elections: end of Years 2, 4, 6, 8, 10"><small>🗳️ '+
      Math.min(5,G.electionsWon+1)+'/5</small>'+(G.over?"—":daysToElection()+"d")+'</span>'+
@@ -93,15 +93,16 @@ function renderHUD(){
    '<span class="stat goldstat" title="Treasury"><small>'+hudIcon("treasury", "💰")+'</small>'+naCount("treasury",G.treasury,"money","v "+(G.treasury<0?"down":""))+' <span class="sm '+(G.lastNet>=0?"up":"down")+'">'+sgn(G.lastNet,1)+'/mo</span></span>'+
    '<span class="stat" title="◆ influence — 👍25%→+0.2/mo · 50%→+1.0 · 75%→+1.5 · max ~1.6 ⚖️ (cap ◆24)'+(G.defectorDebuff>0.5?' · 🔀 debuff cuts gain':"")+'"><small>'+hudIcon("influence", "◆")+'</small>'+naCount("influence",G.influence,"floor")+' <span class="sm mut">+'+influenceRate().toFixed(1)+'/mo</span></span>'+
    '<span class="stat" title="Approval — higher 👍 = faster ◆ growth"><small>'+hudIcon("approval", "👍")+'</small>'+naCount("approval",G.approval,"pct",G.approval<35?"down":"")+'</span>'+
-   '<span class="stat" title="Economy: GDP growth / inflation / Fed rate — tap 📈 Economy"><small>📈 ECON</small>'+
+   '<span class="stat hud2" title="Economy: GDP growth / inflation / Fed rate — tap 📈 Economy"><small>📈 ECON</small>'+
      G.econ.growth.toFixed(1)+'% · 🔥<span class="'+(G.econ.infl>4?"down":"")+'">'+G.econ.infl.toFixed(1)+
      '%</span> · 🏦'+G.econ.fed.toFixed(2)+'%</span>'+
-   '<span class="stat" title="Relation with Mexico"><small>'+hudIcon("relation", "🤝")+'</small>'+relFace()+' '+Math.round(G.relation)+
+   '<span class="stat hud2" title="Relation with Mexico"><small>'+hudIcon("relation", "🤝")+'</small>'+relFace()+' '+Math.round(G.relation)+
      (G.relation<=-60?' <span class="down">🚫</span>':"")+'</span>'+
-   '<span class="stat" title="Illegal immigration flow index (100 = start)"><small>🚧</small><span class="'+
+   '<span class="stat hud2" title="Illegal immigration flow index (100 = start)"><small>🚧</small><span class="'+
      (imm>110?"down":imm<75?"up":"")+'">'+Math.round(imm)+'</span></span>'+
-   (G.lastDiv>=0.05?'<span class="stat" title="Dividends"><small>💵</small>'+fmt(G.lastDiv,1)+'/mo</span>':"")+
+   (G.lastDiv>=0.05?'<span class="stat hud2" title="Dividends"><small>💵</small>'+fmt(G.lastDiv,1)+'/mo</span>':"")+
 
+   '<button class="stat hudmore" id="hudMore" aria-expanded="'+document.body.classList.contains("hud-more")+'" title="More stats: president, economy, Mexico, immigration" aria-label="More stats">'+(document.body.classList.contains("hud-more")?"▴":"⋯")+'</button>'+
    '<span class="speed"><button id="btnDay" title="Advance one day">+Day ▸</button>'+
    '<button id="btnPause" aria-label="Pause" class="'+(speed===0?"sel":"")+'">⏸</button>'+
    '<button data-speed="1" class="'+(speed===1?"sel":"")+'" title="Play: days tick by">▶</button>'+
@@ -112,6 +113,7 @@ function renderHUD(){
   var hb=document.getElementById("hudBill");if(hb)hb.onclick=function(){openDebate();};
   var hi=document.getElementById("hudImp");if(hi)hi.onclick=function(){politicsTab="impeach";openPolitics();};
   var hc=document.getElementById("hudCrisis");if(hc)hc.onclick=function(){openBudget();};
+  document.getElementById("hudMore").onclick=function(){document.body.classList.toggle("hud-more");renderHUD();};
   var hn=document.getElementById("hudInc");if(hn)hn.onclick=function(){openWar();};
   document.getElementById("btnDay").onclick=function(){setSpeed(0);if(reshowEvent())return;tickDay();};
   document.getElementById("btnPause").onclick=function(){setSpeed(0);};
@@ -125,7 +127,7 @@ function renderMap(){
   var modes=[["political","🗳️","Political / election map"],["ideo","🧭","Ideology"],
     ["share","🇺🇸 %","Share / control"],["econ","🏭","Development"],["sent","😊","Sentiment / unrest"]];
   var pv=mapView!=="NA"?mapView:null,pd=pv?partnerData(pv):null;
-  var h='<div class="mapwrap"><div class="panel">'+
+  var h='<div class="mapwrap"'+mapBackdrop(pv||"us")+'><div class="panel">'+
    '<div class="tabs" role="tablist" aria-label="Map country">'+[["NA","🇺🇸🇲🇽","United States and Mexico"]].concat(
      partnerIds().map(function(id){var d=partnerData(id);return[id,d.flag,d.name];})).map(function(t){
        return '<button role="tab" aria-selected="'+(mapView===t[0])+'" data-mapview="'+t[0]+'" class="'+(mapView===t[0]?"sel":"")+
@@ -136,9 +138,13 @@ function renderMap(){
    (pd?'<div class="tilegrid" style="grid-template-columns:repeat('+partnerMapCols(pv)+',1fr)" aria-label="'+pd.name+' tile map">'+
        partnerRegions(pv).map(tileHTML).join("")+'</div>'+
        '<div class="sm mut" style="text-align:center;margin-top:6px">'+(pd.mapNote||"")+'</div>'
-     :'<div class="tilegrid" aria-label="United States tile map">'+US.map(tileHTML).join("")+'</div>'+
-   '<div class="borderline">🚧 US–MEXICO BORDER 🚧</div>'+
-   '<div class="tilegrid" aria-label="Mexico tile map">'+MX.map(tileHTML).join("")+'</div>')+
+     :'<div class="tilegrid" aria-label="United States tile map">'+US.map(tileHTML).join("")+
+       '<span class="ma-ocean" style="grid-column:1/4;grid-row:5/7" aria-hidden="true">Pacific<br>Ocean</span>'+
+       '<span class="ma-ocean" style="grid-column:10/13;grid-row:6/8" aria-hidden="true">Atlantic<br>Ocean</span></div>'+
+   // Midnight Atlas board: Mexico sits in a dashed brass frame below the US (the frame is the border)
+   '<div class="ma-mexico'+(mapMode==="political"?" recede":"")+'" role="group" aria-label="Mexico, across the US–Mexico border">'+
+   '<div class="tilegrid" aria-label="Mexico tile map">'+MX.map(tileHTML).join("")+'</div>'+
+   '<span class="ma-mexico-label" aria-hidden="true">Mexico</span></div>')+
    '</div></div>';
   var _main=document.getElementById("main"),_st=_main.scrollTop;
   _main.innerHTML=h;_main.scrollTop=_st;
