@@ -24,9 +24,9 @@ function tpRenderHUD() {
     '<span class="stat" title="President of Taiwan and your party"><small>🇹🇼 PRESIDENT</small>' + party.icon + ' You · ' + party.name + '</span>' +
     '<span class="stat" title="Presidential elections in Year 4 and Year 8; 50% of the vote wins"><small>🗳️ ' + Math.min(2, G.termsWon + 1) + '/2</small>' +
       (G.over || G.termsWon >= 2 ? "—" : left + "d") + ' · <span class="' + (share >= 50 ? "up" : "down") + '">' + share.toFixed(1) + '%</span></span>' +
-    '<span class="stat" title="👍 Approval"><small>' + hudIcon("approval", "👍") + '</small><span class="' + (G.approval < 45 ? "down" : "up") + '">' + Math.round(G.approval) + '%</span></span>' +
-    '<span class="stat goldstat" title="Treasury"><small>' + hudIcon("treasury", "💰") + '</small><span class="v">' + fmt(G.treasury) + '</span> <span class="sm ' + (G.lastNet >= 0 ? "up" : "down") + '">' + sgn(G.lastNet, 1) + '/mo</span></span>' +
-    '<span class="stat" title="◆ political capital — grows faster with 👍 approval (cap ◆24)"><small>' + hudIcon("influence", "◆") + '</small>' + Math.floor(G.influence) + ' <span class="sm mut">+' + tpInfluenceRate().toFixed(1) + '/mo</span></span>' +
+    '<span class="stat" title="👍 Approval"><small>' + hudIcon("approval", "👍") + '</small>' + naCount("approval", G.approval, "pct", G.approval < 45 ? "down" : "up") + '</span>' +
+    '<span class="stat goldstat" title="Treasury"><small>' + hudIcon("treasury", "💰") + '</small>' + naCount("treasury", G.treasury, "money", "v") + ' <span class="sm ' + (G.lastNet >= 0 ? "up" : "down") + '">' + sgn(G.lastNet, 1) + '/mo</span></span>' +
+    '<span class="stat" title="◆ political capital — grows faster with 👍 approval (cap ◆24)"><small>' + hudIcon("influence", "◆") + '</small>' + naCount("influence", G.influence, "floor") + ' <span class="sm mut">+' + tpInfluenceRate().toFixed(1) + '/mo</span></span>' +
     (window.tpLegChipHTML ? tpLegChipHTML() : "") +
     (G.invadeAt ? '<button class="stat chip down" id="tpThreat" title="Unprotected: invasion threat"><small>⚠️ UNPROTECTED</small>' + Math.max(0, G.invadeAt - G.day) + 'd</button>' : "") +
     '<span class="stat" title="Economy: growth / inflation / jobless"><small>📈 ECON</small>' + e.growth.toFixed(1) + '% · 🔥' + e.infl.toFixed(1) + '% · 👷' + e.unemp.toFixed(1) + '%</span>' +
@@ -35,6 +35,7 @@ function tpRenderHUD() {
     '<button data-speed="1" class="' + (speed === 1 ? "sel" : "") + '" title="Play: days tick by">▶</button>' +
     '<button data-speed="2" class="' + (speed === 2 ? "sel" : "") + '" title="Faster">▶▶</button>' +
     '<button data-speed="3" class="' + (speed === 3 ? "sel" : "") + '" title="Fastest">⏩</button></span>';
+  naAnimateCounts();
   document.getElementById("btnDay").onclick = function () { setSpeed(0); if (reshowEvent()) return; tickDay(); };
   document.getElementById("btnPause").onclick = function () { setSpeed(0); };
   if (document.getElementById("tpHudBill")) document.getElementById("tpHudBill").onclick = function () { tpOpenDebate(); };

@@ -43,6 +43,7 @@ The game is a no-build set of files served as-is by GitHub Pages. See `ARCHITECT
 - `src/game-core.js` — shared state (`G`, `US`, `MX`, UI vars), the data adapter, `freshGame()`, the daily turn (`tickDay()`, `monthEnd()`, `maybeEvent()`), save/load wiring, speed, start-up, `window.__game` for tests.
 - `tests/` — `checks.js` (the checks), `run.mjs` (headless Chromium, run on every PR by `.github/workflows/test.yml`), `index.html` (same checks in any browser at `/tests/`), `golden/*.json` (recorded runs: `seed1` passive Democrat game, `actions1` a run using most player actions). Moves and refactors must keep the golden runs identical; a deliberate balance change re-records them with `UPDATE_GOLDEN=1 node tests/run.mjs` and says so in the PR.
 - `legacy/index.html` — frozen pre-restructure single file. Never edit it.
+- `src/ui/motion.js` — Midnight Atlas motion (tile flip `naFlipFor`, HUD counts `naCount`/`naAnimateCounts`; reveal is CSS `.na-reveal` in `resultsMapHTML`); UI-only, off under `prefers-reduced-motion`.
 - `data/art.js` + `assets/` — Midnight Atlas paintings (WebP) and their manifest (`window.ART`); set paths from JS, never CSS `url()`; always keep an ink fallback.
 - `README.md` (player-facing only), `GRAPHICS.md` (visual style), `.nojekyll` (leave in place).
 

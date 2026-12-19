@@ -39,7 +39,8 @@ function resultsMapHTML(results){
   var tiles=US.map(function(st){
     var r=results[st.a],m=r.demMargin,a=Math.min(Math.abs(m),30);
     var hue=m>=0?212:4,light=70-a*1.15,sat=48+a*1.1;
-    return '<span class="tile" style="grid-column:'+(st.x+1)+';grid-row:'+(st.y+1)+
+    // Midnight Atlas motion: election-night reveal, column by column from the east (polls close east to west)
+    return '<span class="tile na-reveal" style="--na-i:'+(11-st.x)+';grid-column:'+(st.x+1)+';grid-row:'+(st.y+1)+
       ';background:linear-gradient(180deg,hsl('+hue+','+sat+'%,'+(light+7)+'%),hsl('+hue+','+sat+'%,'+light+'%));color:'+
       (a<7?"#16233c":"#fff")+'" title="'+st.n+" · "+st.ev+" EV · "+(m>=0?"D+":"R+")+Math.abs(m).toFixed(1)+
       '"><b>'+st.a+'</b><span>'+st.ev+'</span></span>';

@@ -57,11 +57,14 @@ function tileHTML(s){
     (s.country===FOREIGN&&s.border?" bordertile":"")+
     (s.occ?(s.occ.integrated?" integrated":" occupied"):"")+
     (selected===s?" selected":"");
+  var fl={cls:"",style:""};
+  if(s.country===HOME&&mapMode==="political"){ // Midnight Atlas motion: flip a tile when its side changes (motion.js)
+    var pr=projRow(s),m=pr?pr.demMargin:s.lean0;fl=naFlipFor(s.a,m>2?"D":m<-2?"R":"T");cls+=fl.cls;}
   var flag=s.sar?"SAR":s.occ?(s.occ.unrest>=65&&!s.occ.integrated?"🔥":"⚔")
     :(G.incursion&&G.incursion.a===s.a?(G.incursion.stage==="contested"?"🇲🇽⚔":"🇲🇽⚠️"):"");
   var dx=s.pid?partnerMapOffset(s.pid):0; // 🇨🇳🇩🇪🇹🇼 maps are centred in their grid
   return '<button class="'+cls+'" data-tile="'+s.country+":"+s.a+'" style="grid-column:'+(s.x+1+dx)+
-    ';grid-row:'+(s.y+1)+';'+tileBg(s)+'" aria-label="'+s.n+(s.kind?" ("+s.kind+")":"")+'" title="'+s.n+'">'+
+    ';grid-row:'+(s.y+1)+';'+tileBg(s)+fl.style+'" aria-label="'+s.n+(s.kind?" ("+s.kind+")":"")+'" title="'+s.n+'">'+
     (flag?'<span class="flag">'+flag+'</span>':"")+'<b>'+s.a+'</b><span>'+tileVal(s)+'</span></button>';
 }
 
@@ -87,10 +90,9 @@ function renderHUD(){
      Math.max(0,G.congress.bill.voteDay-G.day)+'d · '+debateTally(G.congress.bill).yes+'–'+debateTally(G.congress.bill).no+'</span></button>':"")+
    (G.incursion?'<button class="stat" id="hudInc" title="Mexico incursion — open the war panel"><small>🇲🇽⚔</small><span class="down">'+
      G.incursion.a+(G.incursion.stage==="contested"?" "+Math.round(G.incursion.severity):" ⚠️")+'</span></button>':"")+
-   '<span class="stat goldstat" title="Treasury"><small>'+hudIcon("treasury", "💰")+'</small><span class="v '+(G.treasury<0?"down":"")+'">'+fmt(G.treasury)+
-     '</span> <span class="sm '+(G.lastNet>=0?"up":"down")+'">'+sgn(G.lastNet,1)+'/mo</span></span>'+
-   '<span class="stat" title="◆ influence — 👍25%→+0.2/mo · 50%→+1.0 · 75%→+1.5 · max ~1.6 ⚖️ (cap ◆24)'+(G.defectorDebuff>0.5?' · 🔀 debuff cuts gain':"")+'"><small>'+hudIcon("influence", "◆")+'</small>'+Math.floor(G.influence)+' <span class="sm mut">+'+influenceRate().toFixed(1)+'/mo</span></span>'+
-   '<span class="stat" title="Approval — higher 👍 = faster ◆ growth"><small>'+hudIcon("approval", "👍")+'</small><span class="'+(G.approval<35?"down":"")+'">'+Math.round(G.approval)+'%</span></span>'+
+   '<span class="stat goldstat" title="Treasury"><small>'+hudIcon("treasury", "💰")+'</small>'+naCount("treasury",G.treasury,"money","v "+(G.treasury<0?"down":""))+' <span class="sm '+(G.lastNet>=0?"up":"down")+'">'+sgn(G.lastNet,1)+'/mo</span></span>'+
+   '<span class="stat" title="◆ influence — 👍25%→+0.2/mo · 50%→+1.0 · 75%→+1.5 · max ~1.6 ⚖️ (cap ◆24)'+(G.defectorDebuff>0.5?' · 🔀 debuff cuts gain':"")+'"><small>'+hudIcon("influence", "◆")+'</small>'+naCount("influence",G.influence,"floor")+' <span class="sm mut">+'+influenceRate().toFixed(1)+'/mo</span></span>'+
+   '<span class="stat" title="Approval — higher 👍 = faster ◆ growth"><small>'+hudIcon("approval", "👍")+'</small>'+naCount("approval",G.approval,"pct",G.approval<35?"down":"")+'</span>'+
    '<span class="stat" title="Economy: GDP growth / inflation / Fed rate — tap 📈 Economy"><small>📈 ECON</small>'+
      G.econ.growth.toFixed(1)+'% · 🔥<span class="'+(G.econ.infl>4?"down":"")+'">'+G.econ.infl.toFixed(1)+
      '%</span> · 🏦'+G.econ.fed.toFixed(2)+'%</span>'+
@@ -105,6 +107,7 @@ function renderHUD(){
    '<button data-speed="1" class="'+(speed===1?"sel":"")+'" title="Play: days tick by">▶</button>'+
    '<button data-speed="2" class="'+(speed===2?"sel":"")+'" title="Faster">▶▶</button>'+
    '<button data-speed="3" class="'+(speed===3?"sel":"")+'" title="Fastest">⏩</button></span>';
+  naAnimateCounts();
   var hw=document.getElementById("hudWar");if(hw)hw.onclick=function(){openWar();};
   var hb=document.getElementById("hudBill");if(hb)hb.onclick=function(){openDebate();};
   var hi=document.getElementById("hudImp");if(hi)hi.onclick=function(){politicsTab="impeach";openPolitics();};
