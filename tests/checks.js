@@ -896,7 +896,7 @@
       assert(g.G.mode === "cn" && g.G.cnProv.length === 33, "China game did not start with 33 provinces");
       assert(!g.G.cnProv.some(function (s) { return s.a === "TW"; }), "Taiwan should not be a province");
       assert(d.querySelectorAll("[data-cntile]").length === 33 && !d.querySelector('[data-tile^="US:"]'), "China map not shown");
-      assert(/Party/.test(d.getElementById("dock").textContent), "China dock should have a Party tab");
+      assert(/Politics/.test(d.getElementById("dock").textContent) && !/Party/.test(d.getElementById("dock").textContent), "China dock should have a Politics tab");
       var hk = g.G.cnProv.filter(function (s) { return s.a === "HK"; })[0], gs = g.G.cnProv.filter(function (s) { return s.a === "GS"; })[0];
       assert(hk.happy !== gs.happy, "Provinces should not all be equally happy");
       // passive Security First loses the first Congress
@@ -1042,7 +1042,7 @@
       assert(!d.getElementById("twStatus"), "China Journal Taiwan tab should not repeat the Taiwan card");
       w.closeSheet(); w.cnPolTab = "congress"; g.openScreen("politics"); assert(!d.getElementById("twStatus"), "Party Congress tab has no Taiwan card");
       d.querySelector('[data-cnptab2="taiwan"]').click();
-      assert(d.querySelector('[data-twpol="claim"]') && d.querySelector('[data-twact="sponsor"]') && d.getElementById("twStatus"), "Party → Taiwan tab should show status, policy and actions");
+      assert(d.querySelector('[data-twpol="claim"]') && d.querySelector('[data-twact="sponsor"]') && d.getElementById("twStatus"), "Politics → Taiwan tab should show status, policy and actions");
       return "US: Back Taipei, drift part, recognition, no UN seat · China: claim, incentives, blockade delay, talks reset, support → UN seat";
     } },
     { name: "Taiwan in a China game: Diplo, map, investment, old saves", run: function (w) {
