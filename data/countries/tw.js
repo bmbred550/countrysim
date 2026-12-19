@@ -26,6 +26,8 @@ export default {
   // onAction: instant change to China's relation per action · perDeal: China drift per month for each active
   // Taiwan deal, at most maxDrift in total. Game approximations, kept modest on purpose.
   rival: { id: "cn", onAction: { trade: -2, summit: -2, research: -1, chips: -3, defence: -5 }, perDeal: -0.3, maxDrift: -0.9 },
+  // Extra actions this country offers beyond the ones every country can take (src/systems/partners.js PARTNER_ACTIONS `need.offer`).
+  offers: ["chips", "defence"],
   values: { trade: 0, econ: 0, imm: 1, fed: 1, secular: 0, media: 0, civil: 0, green: 0 },
   ideoAxis: "left-right",
   regionLabel: "county",

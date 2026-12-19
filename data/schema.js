@@ -36,6 +36,7 @@ export function validateCountry(c) {
     if (!c.values || typeof c.values !== "object") err(".values", "must be an object");
     else for (const k in c.values) if (c.values[k] !== 0 && c.values[k] !== 1) err(".values." + k, "must be 0 or 1");
   }
+  if (c.offers !== undefined && (!Array.isArray(c.offers) || !c.offers.every(isStr))) err(".offers", "must be a list of action ids");
   if (c.invest !== undefined) {
     const v = c.invest;
     if (!v || !isNum(v.maxShare) || !isNum(v.maxGov) || !isNum(v.govNeedRel) || !isNum(v.banAt) || !isNum(v.ideoPull)) err(".invest", "needs maxShare, maxGov, govNeedRel, banAt and ideoPull");

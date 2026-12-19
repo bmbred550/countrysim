@@ -524,7 +524,8 @@
       play(w, 30, 0); g.G.influence = 24; g.G.treasury = 200;
       w.diploCountry = "MX"; g.openScreen("diplo");
       var tabs = d.querySelectorAll("[data-diplotab]");
-      assert(tabs.length === 4, "Expected 4 country tabs, got " + tabs.length);
+      var first4 = Array.prototype.slice.call(tabs, 0, 4).map(function (b) { return b.getAttribute("data-diplotab"); }).join(",");
+      assert(tabs.length === w.GameData.world.countries.length - 1 && first4 === "MX,cn,de,tw", "Expected Mexico, China, Germany, Taiwan, then every other country; got " + tabs.length + " starting " + first4);
       d.querySelector('[data-diplotab="cn"]').click();
       assert(d.getElementById("sheetTitle").textContent.indexOf("🇨🇳") >= 0, "China tab did not open");
       var cnBody = d.getElementById("sheetBody").cloneNode(true), tl = cnBody.querySelector('[role="tablist"]'); if (tl) tl.remove();
@@ -1346,6 +1347,39 @@
       });
       w.pendingCountry = "us"; w.renderStances();
       return ends.join(" · ");
+    } },
+    // World plan, stage 3: every country in the world list can be met in Diplo; actions come from data, not code lists.
+    { name: "Every country in Diplo: contacts, actions from data, state saved only once you act", run: function (w) {
+      var g = start(w, "D", "balanced"), d = w.document, W = w.GameData.world;
+      var offered = function (pid) { return w.PARTNER_ACTIONS.filter(function (a) { return w.partnerOffers(pid, a); }).map(function (a) { return a.id; }).join(","); };
+      assert(offered("cn") === "trade,summit,research,supply,tariff,controls", "China actions changed: " + offered("cn"));
+      assert(offered("de") === "trade,summit,research,climate,defence,tariff", "Germany actions changed: " + offered("de"));
+      assert(offered("tw") === "trade,summit,research,defence,chips,tariff", "Taiwan actions changed: " + offered("tw"));
+      assert(offered("gb") === "trade,summit,research,defence,tariff" && offered("bt") === "trade,summit,tariff", "Contact actions: gb " + offered("gb") + " · bt " + offered("bt"));
+      assert(w.contactIds().length === W.countries.length - 5, "Every country without a file should be a contact");
+      w.diploCountry = "jp"; w.openScreen("diplo");
+      var body = d.getElementById("sheetBody");
+      assert(d.querySelectorAll("[data-diplotab]").length === W.countries.length - 1, "Diplo search should list every country but your own");
+      assert(/G7/.test(body.textContent) && d.querySelectorAll("[data-partner]").length === 4, "Japan panel should show its blocs and 4 actions");
+      assert(body.scrollWidth <= body.clientWidth + 1, "Contact panel overflows sideways");
+      assert(Object.keys(g.G.partners).join(",") === w.partnerIds().join(","), "Opening a contact must not add it to the save");
+      var fx0 = w.partnerFx().growth, base = w.partnerBaseline("jp");
+      assert(base === 18, "Japan baseline should be 4 + G7 6 + G20 2 + similar system 6 = 18, got " + base);
+      assert(w.partnerBaseline("ca") > base && w.partnerBaseline("cu") < base, "Canada (NATO, neighbour) should start warmer than Japan, Cuba cooler");
+      g.G.influence = 20; g.G.treasury += 50;
+      assert(w.doPartnerAction("jp", "trade") && g.G.partners.jp && g.G.partners.jp.contact, "Trade deal with Japan should create its state");
+      assert(w.partnerFx().growth > fx0, "A contact trade deal should lift growth");
+      play(w, g.G.day + 60, 0);
+      assert(g.G.partners.jp.deals.trade === 300 && g.G.partners.jp.parts.length === 2, "Contact deal should count down and drift be itemised");
+      var ls = w.localStorage, key = "countrysim.save", backup = ls.getItem(key);
+      try {
+        w.saveGame(true); var rel = g.G.partners.jp.rel;
+        assert(g.loadGame() && Math.abs(g.G.partners.jp.rel - rel) < 1e-9, "Contact state should survive save and load");
+      } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
+      assert(w.doPartnerAction("bt", "tariff") && !w.canPartnerAction("bt", "research").ok, "Bhutan: tariffs yes, research not offered");
+      var bad = JSON.parse(JSON.stringify(w.GameData.countries.de)); bad.offers = "climate";
+      assert(w.GameData.validateCountry(bad).some(function (e) { return /offers/.test(e); }), "Schema should reject offers that are not a list");
+      return w.contactIds().length + " contacts · 🇯🇵 baseline 18, 4 actions · trade → 📈 +" + (w.partnerFx().growth - fx0).toFixed(3) + " · saved only after acting · save/load ok";
     } },
     { name: "Golden run matches the recorded one", golden: "seed1", run: function (w, golden) {
       var rows = goldenRun(w);
