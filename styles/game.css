@@ -739,3 +739,23 @@ button:focus-visible{outline:3px solid var(--na-brass);outline-offset:2px}
 .ma-timed{display:flex;align-items:center;gap:10px;margin:6px 0 4px;color:var(--na-paper-dim,#b9ab8a);font-family:var(--ma-serif);
   font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;text-align:center}
 .ma-timed::before,.ma-timed::after{content:"";flex:1;border-top:1px solid color-mix(in srgb,var(--ma-gold) 50%,transparent)}
+
+/* ---------- Midnight Atlas board: budget sheet (follow-up to Cucu's art board) ---------- */
+.ma-budhead{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:0 0 12px;padding:16px 14px 12px;
+  border:1px solid color-mix(in srgb,var(--ma-gold) 45%,transparent);border-radius:8px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--ma-mineral) 55%,var(--ma-ink)),var(--ma-ink))}
+.ma-budtitle{font-family:var(--ma-serif);font-size:22px;color:var(--ma-parchment);line-height:1.15}
+.ma-budhead .sm{color:var(--na-paper-dim,#b9ab8a)}
+.ma-budtotal{text-align:right;display:flex;flex-direction:column}
+.ma-budtotal b{font-family:var(--ma-serif);font-size:22px;color:var(--ma-gold)}
+.ma-budrow .shead .medallion{width:44px;height:44px}
+.ma-budrow .shead .effpill{margin-left:0}
+.ma-track{display:block;position:relative;height:6px;margin:8px 10px 8px 4px;border-radius:99px;background:rgba(232,220,195,.14)}
+.ma-track i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--ma-gold) 55%,#000),var(--ma-gold))}
+.ma-track .knob{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;transform:translate(-50%,-50%);
+  background:radial-gradient(circle at 35% 30%,#f4dc9e,var(--ma-gold) 60%,color-mix(in srgb,var(--ma-gold) 60%,#000));box-shadow:0 0 0 2px rgba(0,0,0,.45)}
+.ma-track .mintick{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ma-parchment);opacity:.55}
+.ma-fold{margin-top:0}
+.ma-budrow .stepper{margin-top:6px}
+.ma-fold>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--na-paper-dim,#b9ab8a)}
+.ma-fold>summary::marker{color:var(--ma-gold)}

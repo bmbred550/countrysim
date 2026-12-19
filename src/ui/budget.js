@@ -50,24 +50,25 @@ function energyToggleHTML(){
     'Flip = momentum lost; stock moves slowly.</div>';
 }
 
+var budFold={}; // which Budget detail folds are open (UI only)
 function openBudget(){
   var total=BUDGET_CATS.reduce(function(t,c){return t+G.budget[c.id];},0)+(G.budget.reserve||0);
   var be=budgetEffects();
   var crises=crisisSectors(),warns=warnSectors();
-  var h='<p class="sm mut" style="line-height:1.65">$40bn/mo by sector % + <b>🏦 idle %</b> '+
+  var info='<p class="sm mut" style="line-height:1.65">$40bn/mo by sector % + <b>🏦 idle %</b> '+
     '→ fund for 🏛️ deals (or 🧾/💳 in preview). '+
     'Impact × <b>⚖️ alignment</b> (×0.75–1.35) · √ diminishing.<br>'+
     'Each sector: <b>min%</b> floor + <b>🛟 reserve</b> (≠ 🏦 fund). '+
     'Below min → ⚠️ 🛟 drains, effect ▼▼ · <b>0% + 🛟0 = 🚨 crisis</b> '+
-    'until ≥min, then damage decays.</p>'+
-    (crises.length?'<div class="diagram" style="border-color:#c9554a">🚨 <b>'+
+    'until ≥min, then damage decays.</p>';
+  var alerts=(crises.length?'<div class="diagram" style="border-color:#c9554a">🚨 <b>'+
       crises.map(function(c){return c.icon+" "+c.name;}).join(" · ")+
       '</b><br>'+crises.map(function(c){return c.crisisFx+" · restore ≥"+c.min+"%";}).join("<br>")+'</div>'
      :warns.length?'<div class="diagram">⚠️ <b>'+
       warns.map(function(c){var st=sectorStatus(c.id);
         return c.icon+" "+st.pct+"% &lt; min "+c.min+"% · 🛟 "+Math.round(st.reserve)+
-        " (~"+Math.max(1,Math.round(st.monthsToEmpty))+"mo)";}).join(" · ")+'</b></div>':"")+
-    '<div class="kv" style="margin-bottom:10px">'+
+        " (~"+Math.max(1,Math.round(st.monthsToEmpty))+"mo)";}).join(" · ")+'</b></div>':"");
+  info+='<div class="kv" style="margin-bottom:10px">'+
     '<div><small>💰 NET/MO</small><b class="'+(G.lastNet>=0?"up":"down")+'">'+sgn(G.lastNet,1)+
       ' $bn</b> · 💵 '+fmt(G.lastDiv,1)+' · ⚔ '+fmt(G.lastExtract,1)+'</div>'+
     '<div><small>💳/INT.</small>'+fmt(G.debt)+' · '+fmt(G.debt*0.0022*be.interestMul*fedInterestMul(),1)+'/mo · 🏦 '+G.econ.fed.toFixed(2)+'%</div>'+
@@ -85,6 +86,10 @@ function openBudget(){
     '<div><small>🇲🇽 INV. ×</small>×'+mxInvestEff().toFixed(2)+
       ' <span class="sm mut">🇲🇽 '+(G.valuesMX.trade===0?"📦 Free Trade":"🧾 Protectionism")+
       ' + '+(G.valuesMX.econ===0?"🏪 Market":"🏛️ State-led")+' → dev speed</span></div></div>';
+  // Midnight Atlas board, "04 Budget": a header band, then one medallion row per sector (name, %, track,
+  // −/+ taps of 1%); each sector's detail and the budget-wide figures fold away.
+  var h='<div class="ma-budhead"><div><div class="ma-budtitle">National Budget</div><div class="sm">Year '+(1+Math.floor(G.month/12))+
+    ' · $40bn/mo</div></div><div class="ma-budtotal"><b class="'+(total===100?"":"down")+'">'+total+'%</b><span class="sm">Total allocation</span></div></div>'+alerts;
   h+=BUDGET_CATS.map(function(c){
     var e=be.roots[c.id].eff, m=e.mult, st=sectorStatus(c.id);
     var cls=m>=1.08?"good":m<=0.92?"bad":"mid";
@@ -101,9 +106,18 @@ function openBudget(){
     var resLine=st.crisis?'🚨 🛟 empty — restore ≥'+c.min+'%'
       :st.under?'⚠️ 🛟 draining ▼ ~'+Math.max(1,Math.round(st.monthsToEmpty))+'mo to empty'
       :'🛟 building ▲ +'+st.buildPerMo.toFixed(1)+'/mo';
-    return '<div class="sector'+(st.crisis?" crisis":st.under?" warn":"")+
+    var trackPct=clamp(st.pct/scaleMax*100,0,100);
+    return '<div class="sector ma-budrow'+(st.crisis?" crisis":st.under?" warn":"")+
      '"><div class="shead">'+medalHTML(c.id,c.icon)+'<b>'+c.name+'</b> '+status+
      '<span class="effpill '+cls+'" title="Value-alignment efficiency">×'+m.toFixed(2)+'</span></div>'+
+     '<div class="stepper"><span class="grow"><span class="ma-track" aria-hidden="true"><i style="width:'+trackPct.toFixed(1)+'%"></i><span class="knob" style="left:'+trackPct.toFixed(1)+'%"></span>'+
+       '<span class="mintick" style="left:'+minW.toFixed(1)+'%"></span></span><span class="sm mut">= '+fmt(40*G.budget[c.id]/100,1)+'/mo · min '+c.min+'%</span></span>'+
+     '<button data-bud="'+c.id+':-1" aria-label="Decrease '+c.name+' by 1 percent">−</button>'+
+     '<span class="val">'+G.budget[c.id]+'%</span>'+
+     '<button data-bud="'+c.id+':1" aria-label="Increase '+c.name+' by 1 percent">+</button></div>'+
+     (c.id==="energy"?energyToggleHTML():"")+
+     (c.id==="education"?'<div class="btnrow"><button id="goEdu" aria-label="Open the Education screen">🏫 🛠️ 🎓 Education ›</button></div>':"")+
+     '<details class="ma-fold" data-fold="'+c.id+'"'+(budFold[c.id]?" open":"")+'><summary>Details</summary>'+
      '<div class="whyline">'+reason+' · ○ base '+c.base+'% · <b>min '+c.min+'%</b></div>'+
      '<div class="effbar"><i style="width:'+barPct.toFixed(0)+'%;background:'+
        (cls==="good"?"var(--up)":cls==="bad"?"var(--down)":"var(--gold)")+'"></i>'+
@@ -112,8 +126,6 @@ function openBudget(){
      (st.crisis||st.damage>1?'<div class="impact"><b class="'+(st.crisis?"down":"gold")+'">'+
        c.crisisFx+'</b>'+(st.damage>1?' · damage '+Math.round(st.damage)+
        (st.crisis?" ▲":" ▼ recovering"):"")+'</div>':"")+
-     (c.id==="energy"?energyToggleHTML():"")+
-     (c.id==="education"?'<div class="btnrow"><button id="goEdu" aria-label="Open the Education screen">🏫 🛠️ 🎓 Education ›</button></div>':"")+
      '<div class="minbar" aria-label="'+c.name+' '+st.pct+' percent, minimum '+c.min+' percent">'+
        '<i style="width:'+pctW.toFixed(1)+'%;background:'+
        (st.crisis?"var(--down)":st.under?"var(--gold)":"var(--teal)")+'"></i>'+
@@ -123,12 +135,7 @@ function openBudget(){
      '<div class="resbar" aria-label="'+c.name+' sector reserve '+Math.round(st.reserve)+' of 100">'+
        '<i style="width:'+clamp(st.reserve,0,100).toFixed(1)+'%;background:'+resColor+'"></i></div>'+
      '<div class="barlbl"><span>🛟 <b>'+Math.round(st.reserve)+'</b>/100</span><span>'+resLine+'</span></div>'+
-     '<div class="stepper"><span class="grow"><b>'+G.budget[c.id]+'%</b> '+
-     '<span class="sm mut">= '+fmt(40*G.budget[c.id]/100,1)+'/mo · eff. '+
-     effShare(c.id).toFixed(1)+'</span></span>'+
-     '<button data-bud="'+c.id+':-1" aria-label="Decrease '+c.name+' by 1 percent">−</button>'+
-     '<span class="val">'+G.budget[c.id]+'%</span>'+
-     '<button data-bud="'+c.id+':1" aria-label="Increase '+c.name+' by 1 percent">+</button></div></div>';}).join("");
+     '<div class="sm mut">eff. share '+effShare(c.id).toFixed(1)+'</div></details></div>';}).join("");
   h+='<div class="sector" style="border-color:var(--gold-deep)"><div class="shead"><b>🏦 Investment Reserve (idle fund)</b>'+
    '<span class="effpill mid">'+fmt(G.reserveFund,1)+'</span></div>'+
    '<div class="whyline">Idle % → fund daily; min 0% (exempt). ≠ 🛟 sector reserve. '+
@@ -141,6 +148,7 @@ function openBudget(){
    '<button data-bud="reserve:-1" aria-label="Decrease Investment Reserve by 1 percent">−</button>'+
    '<span class="val">'+G.budget.reserve+'%</span>'+
    '<button data-bud="reserve:1" aria-label="Increase Investment Reserve by 1 percent">+</button></div></div>';
+  h+='<details class="ma-fold" data-fold="_info"'+(budFold._info?" open":"")+'><summary>Budget figures &amp; rules</summary>'+info+'</details>';
   h+='<p>Total <b class="'+(total===100?"up":"down")+'">'+total+'%</b> '+
      (total!==100?"— aim 100% (±1%/tap)":"✅")+'</p>'+
      '<div class="diagram">⚖️ → 💰: '+
@@ -149,6 +157,8 @@ function openBudget(){
      '<br>💡 % → ✓ sectors, or reform ⚖️ first.</div>'+
      '<div class="btnrow"><button id="goValues2">⚖️ Values</button></div>';
   openSheet("🏛️ Budget",h,"budget");
+  Array.prototype.forEach.call(document.querySelectorAll("details[data-fold]"),function(d){
+    d.ontoggle=function(){budFold[d.getAttribute("data-fold")]=d.open;};});
   Array.prototype.forEach.call(document.querySelectorAll("[data-bud]"),function(b){
     b.onclick=function(){var q=b.getAttribute("data-bud").split(":");
       var before=G.budget[q[0]];
