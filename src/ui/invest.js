@@ -9,12 +9,12 @@ function openInvest(){
     '<div><small>🏛️ GOV</small>🏦 <b class="gold">'+fmt(G.reserveFund,1)+'</b> (+'+fmt(reserveInflow(),1)+
       '/mo) · 🧾 room '+fmt(budgetRoom(),1)+' · 💳 fee '+debtFeePct().toFixed(1)+'%</div></div>'+
     '<div class="tabs" role="tablist" aria-label="Invest where">'+
-    '<button data-invtab="MX" class="'+(investTab==="MX"?"sel":"")+'">🇲🇽 Share</button>'+
+    '<button data-invtab="'+FOREIGN+'" class="'+(investTab===FOREIGN?"sel":"")+'">'+MX_DATA.flag+' Share</button>'+
     partnerIds().map(function(pid){var d=partnerData(pid);   // 🇨🇳🇩🇪 src/ui/partners.js
       return '<button data-invtab="'+pid+'" class="'+(investTab===pid?"sel":"")+'">'+d.flag+' Share</button>';}).join("")+
-    '<button data-invtab="US" class="'+(investTab==="US"?"sel":"")+'">🇺🇸 Home</button></div>';
+    '<button data-invtab="'+HOME+'" class="'+(investTab===HOME?"sel":"")+'">'+US_DATA.flag+' Home</button></div>';
   if(partnerIds().indexOf(investTab)>=0){h+=partnerInvestListHTML(investTab);}
-  else if(investTab==="MX"){
+  else if(investTab===FOREIGN){
     var sorts=[["share","🇺🇸 share"],["ret","💵 return"],["price","🏷️ price"],["name","🔤 name"]];
     var list=MX.slice();
     if(sortMode==="share")list.sort(function(a,b){return b.share-a.share;});

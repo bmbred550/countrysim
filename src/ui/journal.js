@@ -2,9 +2,10 @@
 // Classic-script style like the other screens: builds HTML from the game globals and publishes its functions
 // on window. Rules live in src/systems/journal.js, entries in data/journal.js.
 
-window.journalCountry = "us"; // which journal tab is shown
+window.journalCountry = null; // which journal tab is shown (null = the home country's)
 
-var JOURNAL_TAB_ORDER = ["us", "mx", "cn", "de", "tw"];
+// Tab order: the countries with detailed files, in the order src/main.js lists them (home, foreign, partners).
+function journalTabOrder() { return Object.keys(GameData.countries); }
 
 var JOURNAL_METRIC = {
   net: ["💰", "budget balance", function (v) { return (v >= 0 ? "+" : "−") + "$" + Math.abs(v).toFixed(1) + "bn/mo"; }],
@@ -57,8 +58,8 @@ function journalLineHTML(l) {
 function journalTabs() {
   var have = {};
   journalEntries().forEach(function (e) { if (journalVisible(e)) have[e.c] = true; });
-  var home = (G && G.mode) || "us"; // home country's tab first
-  var tabs = [home].concat(JOURNAL_TAB_ORDER.filter(function (c) { return c !== home; })).filter(function (c) { return have[c]; });
+  var home = (G && G.mode) || GameData.home; // home country's tab first
+  var tabs = [home].concat(journalTabOrder().filter(function (c) { return c !== home; })).filter(function (c) { return have[c]; });
   if (window.storyWorldHTML) tabs.splice(have[home] ? 1 : 0, 0, JOURNAL_WORLD); // 🌍 right after your own country
   return tabs;
 }
@@ -156,9 +157,9 @@ function journalWireTabs() {
 function openJournal() {
   ensureJournal();
   var tabs = journalTabs();
-  var home = (G && G.mode) || "us"; // a China game opens on 🇨🇳, a US game on 🇺🇸
+  var home = (G && G.mode) || GameData.home; // a China game opens on 🇨🇳, a US game on 🇺🇸
   if (window.journalHome !== home) { window.journalHome = home; journalCountry = home; }
-  if (tabs.indexOf(journalCountry) < 0) journalCountry = tabs[0] || "us";
+  if (tabs.indexOf(journalCountry) < 0) journalCountry = tabs[0] || GameData.home;
   var c = journalCountry;
   var h = '<div class="tabs" role="tablist" aria-label="Country">' + tabs.map(function (t) {
     var sel = t === c, n = journalCount(t);

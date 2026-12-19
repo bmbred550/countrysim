@@ -1,6 +1,6 @@
 {
  "src/game-core.js": {
-  "code": 15,
+  "code": 12,
   "pair": 15,
   "state": 24
  },
@@ -46,7 +46,7 @@
   "state": 17
  },
  "src/systems/journal.js": {
-  "code": 6,
+  "code": 1,
   "pair": 1,
   "state": 2
  },
@@ -81,44 +81,34 @@
   "state": 1
  },
  "src/ui/budget.js": {
-  "code": 2,
   "state": 2
  },
  "src/ui/china.js": {
   "code": 16
  },
  "src/ui/diplomacy.js": {
-  "code": 1,
   "pair": 8,
   "state": 1
  },
  "src/ui/dossier.js": {
-  "code": 5,
   "state": 4
  },
  "src/ui/education.js": {
   "pair": 3
  },
  "src/ui/hud.js": {
-  "code": 7,
+  "code": 6,
   "pair": 2
  },
  "src/ui/invest.js": {
-  "code": 5,
   "pair": 6
  },
- "src/ui/journal.js": {
-  "code": 9
- },
  "src/ui/partners.js": {
-  "code": 6,
+  "code": 2,
   "state": 3
  },
  "src/ui/politics.js": {
   "pair": 3
- },
- "src/ui/postcard.js": {
-  "code": 1
  },
  "src/ui/sheet.js": {
   "code": 2
@@ -127,7 +117,6 @@
   "code": 7
  },
  "src/ui/state.js": {
-  "code": 1,
   "state": 5
  },
  "src/ui/taiwan-play.js": {
@@ -138,7 +127,6 @@
   "code": 5
  },
  "src/ui/values.js": {
-  "code": 11,
   "state": 9
  },
  "src/ui/war.js": {

@@ -3,8 +3,8 @@
 // from the game globals (G, US, MX, …) and publishes its functions on window, so callers did not change.
 
 function openDossier(){
-  var h='<div class="tabs"><button data-dc="US" class="'+(dossierCountry==="US"?"sel":"")+'">🇺🇸 USA</button>'+
-    '<button data-dc="MX" class="'+(dossierCountry==="MX"?"sel":"")+'">🇲🇽 Mexico</button></div>'+
+  var h='<div class="tabs"><button data-dc="'+HOME+'" class="'+(dossierCountry===HOME?"sel":"")+'">'+US_DATA.flag+' '+US_DATA.name+'</button>'+
+    '<button data-dc="'+FOREIGN+'" class="'+(dossierCountry===FOREIGN?"sel":"")+'">'+MX_DATA.flag+' '+MX_DATA.name+'</button></div>'+
     '<div class="tabs">'+[["overview","📋"],["economy","🏭"],["politics","🧭"],
       ["values","⚖️"],["geo","🗺️"]].map(function(t){
       return '<button data-dt="'+t[0]+'" class="'+(dossierTab===t[0]?"sel":"")+'">'+t[1]+'</button>';}).join("")+'</div>';
@@ -18,7 +18,7 @@ function openDossier(){
      '🇺🇸 lean → 🏛️ sector × — tap banner. '+
      'Reform ◆5 (preview; lean 0.18→consolidates); 🇲🇽 shifts via 🗳️/convergence.</p>'+valuesHTML(true)+
      (G.reformCd>0?'<p class="sm mut">⚖️ Reform cooldown '+durStr(G.reformCd)+'</p>':"");
-  }else if(dossierCountry==="US"){
+  }else if(dossierCountry===HOME){
     if(dossierTab==="overview")h+='<div class="kv"><div><small>👥 ≈</small>340M</div>'+
       '<div><small>🏙️</small>Washington, DC</div>'+
       '<div><small>🏛️</small>Federal · '+PARTIES[G.party].icon+' '+G.presidentName+' ('+PARTIES[G.party].short+', '+G.stance.icon+' '+G.stance.name+')</div>'+
