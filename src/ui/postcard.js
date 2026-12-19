@@ -30,7 +30,7 @@ function postcardHTML(o) {
     (o.title ? '<h3>' + o.title + '</h3>' : "") + '<p>' + o.body + '</p></div>';
 }
 
-Object.assign(window, { eventArt, postcardHTML });
+Object.assign(window, { mapBackdrop, eventArt, postcardHTML });
 
 // ---------- Slice 4: painted medallions and place header bands ----------
 // Budget sector / education level id → ART.medallions key. Anything unlisted keeps its emoji.
@@ -84,6 +84,12 @@ function hudIcon(name, emoji) { return (window.naIcon && naIcon(name)) || emoji;
 function posterHTML(key, caption) {
   var src = window.ART && ART.places[key];
   return src ? '<div class="arthead ma-posterband" style="background-image:url(\'' + src + '\')"><div class="arthead-title">' + caption + '</div></div>' : "";
+}
+
+// Map-table backdrop (Cucu's contour SVGs, ART.backdrops). Returns a style attribute for .mapwrap, or "".
+function mapBackdrop(key) {
+  var b = window.ART && ART.backdrops && (ART.backdrops[key] || ART.backdrops.us);
+  return b ? ' style="background-image:url(\'' + b + '\')"' : "";
 }
 
 Object.assign(window, { uiIcon, hudIcon, posterHTML });

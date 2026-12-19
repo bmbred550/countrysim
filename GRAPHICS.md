@@ -62,3 +62,11 @@ It is brought in one slice per PR (order in `DESIGN.md`/the art pack README): 1 
 
 Each values banner shows Cucu's painted strip (`ART.values[id]`, `assets/values/`, left half = first pole, right half = second) under an ink gradient for label legibility, over the old hue gradient, which shows if the painting fails to load.
 
+## Map table (follow-up to Cucu's art board)
+
+- **Backdrop:** Cucu's contour SVGs (`ART.backdrops`, `assets/backdrops/`) sit behind the tile grid via `mapBackdrop(key)` on `.mapwrap` (US, China, Taiwan; partner views use their own when one exists).
+- **Painted tiles:** each tile carries a colourless pigment texture (`.tile::before`, inline SVG noise, `soft-light`) over its bin colour, so the bins stay exact and text stays crisp.
+- **Oceans:** "Pacific Ocean" and "Atlantic Ocean" in italic parchment serif in the empty grid cells of the US map.
+- **Mexico:** in a dashed brass frame with ◇ markers and a MEXICO label (the frame is the border; the old "US–MEXICO BORDER" line is gone). On the political map Mexico's ideology tiles recede (lower saturation) so the US election reads first; every other mode shows them at full colour.
+- **Top bar on phones (≤640px):** ticker and hint are one line each; president, economy, Mexico relation, immigration and dividends fold behind a ⋯ button in the US game (alerts, date, election, treasury, ◆ and approval stay visible).
+

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" role="img" aria-label="Night Atlas backdrop, Taiwan: mountain ridge, chip circuit traces and plum blossom">
+  <!-- Decorative map-table backdrop: central mountain ridge silhouette,
+       circuit traces for the silicon shield, one plum blossom. Low opacity. -->
+  <path d="M0 470 L150 372 L268 430 L392 318 L520 414 L648 344 L800 438 L800 520 L0 520 Z"
+        fill="#35b6a5" opacity=".10"/>
+  <path d="M0 470 L150 372 L268 430 L392 318 L520 414 L648 344 L800 438"
+        fill="none" stroke="#35b6a5" stroke-width="1.6" opacity=".35"/>
+  <g fill="none" stroke="#edf6f4" stroke-width="1.4">
+    <ellipse cx="400" cy="238" rx="155" ry="98" opacity=".14"/>
+    <ellipse cx="400" cy="238" rx="245" ry="158" opacity=".10"/>
+  </g>
+  <g stroke="#35b6a5" stroke-width="2" fill="none" opacity=".55" stroke-linecap="round">
+    <path d="M64 84h92v54h64"/><path d="M736 92h-84v60h-58"/>
+    <path d="M92 196v-52"/><path d="M700 210v-58"/>
+  </g>
+  <g fill="#35b6a5" opacity=".8">
+    <circle cx="64" cy="84" r="4"/><circle cx="220" cy="138" r="4"/>
+    <circle cx="736" cy="92" r="4"/><circle cx="594" cy="152" r="4"/>
+  </g>
+  <g transform="translate(706 430)" fill="#e58aa5" opacity=".85">
+    <circle cx="0" cy="-13" r="9"/><circle cx="12.4" cy="-4" r="9"/><circle cx="7.6" cy="10.5" r="9"/>
+    <circle cx="-7.6" cy="10.5" r="9"/><circle cx="-12.4" cy="-4" r="9"/>
+    <circle cx="0" cy="0" r="4.5" fill="#f2e6c9"/>
+  </g>
+</svg>
