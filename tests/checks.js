@@ -1066,11 +1066,11 @@
       d.querySelector('[data-country="us"]').click();
       assert(d.getElementById("usIntro").style.display !== "none", "Start screen did not switch back to the US");
       var g = startChina(w, "security");
-      assert(g.G.mode === "cn" && g.G.cnProv.length === 33, "China game did not start with 33 provinces");
-      assert(!g.G.cnProv.some(function (s) { return s.a === "TW"; }), "Taiwan should not be a province");
+      assert(g.G.mode === "cn" && g.myNation().regions.length === 33, "China game did not start with 33 provinces");
+      assert(!g.myNation().regions.some(function (s) { return s.a === "TW"; }), "Taiwan should not be a province");
       assert(d.querySelectorAll("[data-cntile]").length === 33 && !d.querySelector('[data-tile^="US:"]'), "China map not shown");
       assert(/Politics/.test(d.getElementById("dock").textContent) && !/Party/.test(d.getElementById("dock").textContent), "China dock should have a Politics tab");
-      var hk = g.G.cnProv.filter(function (s) { return s.a === "HK"; })[0], gs = g.G.cnProv.filter(function (s) { return s.a === "GS"; })[0];
+      var hk = g.myNation().regions.filter(function (s) { return s.a === "HK"; })[0], gs = g.myNation().regions.filter(function (s) { return s.a === "GS"; })[0];
       assert(hk.happy !== gs.happy, "Provinces should not all be equally happy");
       // passive Security First loses the first Congress
       play(w, 1800, 0);
@@ -1120,7 +1120,7 @@
         assert(/Party Congress/.test((w.openScreen("politics"), d.getElementById("sheetBody").textContent)), "Party screen has no Congress card");
         // province sheet and actions
         w.closeSheet(); d.querySelector('[data-cntile="GS"]').click();
-        var gs = g.G.cnProv.filter(function (s) { return s.a === "GS"; })[0], t0 = g.G.treasury, i0 = g.G.influence;
+        var gs = g.myNation().regions.filter(function (s) { return s.a === "GS"; })[0], t0 = g.G.treasury, i0 = g.G.influence;
         d.querySelector('[data-cnact="soe"]').click(); assert(gs.inv === 5 && g.G.treasury === t0 - 5, "State investment failed");
         d.querySelector('[data-cnact="tour"]').click(); assert(gs.tour > 0 && g.G.influence === i0 - 1, "Tour failed");
         assert(cnHasPart(w, gs, "investment") && cnHasPart(w, gs, "tour"), "Happiness reasons missing investment or tour");
@@ -1321,7 +1321,7 @@
       d.querySelector ? w.openScreen("diplo") : 0; tpd(); function tpd() { var b = d.querySelector('[data-tpdtab="us"]'); if (b) b.click(); }
       g.G.influence = 20; g.G.treasury = 50; var us0 = G.rel.us, cn0 = G.rel.cn, ch0 = G.chips;
       d.querySelector('[data-tpdip="us:arms"]').click(); assert(G.arms === 1 && G.rel.us > us0 && G.rel.cn < cn0 && G.treasury === 45, "Arms purchase");
-      d.querySelector('[data-tpdip="us:plant"]').click(); assert(G.chips === ch0 - 4 && G.usCd.plant > 0, "Chip plant in the US");
+      d.querySelector('[data-tpdip="us:plant"]').click(); assert(G.chips === ch0 - 4 && w.myNation().cd.plant > 0, "Chip plant in the US");
       ["de", "mx"].forEach(function (id) { w.openScreen("diplo"); d.querySelector('[data-tpdtab="' + id + '"]').click(); d.querySelector('[data-tpdip="' + id + ':summit"]').click(); assert(G.dip[id].cd > 0, id + " summit"); });
       ["budget", "economy", "diplo", "menu", "help"].forEach(function (k) { w.openScreen(k); assert(d.getElementById("overlay").classList.contains("open"), k + " did not open"); });
       assert(!/NaN|undefined/.test(d.getElementById("hud").textContent + d.getElementById("sheetBody").textContent), "No NaN/undefined");
@@ -1373,7 +1373,7 @@
       var ls = w.localStorage, key = "countrysim.save", backup = ls.getItem(key);
       try {
         var g = startTaiwan(w, "green"), d = w.document;
-        assert(g.G.mode === "tw" && g.G.twReg.length === 22 && d.querySelectorAll("[data-tptile]").length === 22, "Taiwan game should start with 22 region tiles");
+        assert(g.G.mode === "tw" && g.myNation().regions.length === 22 && d.querySelectorAll("[data-tptile]").length === 22, "Taiwan game should start with 22 region tiles");
         assert(/Green/.test(d.getElementById("hud").textContent) && !/🇩🇪\s*-?\d/.test(d.getElementById("hud").textContent), "Top bar should show the party, no relations");
         var tn = w.tpFind("TN"), km = w.tpFind("KM");
         assert(w.tpShare(tn) > 50 && w.tpShare(km) < w.tpShare(tn), "Green should lead in Tainan, trail on Kinmen");
@@ -1432,7 +1432,7 @@
       w.tpLegReseat(65); assert(w.tpLegCount("green") === 13, "65% of the vote → 13 seats");
       w.tpLegReseat(20); assert(w.tpLegCount("green") === 6, "At least 6 seats");
       assert(!/NaN|undefined/.test(d.getElementById("hud").textContent), "No NaN");
-      w.closeSheet(); start(w, "D", "balanced"); assert(!g.G.twLeg && !g.G.mode, "US game has no Legislative Yuan");
+      w.closeSheet(); start(w, "D", "balanced"); assert(!(g.G.nations[w.GameData.home] || {}).legislature && !g.G.mode, "US game has no Legislative Yuan");
       return "20 seats · propose ◆3 · lobby ◆n² · pass → 💾 +3, min 14% · intro card · autonomy +3 · expiry · re-seat 65% → 13";
     } },
     // World plan, stage 1: every country offered on the start screen must play a whole game. New playable
@@ -1558,6 +1558,35 @@
         assert(w.budgetShift("a", -1) && w.G.budget.reserve === 1, "−1 goes to the reserve");
       } finally { w.G = keep; }
       return "classic 6 · China 6 · Taiwan 5 sectors · data-only engine gets min, underfunding, shift";
+    } },
+    { name: "China and Taiwan games keep their state in the played country's record; v7 saves upgrade", run: function (w) {
+      var ls = w.localStorage, key = "countrysim.save", backup = ls.getItem(key), out = [];
+      try {
+        [["cn", startChina], ["tw", startTaiwan]].forEach(function (m) {
+          var g = m[1](w); play(w, 60);
+          var me = g.myNation(), G = g.G;
+          assert(G.nations && me === G.nations[m[0]] && me.regions.length > 20, m[0] + ": no regions in G.nations." + m[0]);
+          ["cnProv", "twReg", "twLeg", "usCd", "cnBaseAdj"].forEach(function (k) { assert(!(k in G), m[0] + ": old field G." + k + " still there"); });
+          if (m[0] === "tw") { w.tpLeg(); me.relAdj.cn = -7; }
+          var canon = function (n) { return JSON.stringify(Object.keys(n).sort().map(function (k) { return [k, n[k]]; })); };
+          var want = canon(G.nations[m[0]]);
+          // the same game as a version 7 save, with the old fields
+          var d = JSON.parse(JSON.stringify({ saveVersion: 7, savedAt: 0, rng: { seed: g.RNG.seed, s: g.RNG.s }, G: G, US: g.US, MX: g.MX, PR: g.PR }));
+          var o = d.G, n = o.nations[m[0]];
+          o[m[0] === "cn" ? "cnProv" : "twReg"] = n.regions;
+          if (n.legislature) o.twLeg = n.legislature;
+          if (n.cd) o.usCd = n.cd;
+          if (n.relAdj) o.cnBaseAdj = n.relAdj.cn || 0;
+          delete o.nations;
+          ls.setItem(key, JSON.stringify(d));
+          assert(g.loadGame(), m[0] + ": v7 save did not load");
+          var got = canon(g.G.nations[m[0]]);
+          assert(got === want, m[0] + ": v7 save upgraded differently: " + got.slice(0, 160) + " vs " + want.slice(0, 160));
+          play(w, g.G.day + 30);
+          out.push(m[0] + " " + me.regions.length + " regions");
+        });
+      } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
+      return out.join(" · ") + " · v7 saves upgraded identically";
     } }
   ];
 

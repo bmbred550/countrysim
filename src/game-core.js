@@ -186,6 +186,8 @@ Engine.modes.register("classic",{intro:"usIntro",
 // Which country is played (G.mode, or the home country in a classic game) and the engine that runs it
 // (data `play.engine`, src/engine/modes.js). Hooks an engine leaves out fall back to the classic game below.
 function playedId(g){g=g||G;return(g&&g.mode)||GameData.home;}
+// The played country's record in G.nations (regions, legislature, cooldowns… of a China or Taiwan game).
+function myNation(g){g=g||G;return g.nations[playedId(g)];}
 function engineFor(id){return Engine.modes.forCountry(GameData.countries[id])||Engine.modes.get("classic");}
 function currentEngine(){return engineFor(playedId());}
 function tickDay(){
@@ -581,5 +583,5 @@ window.__game={get G(){return G;},tickDay:tickDay,MX:MX,US:US,PR:PR,VALUES:VALUE
   incursionAction:incursionAction,openBudget2:openBudget,openEconomy2:openEconomy,
   TOTAL_DAYS:TOTAL_DAYS,PARTIES:PARTIES,
   RNG:RNG,rngSeed:rngSeed,rnd:rnd,
-  Engine:Engine,HN:HN,FN:FN,HF_PAIR:HF_PAIR,pairKey:pairKey,saveGame:saveGame,loadGame:loadGame,readSave:readSave,clearSave:clearSave,SAVE_VERSION:SAVE_VERSION,
+  Engine:Engine,HN:HN,FN:FN,myNation:myNation,playedId:playedId,HF_PAIR:HF_PAIR,pairKey:pairKey,saveGame:saveGame,loadGame:loadGame,readSave:readSave,clearSave:clearSave,SAVE_VERSION:SAVE_VERSION,
   get pending(){return pendingEvent;}};

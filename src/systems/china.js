@@ -16,7 +16,7 @@ function cnLine() { var id = G.line; return CP().lines.filter(function (l) { ret
 function cnGov() { return window.Engine.cnGov || (window.Engine.cnGov = window.Engine.createGovernment(window.GameData.countries.cn)); }
 function cnTotalDays() { return cnGov().totalDays; }
 function cnHas(id) { return !!(G.pol && G.pol[id]); }
-function cnProv() { return G.cnProv; }
+function cnProv() { return myNation().regions; }
 
 // Effective budget share: diminishing above 1.5× base, weak below the minimum.
 function cnEff(id) {
@@ -62,8 +62,9 @@ function chinaFreshGame(lineId) {
     privCap: st.privCap, pol: {}, polCd: {}, rel: rel, dip: dip,
     congressesWon: 0, nextCongress: cnGov().electionEveryDays, congressWarned: 0,
     warned: false, rallyCd: 0, rallyUses: 0, purge: 0, purgeCd: 0, lastNet: 0, lastParts: [],
-    cnProv: window.GameData.countries.cn.regions.map(cnMakeProv),
   };
+  // the played country's record (stage 5c): its provinces live here, like every country's state
+  g.nations = {}; g.nations[g.mode] = { regions: window.GameData.countries[g.mode].regions.map(cnMakeProv) };
   g.econ.hist.push({ g: g.econ.growth, i: g.econ.infl, f: g.econ.unemp });
   return g;
 }

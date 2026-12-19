@@ -163,8 +163,8 @@ function openTpDiplo() {
   }
   if (p.id === "us") {
     var A = Dp.arms, Pl = Dp.plant;
-    h += '<div class="btnrow"><button data-tpdip="us:arms" ' + (G.usCd.arms > 0 || G.influence < A.cost || G.treasury < A.money ? "disabled" : "") + '>🛡️ Arms ◆' + A.cost + ' + ' + fmt(A.money) + (G.usCd.arms > 0 ? ' ⏳' + G.usCd.arms + 'd' : '') + '</button>' +
-      '<button data-tpdip="us:plant" ' + (G.usCd.plant > 0 || G.influence < Pl.cost ? "disabled" : "") + '>🏗️ Chip plant in US ◆' + Pl.cost + (G.usCd.plant > 0 ? ' ⏳' + G.usCd.plant + 'd' : '') + '</button></div>' +
+    h += '<div class="btnrow"><button data-tpdip="us:arms" ' + (myNation().cd.arms > 0 || G.influence < A.cost || G.treasury < A.money ? "disabled" : "") + '>🛡️ Arms ◆' + A.cost + ' + ' + fmt(A.money) + (myNation().cd.arms > 0 ? ' ⏳' + myNation().cd.arms + 'd' : '') + '</button>' +
+      '<button data-tpdip="us:plant" ' + (myNation().cd.plant > 0 || G.influence < Pl.cost ? "disabled" : "") + '>🏗️ Chip plant in US ◆' + Pl.cost + (myNation().cd.plant > 0 ? ' ⏳' + myNation().cd.plant + 'd' : '') + '</button></div>' +
       '<p class="sm mut" style="line-height:1.6">🛡️ arms: 🇺🇸🤝 +' + A.rel + ', 🇨🇳🤝 ' + A.cnRel + ' (' + G.arms + ' bought) · 🏗️ plant: 🇺🇸🤝 +' + Pl.rel + ', 💾 ' + Pl.chips + ' · 🛡️ Defence and 💾 chips raise 🇺🇸🤝 each month</p>';
   }
   if (cn) {
