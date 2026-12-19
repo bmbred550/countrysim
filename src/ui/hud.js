@@ -181,7 +181,7 @@ function renderDock(){
   fitViewport();
 }
 
-function renderAll(){renderHUD();renderMap();renderDock();}
+function renderAll(){renderHUD();renderMap();renderDock();if(window.journalPopup)journalPopup();}
 
 function meterHTML(label,val,min,max,color,note,zoneFrom){
   var pct=clamp((val-min)/(max-min)*100,0,100);
