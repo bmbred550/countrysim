@@ -208,20 +208,20 @@
       var g = start(w, "D", "balanced"), d = w.document;
       w.ensurePartners();
       var P = g.G.partners;
-      assert(P.tw && Math.round(P.tw.rel) === w.partnerBaseline("tw"), "Taiwan relation should start at its baseline");
+      assert(P.tw && Math.round(w.relOf("tw")) === w.partnerBaseline("tw"), "Taiwan relation should start at its baseline");
       play(w, 30, 0); g.G.influence = 24; g.G.treasury = 200;
       assert(JSON.stringify(w.rivalDriftParts("cn")) === "[]", "China drift moved with no US–Taiwan deal");
-      var cn0 = P.cn.rel, tw0 = P.tw.rel;
+      var cn0 = w.relOf("cn"), tw0 = w.relOf("tw");
       assert(!w.canPartnerAction("de", "chips").ok && !w.canPartnerAction("tw", "supply").ok && !w.canPartnerAction("tw", "controls").ok, "Wrong actions offered to Taiwan");
-      assert(w.doPartnerAction("tw", "chips") && P.tw.deals.chips === 360 && P.tw.rel > tw0, "Chip deal did not apply");
-      assert(Math.abs(P.cn.rel - (cn0 - 3)) < 1e-9, "Chip deal should cost 3 China relation, got " + (P.cn.rel - cn0));
+      assert(w.doPartnerAction("tw", "chips") && P.tw.deals.chips === 360 && w.relOf("tw") > tw0, "Chip deal did not apply");
+      assert(Math.abs(w.relOf("cn") - (cn0 - 3)) < 1e-9, "Chip deal should cost 3 China relation, got " + (w.relOf("cn") - cn0));
       assert(w.partnerFx().raw < 0 && w.partnerFx().lean.education > 0, "Chip deal has no US effect");
       var rd = w.rivalDriftParts("cn");
       assert(rd.length === 1 && rd[0][1] === -0.3, "China drift should show one Taiwan deal at −0.3, got " + JSON.stringify(rd));
       assert(w.doPartnerAction("tw", "defence") && Math.abs(w.rivalDriftParts("cn")[0][1] + 0.6) < 1e-9, "Two deals should drift −0.6");
       assert(w.rivalDriftParts("tw").length === 0, "China deals should not move Taiwan");
-      g.G.influence = 24; var tw1 = P.tw.rel, cn1 = P.cn.rel;
-      assert(w.doPartnerAction("cn", "trade") && P.tw.rel === tw1 && P.cn.rel > cn1, "China trade deal should not touch Taiwan");
+      g.G.influence = 24; var tw1 = w.relOf("tw"), cn1 = w.relOf("cn");
+      assert(w.doPartnerAction("cn", "trade") && w.relOf("tw") === tw1 && w.relOf("cn") > cn1, "China trade deal should not touch Taiwan");
       // screens: Diplo tab, actions, map with 22 tiles, region sheet, invest tab
       w.diploCountry = "tw"; g.openScreen("diplo");
       assert(d.getElementById("sheetTitle").textContent.indexOf("🇹🇼") >= 0 && d.querySelector('[data-partner="chips"]'), "Taiwan panel missing");
@@ -250,21 +250,21 @@
       w.ensurePartners();
       var P = g.G.partners, fx0 = JSON.stringify(w.partnerFx());
       assert(P.de && P.cn, "G.partners missing China or Germany");
-      assert(Math.round(P.de.rel) === w.partnerBaseline("de") && Math.round(P.cn.rel) === w.partnerBaseline("cn"), "Relations should start at their baselines");
+      assert(Math.round(w.relOf("de")) === w.partnerBaseline("de") && Math.round(w.relOf("cn")) === w.partnerBaseline("cn"), "Relations should start at their baselines");
       assert(w.partnerFx().growth === 0 && w.partnerFx().raw === 0 && w.partnerLeanEffect(g.US[0].sens) === 0, "Partners change the US with no action taken: " + fx0);
       play(w, 30);
-      var de0 = P.de.rel, cn0 = P.cn.rel;
+      var de0 = w.relOf("de"), cn0 = w.relOf("cn");
       g.G.influence = 24; g.G.treasury = 200;
       assert(!w.canPartnerAction("cn", "climate").ok && !w.canPartnerAction("de", "supply").ok, "Country-specific actions offered to the wrong partner");
-      assert(w.doPartnerAction("de", "trade") && P.de.deals.trade === 360 && P.de.rel > de0, "Germany trade deal did not apply");
+      assert(w.doPartnerAction("de", "trade") && P.de.deals.trade === 360 && w.relOf("de") > de0, "Germany trade deal did not apply");
       assert(!w.doPartnerAction("de", "trade"), "Trade deal ignored its cooldown");
       assert(w.partnerFx().growth > 0 && w.partnerFx().raw < 0, "Trade deal has no economic effect");
       var t0 = g.G.treasury;
-      assert(w.doPartnerAction("cn", "tariff") && Math.abs(P.cn.rel - (cn0 - 12)) < 1e-9 && g.G.treasury === t0 + 4, "China tariffs did not apply");
-      P.cn.rel = -60; P.cn.goodwill = -100;
+      assert(w.doPartnerAction("cn", "tariff") && Math.abs(w.relOf("cn") - (cn0 - 12)) < 1e-9 && g.G.treasury === t0 + 4, "China tariffs did not apply");
+      w.relSet("cn", -60); P.cn.goodwill = -100;
       var next = (Math.floor(g.G.day / 30) + 1) * 30;
       play(w, next);
-      assert(P.cn.retaliation > 0, "No retaliation at relation " + Math.round(P.cn.rel) + " with tariffs active");
+      assert(P.cn.retaliation > 0, "No retaliation at relation " + Math.round(w.relOf("cn")) + " with tariffs active");
       assert(w.partnerFx().lean.agriculture < 0, "Retaliation does not hit farm states");
       play(w, next + 400);
       assert(P.de.deals.trade === 0 && P.cn.deals.tariff === 0 && P.cn.retaliation === 0, "Deals or retaliation never ended");
@@ -566,10 +566,10 @@
       // politics: sentiment follows the relation, a moved stance drifts home
       w.ensurePartners();
       var hk = g.PR.cn.filter(function (s) { return s.a === "HK"; })[0];
-      assert(hk.sent === Math.round(g.G.partners.cn.rel * 0.5 + w.partnerSentBase(hk)), "Sentiment should start at half the relation plus the region's own lean");
+      assert(hk.sent === Math.round(w.relOf("cn") * 0.5 + w.partnerSentBase(hk)), "Sentiment should start at half the relation plus the region's own lean");
       var xj = g.PR.cn.filter(function (s) { return s.a === "XJ"; })[0];
       assert(hk.sent > xj.sent + 10, "Regions should not all feel the same (HK " + hk.sent + ", XJ " + xj.sent + ")");
-      var sent0 = hk.sent; hk.ideo = hk.ideo0 - 40; g.G.partners.cn.rel = 60;
+      var sent0 = hk.sent; hk.ideo = hk.ideo0 - 40; w.relSet("cn", 60);
       play(w, 360);
       assert(hk.ideo > hk.ideo0 - 40 && hk.sent > sent0 + 3, "Stance did not drift home or sentiment did not follow the relation (" + Math.round(hk.ideo) + ", " + Math.round(hk.sent) + ")");
       assert(g.G.partners.cn.parts.some(function (p) { return /gap/.test(p[0]); }), "Relation drift has no ideology-gap term");
@@ -589,26 +589,26 @@
       G.treasury = 2000; G.influence = 24; G.reserveFund = 150; G.privCap = 100;
       var by_ = by("de", "BY"), gd = by("cn", "GD"), hk = by("cn", "HK"), nx = by("cn", "NX");
       // Germany: government channel up to 50%
-      G.partners.de.rel = 40;
+      w.relSet("de", 40);
       var t0 = G.treasury;
       assert(w.partnerInvest(by_, 40, "gov", "debt") && by_.shareGov > 0, "Germany government investment failed");
       for (var i = 0; i < 40 && w.partnerInvestPreview(by_, "gov", 60, "debt").ok; i++) w.partnerInvest(by_, 60, "gov", "debt");
       assert(Math.abs(by_.shareGov - 50) < 0.06, "Germany government cap should be 50%, got " + by_.shareGov.toFixed(2));
       var nw = by("de", "NW");
-      for (i = 0; i < 40 && w.partnerInvestPreview(nw, "gov", 60, "debt").ok; i++) { w.partnerInvest(nw, 60, "gov", "debt"); G.partners.de.rel = 40; }
+      for (i = 0; i < 40 && w.partnerInvestPreview(nw, "gov", 60, "debt").ok; i++) { w.partnerInvest(nw, 60, "gov", "debt"); w.relSet("de", 40); }
       // China: screening below relation 0, 25% government cap, SARs 50%
-      G.partners.cn.rel = -5;
+      w.relSet("cn", -5);
       assert(!w.partnerInvestPreview(gd, "gov", 10, "debt").ok, "China government investment should need relation > 0");
-      G.partners.cn.rel = 30;
+      w.relSet("cn", 30);
       for (i = 0; i < 40 && w.partnerInvestPreview(nx, "gov", 30, "debt").ok; i++) w.partnerInvest(nx, 30, "gov", "debt");
       assert(Math.abs(nx.shareGov - 25) < 0.06, "China government cap should be 25%, got " + nx.shareGov.toFixed(2));
-      G.partners.cn.rel = 30;
-      for (i = 0; i < 40 && w.partnerInvestPreview(hk, "gov", 30, "debt").ok; i++) { w.partnerInvest(hk, 30, "gov", "debt"); G.partners.cn.rel = 30; }
+      w.relSet("cn", 30);
+      for (i = 0; i < 40 && w.partnerInvestPreview(hk, "gov", 30, "debt").ok; i++) { w.partnerInvest(hk, 30, "gov", "debt"); w.relSet("cn", 30); }
       assert(Math.abs(hk.shareGov - 50) < 0.06, "Hong Kong government cap should be 50%, got " + hk.shareGov.toFixed(2));
       // blocks: China at −40, or while retaliating
-      G.partners.cn.rel = -45;
+      w.relSet("cn", -45);
       assert(!w.partnerInvestPreview(gd, "priv", 5).ok, "China should block new investment at relation ≤ −40");
-      G.partners.cn.rel = 30; G.partners.cn.retaliation = 30;
+      w.relSet("cn", 30); G.partners.cn.retaliation = 30;
       assert(/Frozen/.test(w.partnerInvestPreview(gd, "priv", 5).reason), "China should freeze investment while retaliating");
       G.partners.cn.retaliation = 0;
       // private channel and the 80% total cap
@@ -628,7 +628,7 @@
     { name: "Invest screen and region sheets for China and Germany", run: function (w) {
       var g = start(w, "D", "balanced"), d = w.document;
       play(w, 30); w.ensurePartners();
-      g.G.treasury = 500; g.G.influence = 24; g.G.reserveFund = 100; g.G.privCap = 60; g.G.partners.cn.rel = 30;
+      g.G.treasury = 500; g.G.influence = 24; g.G.reserveFund = 100; g.G.privCap = 60; w.relSet("cn", 30);
       w.investTab = "MX"; g.openScreen("invest");
       d.querySelector('[data-invtab="cn"]').click();
       assert(d.querySelectorAll("[data-pstate]").length === 33, "China invest list should have 33 rows");
@@ -788,9 +788,9 @@
       assert(j.events.cn_taiwan && j.events.cn_taiwan.state === "open", "The Taiwan question did not open in month 14");
       assert(!j.events.cn_strait, "Strait crisis opened without its flag");
       // answer the Taiwan question: reassure Taipei → flag → strait crisis at the next month end after month 18
-      var cn0 = g.G.partners.cn.rel;
+      var cn0 = w.relOf("cn");
       assert(w.chooseJournal("cn_taiwan", 1), "Could not answer the Taiwan question");
-      assert(Math.abs(g.G.partners.cn.rel - (cn0 - 10)) < 1e-9 && j.flags.strait, "Reassure Taipei: China −10 and the strait flag");
+      assert(Math.abs(w.relOf("cn") - (cn0 - 10)) < 1e-9 && j.flags.strait, "Reassure Taipei: China −10 and the strait flag");
       play(w, 30 * 19);
       assert(j.events.cn_strait && j.events.cn_strait.state === "open", "Strait crisis did not follow");
       j.events.cn_strait.until = g.G.day + 900; // keep it open for the screen check below
@@ -837,26 +837,26 @@
       var S = w.ensureApproaches(), P = g.G.partners;
       assert(w.storyKnows("de") && !w.storyKnows(w.storyMe()), "Germany should have a relation with you, you not with yourself");
       // an offer: accept → relation up and a monthly payment for 12 months
-      P.de.rel = 50;
+      w.relSet("de", 50);
       assert(w.storyApproach("de", "trade", "exports") && S.offers.length === 1 && w.storyCount() >= 1, "Germany's trade offer did not arrive");
       assert(!w.storyApproach("de", "tech"), "A second offer from the same country while one waits");
-      assert(w.storyAnswerOffer("de", "trade", true) && Math.abs(P.de.rel - 56) < 1e-9 && S.flows.length === 1, "Accepting: 🤝 +6 and a running deal");
+      assert(w.storyAnswerOffer("de", "trade", true) && Math.abs(w.relOf("de") - 56) < 1e-9 && S.flows.length === 1, "Accepting: 🤝 +6 and a running deal");
       var t0 = g.G.treasury; w.storyApproachesMonth();
       assert(Math.abs(g.G.treasury - (t0 + 1)) < 1e-9, "The accepted deal did not pay $1bn a month");
       // decline: relation down; unanswered: lapses
-      P.tw.rel = 40; w.storyApproach("tw", "trade");
-      assert(w.storyAnswerOffer("tw", "trade", false) && Math.abs(P.tw.rel - 37) < 1e-9, "Declining: 🤝 −3");
+      w.relSet("tw", 40); w.storyApproach("tw", "trade");
+      assert(w.storyAnswerOffer("tw", "trade", false) && Math.abs(w.relOf("tw") - 37) < 1e-9, "Declining: 🤝 −3");
       // pressure needs a bad relation; sanctions hit at once and monthly, then wait out their gap
-      P.cn.rel = 0;
+      w.relSet("cn", 0);
       assert(!w.storyMoveReady("cn", w.aiMoveDef("sanctions")), "Sanctions allowed at 🤝 0");
-      P.cn.rel = -60; var a0 = g.G.approval;
-      assert(w.storyApproach("cn", "sanctions") && Math.abs(P.cn.rel + 66) < 1e-9 && g.G.approval < a0, "Sanctions: 🤝 −6 and 👍 −1");
+      w.relSet("cn", -60); var a0 = g.G.approval;
+      assert(w.storyApproach("cn", "sanctions") && Math.abs(w.relOf("cn") + 66) < 1e-9 && g.G.approval < a0, "Sanctions: 🤝 −6 and 👍 −1");
       assert(!w.storyApproach("cn", "sanctions"), "Sanctions twice within their gap");
       // the 🤖 setting shifts the scores by its data
       var base = w.aiScore("cn", { tags: ["confront"], toward: w.storyMe() }, "k").score, hard = w.aiScore("cn", { tags: ["confront"], toward: w.storyMe(), bias: 3 }, "k").score;
       assert(Math.abs(hard - base - 3) < 1e-9 && w.storySetLevel("hard") && w.storyLevel() === "hard" && !w.storySetLevel("nope"), "Level setting does not work");
       // screen: offer card and level buttons
-      P.de.rel = 50; S.moveDay.de = {}; S.flows = []; w.storyApproach("de", "trade");
+      w.relSet("de", 50); S.moveDay.de = {}; S.flows = []; w.storyApproach("de", "trade");
       w.openScreen("journal"); d.querySelector('[data-jtab="world"]').click();
       var body = d.getElementById("sheetBody");
       assert(body.querySelector('[data-soffer="de|trade|1"]') && body.querySelectorAll("[data-slevel]").length === 3, "Offer card or 🤖 buttons missing");
@@ -901,9 +901,9 @@
       assert(w.storyInvest("chips") && g.G.influence === 9 && Math.abs(g.G.treasury - (t0 - 10)) < 1e-9 && S.races.chips.s[me] === 54, "Invest did not cost ◆1 + $10bn for +4");
       assert(!w.storyCanInvest("chips").ok, "Invested twice in 90 days");
       // your seat: join the controls, the computer seats answer, two of three → controls; China answers next month
-      w.storyOpen(ctl); var cn0 = g.G.partners.cn.rel;
+      w.storyOpen(ctl); var cn0 = w.relOf("cn");
       assert(w.storyCount() === 1 && w.journalCount() >= 1, "Open global decision not counted for the ❗ badge");
-      assert(w.storyPick("gl_controls", me, 0) && Math.abs(g.G.partners.cn.rel - (cn0 - 8)) < 1e-9, "Joining the controls: China −8");
+      assert(w.storyPick("gl_controls", me, 0) && Math.abs(w.relOf("cn") - (cn0 - 8)) < 1e-9, "Joining the controls: China −8");
       w.aiMonth();
       var ev = S.events.gl_controls;
       assert(ev.picks.nl === 1 && ev.picks.jp != null && ev.why.nl, "Computer seats did not answer with a reason");
@@ -1095,9 +1095,9 @@
       assert(!j.events.us_jubilee && !j.events.cn_taiwan, "US-game entries opened in a China game");
       assert(j.events.cnm_flood && j.events.cnm_flood.state === "lapsed", "Yangtze floods did not open and lapse");
       assert(j.events.cnm_tw_vote && j.events.cnm_tw_vote.state === "open", "Taiwan election did not open in month 12");
-      var us0 = g.G.rel.us, c0 = g.G.confidence;
+      var us0 = w.relOf("us"), c0 = g.G.confidence;
       assert(w.chooseJournal("cnm_tw_vote", 1), "Could not answer the Taiwan election");
-      assert(Math.abs(g.G.rel.us - (us0 - 10)) < 1e-9 && Math.abs(g.G.confidence - Math.min(100, c0 + 4)) < 1e-9 && j.flags.drills, "Drills: 🇺🇸 −10, ⭐ +4, flag");
+      assert(Math.abs(w.relOf("us") - (us0 - 10)) < 1e-9 && Math.abs(g.G.confidence - Math.min(100, c0 + 4)) < 1e-9 && j.flags.drills, "Drills: 🇺🇸 −10, ⭐ +4, flag");
       play(w, 30 * 17, 0);
       assert(j.events.cnm_tw_arms && j.events.cnm_tw_arms.state === "open", "US arms sale did not follow the drills");
       g.G.influence = 5;
@@ -1132,7 +1132,7 @@
         assert(g.cnTogglePolicy("consume") && !g.G.pol.consume && g.G.polCd.consume === 180, "Repeal should be free and start a cooldown");
         assert(!g.cnTogglePolicy("consume"), "Re-enacting during the cooldown should be refused");
         // diplomacy
-        var r0 = g.G.rel.de; assert(g.cnDiplo("de", "summit") && g.G.rel.de === r0 + 8, "Summit failed");
+        var r0 = w.relOf("de"); assert(g.cnDiplo("de", "summit") && w.relOf("de") === r0 + 8, "Summit failed");
         // protest card: crack down
         gs.unrest = 80; gs.happy = 20; w.chinaProtest(gs); assert(g.pending && /Protests/.test(g.pending.title), "No protest card");
         g.chooseEvent(1); assert(gs.unrest === 0 && gs.crack > 0, "Crackdown did not clear unrest");
@@ -1155,9 +1155,9 @@
       var w0 = w.taiwanWish(); play(w, 360);
       assert(Math.abs(w.taiwanWish() - w0 - 1.5) < 1e-6 && t.actual === a0, "Wish should drift +1.5 in a year with no step, got " + (w.taiwanWish() - w0));
       // referendum at wish 60, then nothing for a year, then recognitions (constitution needs 70)
-      w.taiwanShift(60 - w.taiwanWish()); var cn0 = g.G.partners.cn.rel;
+      w.taiwanShift(60 - w.taiwanWish()); var cn0 = w.relOf("cn");
       w.tickTaiwan(g.G);
-      assert(t.steps.referendum === 1 && Math.abs(t.actual - a0 - 5) < 1e-9 && Math.abs(g.G.partners.cn.rel - (cn0 - 4)) < 1e-9, "Referendum: actual +5, China −4");
+      assert(t.steps.referendum === 1 && Math.abs(t.actual - a0 - 5) < 1e-9 && Math.abs(w.relOf("cn") - (cn0 - 4)) < 1e-9, "Referendum: actual +5, China −4");
       w.tickTaiwan(g.G); assert(t.stepPts === 5, "Two steps in one year");
       t.last -= 360; w.tickTaiwan(g.G); assert(t.steps.recognition === 1 && t.stepPts === 8, "Recognition should come next at wish 60");
       w.taiwanShift(40); for (var i = 0; i < 8; i++) { t.last -= 360; w.tickTaiwan(g.G); }
@@ -1177,9 +1177,9 @@
     { name: "Taiwan policies: Washington's line, Beijing's choice, actions, talks and full independence", run: function (w) {
       var g = start(w, "D", "balanced"), d = w.document, t = w.ensureTaiwan(), P = w.ensurePartners();
       assert(w.taiwanPolicyId() === "ambiguity" && w.taiwanUsDriftParts("cn").length === 0, "US game should start on strategic ambiguity, no drift");
-      g.G.influence = 20; var cn0 = P.cn.rel, tw0 = P.tw.rel;
+      g.G.influence = 20; var cn0 = w.relOf("cn"), tw0 = w.relOf("tw");
       assert(!w.canUsRecognise().ok, "Recognition should need Back Taipei");
-      assert(w.setTaiwanPolicy("taipei") && P.cn.rel === cn0 - 6 && P.tw.rel === tw0 + 5 && g.G.influence === 19, "Back Taipei: ◆1, 🇨🇳 −6, 🇹🇼 +5");
+      assert(w.setTaiwanPolicy("taipei") && w.relOf("cn") === cn0 - 6 && w.relOf("tw") === tw0 + 5 && g.G.influence === 19, "Back Taipei: ◆1, 🇨🇳 −6, 🇹🇼 +5");
       assert(!w.canSetTaiwanPolicy("beijing").ok, "Policy should be locked for a year");
       var w0 = w.taiwanWish(); w.tickTaiwan(g.G); assert(Math.abs(w.taiwanWish() - w0 - 0.225) < 1e-9, "Back Taipei should add 0.1 wish a month");
       w.tickPartners(g.G); P = g.G.partners; assert(P.cn.parts.some(function (x) { return /Taiwan|🇹🇼/.test(x[0]) && x[1] < 0; }), "China drift should list the Taiwan policy");
@@ -1194,7 +1194,7 @@
       // China game
       g = startChina(w, "prosperity"); t = w.ensureTaiwan(); g.G.influence = 20;
       assert(w.taiwanPolicyId() === "none" && !w.canTaiwanAction("drills").ok, "China starts on Do nothing, no actions");
-      var us0 = g.G.rel.us; assert(w.setTaiwanPolicy("claim") && g.G.rel.us === us0 - 6, "Claim it: 🇺🇸 −6");
+      var us0 = w.relOf("us"); assert(w.setTaiwanPolicy("claim") && w.relOf("us") === us0 - 6, "Claim it: 🇺🇸 −6");
       assert(w.cnConfidenceTarget().parts.some(function (x) { return /🇹🇼/.test(x[0]) && x[1] === 3; }), "Claim it should add ⭐+3 to the target");
       w0 = w.taiwanWish(); assert(w.doTaiwanAction("incentives") && Math.abs(w.taiwanWish() - w0 + 2.5) < 1e-9, "Incentives: wish −2.5");
       assert(!w.canTaiwanAction("incentives").ok, "Incentives cooldown missing");
@@ -1208,7 +1208,7 @@
         "Talks should undo the steps, end Taiwan's own army, ⭐+15");
       // support independence → steps every 6 months, no veto, full independence
       t.polDay -= 360; assert(w.setTaiwanPolicy("support") && w.taiwanNeed("noVeto"), "Support should lift the veto");
-      g.G.rel.us = -50; w.taiwanShift(90 - w.taiwanWish()); c0 = g.G.confidence;
+      w.relSet("us", -50); w.taiwanShift(90 - w.taiwanWish()); c0 = g.G.confidence;
       for (i = 0; i < 9; i++) { t.last -= 180; w.tickTaiwan(g.G); }
       assert(t.stepPts === 40 && t.full && t.steps.unseat && g.G.confidence === c0, "Supported Taiwan should reach a UN seat with no ⭐ cost (" + t.stepPts + ")");
       g.openScreen("menu"); d.querySelector('[data-menu="journal"]').click(); d.querySelector('[data-jtab="tw"]').click();
@@ -1222,7 +1222,7 @@
       var ls = w.localStorage, key = "countrysim.save", backup = ls.getItem(key);
       try {
         var g = startChina(w, "prosperity"), d = w.document, t = w.ensureTaiwan();
-        assert(g.G.rel.tw === -30 && g.G.dip.tw, "Taiwan should be a China-game partner at 🤝 −30");
+        assert(w.relOf("tw") === -30 && g.G.dip.tw, "Taiwan should be a China-game partner at 🤝 −30");
         g.G.influence = 20; var w0 = w.taiwanWish();
         assert(w.cnDiplo("tw", "summit") && Math.abs(w.taiwanWish() - w0 + 1) < 1e-9, "Summit with Taiwan: wish −1");
         w.openScreen("diplo"); assert(!d.getElementById("twStatus") && d.querySelector('[data-cndip="us:deal"]'), "China Diplo should open on one country");
@@ -1231,18 +1231,18 @@
         // map view and region sheet
         w.closeSheet(); d.querySelector('[data-cnview="tw"]').click();
         assert(d.querySelectorAll("[data-twtile]").length === 22, "Taiwan map should have 22 tiles");
-        d.querySelector('[data-twtile="TN"]').click(); var tn = w.taiwanWish("TN"), r0 = g.G.rel.tw, cash = g.G.treasury;
+        d.querySelector('[data-twtile="TN"]').click(); var tn = w.taiwanWish("TN"), r0 = w.relOf("tw"), cash = g.G.treasury;
         d.querySelector('[data-twinv="TN"]').click();
-        assert(Math.abs(w.taiwanWish("TN") - tn + 1.5) < 1e-9 && g.G.rel.tw === r0 + 1 && g.G.treasury === cash - 5, "Investment: wish −1.5 there, 🤝 +1, $5bn");
+        assert(Math.abs(w.taiwanWish("TN") - tn + 1.5) < 1e-9 && w.relOf("tw") === r0 + 1 && g.G.treasury === cash - 5, "Investment: wish −1.5 there, 🤝 +1, $5bn");
         assert(Math.abs(w.cnInvestTaiwanNext("TN")[0] + 1.2) < 1e-9, "Second investment should do less");
         w.tickDay(); assert(d.getElementById("sheetBody").querySelector('[data-twinv="TN"]'), "Region sheet should survive a day");
         w.openScreen("invest"); d.querySelector('[data-cnptab="tw"]').click();
         assert(d.querySelectorAll("[data-twrow]").length === 22, "Provinces 🇹🇼 tab should list 22 regions");
-        g.G.rel.tw = -70; assert(!w.canCnInvestTaiwan("TN").ok, "Investment should stop at 🤝 −60");
+        w.relSet("tw", -70); assert(!w.canCnInvestTaiwan("TN").ok, "Investment should stop at 🤝 −60");
         // a China save from before Taiwan joined loads
         play(w, 60); assert(g.saveGame(true), "save refused");
-        var raw = JSON.parse(ls.getItem(key)); delete raw.G.rel.tw; delete raw.G.dip.tw; delete raw.G.taiwan; ls.setItem(key, JSON.stringify(raw));
-        assert(g.loadGame() && g.G.rel.tw === -30 && g.G.dip.tw, "Old China save should gain Taiwan");
+        var raw = JSON.parse(ls.getItem(key)); delete raw.G.relations["cn|tw"]; delete raw.G.dip.tw; delete raw.G.taiwan; ls.setItem(key, JSON.stringify(raw));
+        assert(g.loadGame() && w.relOf("tw") === -30 && g.G.dip.tw, "Old China save should gain Taiwan");
         play(w, 120); assert(g.G.taiwan && !g.G.over, "Old China save should keep running");
         return "🤝 −30 · summit 💭 −1 · Diplo card · 22 tiles · invest −1.5 then −1.2 · 🇹🇼 Provinces tab · old save ok";
       } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
@@ -1273,7 +1273,7 @@
       try {
         var g = startChina(w, "prosperity"), t = w.ensureTaiwan(), au = w.taiwanAutonomy(t), a0 = t.actual;
         assert(Math.abs(a0 - (au.econ + au.pol + au.mil)) < 1e-9 && au.net === 1, "Actual should be the sum of the autonomies, network lv1");
-        g.G.influence = 20; g.G.rel.tw = 10;
+        g.G.influence = 20; w.relSet("tw", 10);
         assert(w.cnDiplo("tw", "deal") && Math.abs(w.taiwanAutonomy(t).trade - 0.5) < 1e-9 && w.ensureTaiwan().actual < a0, "Trade deal should raise trade dependence to 50%");
         assert(w.cnDiplo("tw", "tariff") && Math.abs(w.taiwanAutonomy(t).trade - 0.2) < 1e-9, "Tariffs should cut trade dependence to 20%");
         var e0 = w.taiwanAutonomy(t).econ; w.cnInvestTaiwan("TN"); assert(Math.abs(w.taiwanAutonomy(t).econ - (e0 - 20 * 0.05 / 2)) < 1e-9, "$5bn should cost 0.5 economic autonomy");
@@ -1305,7 +1305,7 @@
       for (i = 0; i < 8; i++) d.querySelector('[data-tpbud="industry:1"]').click();
       var c0 = G.chips; play(w, 360); assert(G.chips > c0 + 5, "💾 chips should rise with Industry: " + c0 + " → " + G.chips);
       assert(w.tpGrowthTarget().parts.some(function (p) { return /chips/.test(p[0]) && p[1] > 0; }), "Chips should add growth");
-      assert(G.rel.us > 35, "Chips should warm the US: " + G.rel.us);
+      assert(w.relOf("us") > 35, "Chips should warm the US: " + w.relOf("us"));
       // mainland investment: 2 rounds by month 12, none when screened
       var bn = w.tpMainlandBn(); assert(bn === 4, "Mainland firms should invest $2bn every 6 months: " + bn);
       // Diplo picker and China actions
@@ -1319,8 +1319,8 @@
       play(w, 720); assert(w.tpMainlandBn() === bn, "No mainland money while screened");
       // US actions
       d.querySelector ? w.openScreen("diplo") : 0; tpd(); function tpd() { var b = d.querySelector('[data-tpdtab="us"]'); if (b) b.click(); }
-      g.G.influence = 20; g.G.treasury = 50; var us0 = G.rel.us, cn0 = G.rel.cn, ch0 = G.chips;
-      d.querySelector('[data-tpdip="us:arms"]').click(); assert(G.arms === 1 && G.rel.us > us0 && G.rel.cn < cn0 && G.treasury === 45, "Arms purchase");
+      g.G.influence = 20; g.G.treasury = 50; var us0 = w.relOf("us"), cn0 = w.relOf("cn"), ch0 = G.chips;
+      d.querySelector('[data-tpdip="us:arms"]').click(); assert(G.arms === 1 && w.relOf("us") > us0 && w.relOf("cn") < cn0 && G.treasury === 45, "Arms purchase");
       d.querySelector('[data-tpdip="us:plant"]').click(); assert(G.chips === ch0 - 4 && w.myNation().cd.plant > 0, "Chip plant in the US");
       ["de", "mx"].forEach(function (id) { w.openScreen("diplo"); d.querySelector('[data-tpdtab="' + id + '"]').click(); d.querySelector('[data-tpdip="' + id + ':summit"]').click(); assert(G.dip[id].cd > 0, id + " summit"); });
       ["budget", "economy", "diplo", "menu", "help"].forEach(function (k) { w.openScreen(k); assert(d.getElementById("overlay").classList.contains("open"), k + " did not open"); });
@@ -1334,28 +1334,28 @@
       w.tpPolTab = "indep"; w.openScreen("politics"); assert(d.getElementById("tpSecurity") && d.querySelectorAll("[data-twtake]").length === 6 && !d.querySelector("[data-twpol]"), "Politics: security card and 6 step buttons, no policy");
       assert(d.querySelector('[data-twtake="referendum"]').disabled, "Referendum locked at 💭 50");
       w.taiwanShift(15); G.influence = 20; w.openScreen("politics");
-      var cn0 = G.rel.cn, a0 = t.actual; d.querySelector('[data-twtake="referendum"]').click();
-      assert(t.steps.referendum === 1 && G.influence === 17 && G.rel.cn === cn0 - 10 && t.actual > a0 + 4.9 && G.press.drills > 0, "Referendum: ◆3, 🇨🇳 −10, +5, drills");
+      var cn0 = w.relOf("cn"), a0 = t.actual; d.querySelector('[data-twtake="referendum"]').click();
+      assert(t.steps.referendum === 1 && G.influence === 17 && w.relOf("cn") === cn0 - 10 && t.actual > a0 + 4.9 && G.press.drills > 0, "Referendum: ◆3, 🇨🇳 −10, +5, drills");
       assert(w.tpGrowthTarget().parts.some(function (p) { return /drills/.test(p[0]); }), "Drills hit growth");
       var tn = w.tpMargin(w.tpFind("TN")).parts.filter(function (p) { return /step/.test(p[0]); })[0], km = w.tpMargin(w.tpFind("KM")).parts.filter(function (p) { return /step/.test(p[0]); })[0];
       assert(tn && tn[1] > 0 && km && km[1] < 0, "A step helps in the south, hurts on Kinmen");
       assert(!w.tpCanStep("recognition").ok && /⏳/.test(w.tpCanStep("recognition").why), "One step a year");
       assert(!w.taiwanNeed("usRecognises") && /🇺🇸🤝/.test(w.taiwanNeedText("usRecognises")), "US recognition needs US relations in a Taiwan game");
       // China's answers: sanctions and the blockade threat (a decision card)
-      G.rel.cn = -70; t.stepPts = 30; t.actual = w.twActualNow(t); assert(w.taiwanActual() >= 70, "actual ≥ 70 for the test");
-      G.rel.us = 60; w.tpQuestionMonth(); assert(G.press.sanc > 0 && g.pending && /Blockade/.test(g.pending.title), "Sanctions and blockade threat");
+      w.relSet("cn", -70); t.stepPts = 30; t.actual = w.twActualNow(t); assert(w.taiwanActual() >= 70, "actual ≥ 70 for the test");
+      w.relSet("us", 60); w.tpQuestionMonth(); assert(G.press.sanc > 0 && g.pending && /Blockade/.test(g.pending.title), "Sanctions and blockade threat");
       var ap0 = G.approval; g.chooseEvent(0); assert(G.approval > ap0 + 3 && !g.pending, "Standing firm with US backing works");
       // pacts
-      G.rel.us = 65; G.influence = 20; w.openScreen("diplo"); d.querySelector('[data-tpdtab="us"]').click();
+      w.relSet("us", 65); G.influence = 20; w.openScreen("diplo"); d.querySelector('[data-tpdtab="us"]').click();
       assert(!d.querySelector('[data-tppact="us"]').disabled, "US pact available at 🇺🇸🤝 65");
       // demilitarise without a pact → countdown → invasion
-      G.pact = null; G.rel.us = 35; var def = G.budget.defence, res = G.budget.reserve;
+      G.pact = null; w.relSet("us", 35); var def = G.budget.defence, res = G.budget.reserve;
       w.openScreen("politics"); d.querySelector('[data-tpsec="demil"]').click();
       assert(t.demil && w.taiwanAutonomy(t).mil === 0 && G.budget.defence === 2 && G.budget.reserve === res + def - 2 && G.invadeAt === G.day + 360, "Demilitarise: defence 2%, autonomy 0, countdown 360d");
       assert(!w.budgetUnderfunded().some(function (c) { return c.id === "defence"; }) && d.getElementById("tpThreat"), "No underfunded defence; HUD warning");
       // a pact clears the threat, a lapse brings it back sooner
-      G.rel.us = 65; G.influence = 20; assert(w.tpPact("us") && !G.invadeAt, "US pact clears the threat");
-      G.rel.us = 30; w.tpQuestionMonth(); assert(!G.pact && G.invadeAt === G.day + 180, "Pact lapses → 180d");
+      w.relSet("us", 65); G.influence = 20; assert(w.tpPact("us") && !G.invadeAt, "US pact clears the threat");
+      w.relSet("us", 30); w.tpQuestionMonth(); assert(!G.pact && G.invadeAt === G.day + 180, "Pact lapses → 180d");
       play(w, G.day + 181);
       assert(G.over && G.endKind === "twinvaded", "No protection → invaded: " + G.endKind);
       // Journal in a Taiwan game
@@ -1363,7 +1363,7 @@
       assert(d.querySelectorAll("[data-jgoal]").length >= 3 && /Taiwan/.test(d.getElementById("sheetTitle") ? d.getElementById("sheetTitle").textContent : "Taiwan"), "Journal shows Taiwan goals");
       // rearm
       w.tpDemilitarise(); G.treasury = 100; G.influence = 20; assert(w.tpRearm() && G.rearmAt > G.day, "Rearm starts");
-      w.tpPact; G.rel.cn = 40; G.influence = 20; assert(w.tpPact("cn") && G.pact === "cn" && !G.invadeAt, "Peace agreement protects");
+      w.tpPact; w.relSet("cn", 40); G.influence = 20; assert(w.tpPact("cn") && G.pact === "cn" && !G.invadeAt, "Peace agreement protects");
       play(w, G.rearmAt + 1); assert(!w.ensureTaiwan().demil, "Army rebuilt after 720d");
       assert(!/NaN|undefined/.test(d.getElementById("hud").textContent), "No NaN");
       w.closeSheet(); start(w, "D", "balanced"); assert(!g.G.mode, "US game after Taiwan");
@@ -1481,8 +1481,8 @@
       assert(g.G.partners.jp.deals.trade === 300 && g.G.partners.jp.parts.length === 2, "Contact deal should count down and drift be itemised");
       var ls = w.localStorage, key = "countrysim.save", backup = ls.getItem(key);
       try {
-        w.saveGame(true); var rel = g.G.partners.jp.rel;
-        assert(g.loadGame() && Math.abs(g.G.partners.jp.rel - rel) < 1e-9, "Contact state should survive save and load");
+        w.saveGame(true); var rel = w.relOf("jp");
+        assert(g.loadGame() && Math.abs(w.relOf("jp") - rel) < 1e-9, "Contact state should survive save and load");
       } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
       assert(w.doPartnerAction("bt", "tariff") && !w.canPartnerAction("bt", "research").ok, "Bhutan: tariffs yes, research not offered");
       var bad = JSON.parse(JSON.stringify(w.GameData.countries.de)); bad.offers = "climate";
@@ -1508,7 +1508,7 @@
         assert(!(k in G), "Old field G." + k + " is still in a new game");
       });
       play(w, 90, 0);
-      var want = JSON.parse(JSON.stringify({ n: g.G.nations, r: g.G.relations }));
+      var want = JSON.parse(JSON.stringify({ n: g.G.nations, r: g.G.relations[key2] }));
       var ls = w.localStorage, key = "countrysim.save", backup = ls.getItem(key);
       try {
         // build the same game as a version 6 save, with the old per-country fields
@@ -1517,15 +1517,16 @@
         o.usIdeo = H.ideo; o.valuesUS = H.values; o.vStrUS = H.vStr;
         o.mexGovIdeo = F.ideo; o.valuesMX = F.values; o.vStrMX = F.vStr; o.mexShiftCount = F.shifts;
         o.relation = o.relations[key2];
+        for (var pid in (o.partners || {})) o.partners[pid].rel = o.relations[g.pairKey(h, pid)] || 0; // before stage 5d
         delete o.nations; delete o.relations;
         ls.setItem(key, JSON.stringify(d));
         assert(g.loadGame(), "Version 6 save did not load");
-        var got = JSON.parse(JSON.stringify({ n: g.G.nations, r: g.G.relations }));
+        var got = JSON.parse(JSON.stringify({ n: g.G.nations, r: g.G.relations[key2] }));
         assert(JSON.stringify(got) === JSON.stringify(want), "v6 save upgraded differently: " + JSON.stringify(got).slice(0, 200));
         assert(!("valuesUS" in g.G) && !("relation" in g.G), "v6 save kept its old fields");
         play(w, g.G.day + 30, 0);
       } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
-      return "🇺🇸 " + h + " + 🇲🇽 " + f + " records · relation " + key2 + " " + want.r[key2].toFixed(1) + " · v6 save upgraded identically";
+      return "🇺🇸 " + h + " + 🇲🇽 " + f + " records · relation " + key2 + " " + want.r.toFixed(1) + " · v6 save upgraded identically";
     } },
     { name: "Game engines come from data: start cards, engine per country, a new playable country needs no code", run: function (w) {
       var C = w.GameData.countries, M = w.Engine.modes;
@@ -1587,6 +1588,56 @@
         });
       } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
       return out.join(" · ") + " · v7 saves upgraded identically";
+    } },
+    { name: "One relation table for every pair of countries; v8 saves upgrade (US partners, China and Taiwan games)", run: function (w) {
+      var ls = w.localStorage, key = "countrysim.save", backup = ls.getItem(key), out = [];
+      try {
+        [["us", start], ["cn", startChina], ["tw", startTaiwan]].forEach(function (m) {
+          var g = m[0] === "us" ? m[1](w, "D", "balanced") : m[1](w); play(w, 90);
+          if (m[0] === "us") { w.doPartnerAction("jp", "summit"); play(w, g.G.day + 30); }
+          var G = g.G, me = g.playedId(), want = {}, n = 0;
+          assert(!("rel" in G), m[0] + ": G.rel should be gone");
+          for (var pid in (G.partners || {})) assert(!("rel" in G.partners[pid]), m[0] + ": G.partners." + pid + ".rel should be gone");
+          for (var k in G.relations) { if (k.split("|").indexOf(me) >= 0) { want[k] = G.relations[k]; n++; } }
+          assert(n >= 3, m[0] + ": too few relations: " + JSON.stringify(G.relations));
+          if (m[0] === "us") assert(w.relHas("jp") && w.relOf("cn") === G.relations[g.pairKey("us", "cn")], "US partners and met contacts should be in the table");
+          // the same game as a version 8 save: relations in G.partners[pid].rel (US) or G.rel (China, Taiwan)
+          var d = JSON.parse(JSON.stringify({ saveVersion: 8, savedAt: 0, rng: { seed: g.RNG.seed, s: g.RNG.s }, G: G, US: g.US, MX: g.MX, PR: g.PR }));
+          var o = d.G, hf = w.HF_PAIR;
+          if (m[0] === "us") { for (var p in o.partners) { o.partners[p].rel = o.relations[g.pairKey(me, p)] || 0; } o.relations = {}; o.relations[hf] = want[hf]; }
+          else { o.rel = {}; for (var k2 in o.relations) { var ab = k2.split("|"); o.rel[ab[0] === me ? ab[1] : ab[0]] = o.relations[k2]; } delete o.relations; }
+          ls.setItem(key, JSON.stringify(d));
+          assert(g.loadGame(), m[0] + ": v8 save did not load");
+          for (var k3 in want) assert(g.G.relations[k3] === want[k3], m[0] + ": " + k3 + " upgraded to " + g.G.relations[k3] + ", expected " + want[k3]);
+          play(w, g.G.day + 30);
+          out.push(m[0] + " " + n);
+        });
+      } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
+      return "relations per game: " + out.join(" · ") + " · v8 saves upgraded identically";
+    } },
+    { name: "One legislature: Congress and the Legislative Yuan run on the same rules; a new chamber needs only a description", run: function (w) {
+      start(w, "D", "balanced");
+      assert(w.CONGRESS && w.TW_YUAN && w.CONGRESS.parties.join() === "D,R" && w.TW_YUAN.parties.join() === "green,blue", "Chamber descriptions missing");
+      // a made-up country's chamber: two parties, two bills, no code of its own
+      var st = { seats: [], nextBill: 0, bill: null, laws: [], propCd: 0, passed: 0, failed: 0 }, i;
+      for (i = 0; i < 20; i++) st.seats.push({ p: i < 12 ? "D" : "R", mod: i === 10 || i === 11 || i === 12 });
+      var did = [], C = { state: function () { return st; }, parties: ["D", "R"], other: function (p) { return p === "D" ? "R" : "D"; },
+        laws: function () { return [{ id: "x", icon: "📜", name: "Test Act", side: "D", years: 2, fx: { growth: 0.5, min: { debt: 2 } } },
+                                    { id: "y", icon: "📜", name: "Other Act", side: "R", years: 2, fx: { growth: 1 } }]; },
+        approval: [5, 95], tieHalf: true, once: function (l) { did.push(l.id); }, after: function () { return ""; },
+        minNote: function () { return ""; }, intro: " introduced", member: "member" };
+      var keepG = w.G.influence; w.G.influence = 20;
+      assert(w.legProposePreview(C, "x").ok && w.legPropose(C, "x") && st.bill && st.bill.lean.length === 20, "Proposing in a new chamber failed");
+      assert(w.legLobby(C, 15) && w.G.influence === 20 - 3 - 1, "Lobbying should cost ◆1 after proposing for ◆3");
+      var t = w.legDebateTally(st.bill);
+      st.bill.voteDay = w.G.day; w.legTick(C);
+      assert(!st.bill && st.passed + st.failed === 1, "Vote day did not resolve the bill");
+      if (st.passed) {
+        var fx = w.legLawFx(C, function () { return { growth: 0, min: {} }; }, []);
+        assert(did.join() === "x" && fx.growth === 0.5 && fx.min.debt === 2, "Law in force effects: " + JSON.stringify(fx));
+      }
+      w.G.influence = keepG;
+      return "Congress + Legislative Yuan share one rule set · made-up chamber: propose, lobby, " + t.yes + "–" + t.no + " debate, " + (st.passed ? "passed, fx in force" : "failed");
     } }
   ];
 

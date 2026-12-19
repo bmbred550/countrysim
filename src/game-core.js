@@ -186,6 +186,12 @@ Engine.modes.register("classic",{intro:"usIntro",
 // Which country is played (G.mode, or the home country in a classic game) and the engine that runs it
 // (data `play.engine`, src/engine/modes.js). Hooks an engine leaves out fall back to the classic game below.
 function playedId(g){g=g||G;return(g&&g.mode)||GameData.home;}
+// Relations between any two countries: the shared pair table G.relations["a|b"] (stage 5d). me defaults to the
+// played country. relAdd clamps to −100…+100.
+function relHas(pid,me){return!!(G&&G.relations&&G.relations[pairKey(me||playedId(),pid)]!=null);}
+function relOf(pid,me){var v=G&&G.relations?G.relations[pairKey(me||playedId(),pid)]:null;return v==null?0:v;}
+function relSet(pid,v,me){if(!G.relations)G.relations={};G.relations[pairKey(me||playedId(),pid)]=v;}
+function relAdd(pid,d,me){relSet(pid,clamp(relOf(pid,me)+d,-100,100),me);}
 // The played country's record in G.nations (regions, legislature, cooldowns… of a China or Taiwan game).
 function myNation(g){g=g||G;return g.nations[playedId(g)];}
 function engineFor(id){return Engine.modes.forCountry(GameData.countries[id])||Engine.modes.get("classic");}
@@ -583,5 +589,5 @@ window.__game={get G(){return G;},tickDay:tickDay,MX:MX,US:US,PR:PR,VALUES:VALUE
   incursionAction:incursionAction,openBudget2:openBudget,openEconomy2:openEconomy,
   TOTAL_DAYS:TOTAL_DAYS,PARTIES:PARTIES,
   RNG:RNG,rngSeed:rngSeed,rnd:rnd,
-  Engine:Engine,HN:HN,FN:FN,myNation:myNation,playedId:playedId,HF_PAIR:HF_PAIR,pairKey:pairKey,saveGame:saveGame,loadGame:loadGame,readSave:readSave,clearSave:clearSave,SAVE_VERSION:SAVE_VERSION,
+  Engine:Engine,HN:HN,FN:FN,myNation:myNation,relOf:relOf,relSet:relSet,relAdd:relAdd,relHas:relHas,playedId:playedId,HF_PAIR:HF_PAIR,pairKey:pairKey,saveGame:saveGame,loadGame:loadGame,readSave:readSave,clearSave:clearSave,SAVE_VERSION:SAVE_VERSION,
   get pending(){return pendingEvent;}};

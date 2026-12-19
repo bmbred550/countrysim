@@ -45,7 +45,7 @@ function tpEnsure(g) {
   g = g || G; var P = TP();
   if (!g.budget) g.budget = Object.assign({}, P.budget.start);
   if (g.chips == null) g.chips = P.chips.start;
-  if (!g.rel) { g.rel = {}; P.partners.forEach(function (p) { g.rel[p.id] = p.start; }); }
+  if (!g.relations) { g.relations = {}; P.partners.forEach(function (p) { g.relations[pairKey(g.mode, p.id)] = p.start; }); }
   if (!g.dip) { g.dip = {}; P.partners.forEach(function (p) { g.dip[p.id] = { deal: 0, tariff: 0, cd: 0 }; }); }
   var me = myNation(g);
   if (!me.cd) me.cd = { arms: 0, plant: 0 }; // 🛡️ arms purchase and 🏗️ chip plant (US actions) cooldowns, days
@@ -204,10 +204,10 @@ function tpMonthlyStrait() {
   G.chips = clamp(G.chips + (chipsT - G.chips) * B.chipsSpeed, 0, 100);
   var lf = window.tpLawFx ? tpLawFx() : { usMo: 0, cnMo: 0, mainland: 1 };
   var push = { us: tpOff("defence") * B.defUs + (G.chips - C.start) * C.us + lf.usMo, cn: tpOff("defence") * B.defCn + (G.screen ? Dp.mainland.screenRel : 0) + lf.cnMo };
-  P.partners.forEach(function (p) { var base = p.base + (myNation().relAdj[p.id] || 0); G.rel[p.id] = clamp(G.rel[p.id] + (base - G.rel[p.id]) * Dp.drift + (push[p.id] || 0), -100, 100); });
+  P.partners.forEach(function (p) { var base = p.base + (myNation().relAdj[p.id] || 0); relSet(p.id, clamp(relOf(p.id) + (base - relOf(p.id)) * Dp.drift + (push[p.id] || 0), -100, 100)); });
   tpQuestionMonth();
   var M = Dp.mainland;
-  if (G.month % M.every === 0 && !G.screen && G.rel.cn > M.needRel) {
+  if (G.month % M.every === 0 && !G.screen && relOf("cn") > M.needRel) {
     var regs = tpReg().slice().sort(function (a, b) { return b.out - a.out; }), s = regs[G.mainlandN % regs.length], t = ensureTaiwan();
     var amt = M.amount * lf.mainland;
     G.mainlandN++; t.cnInv = t.cnInv || {}; t.cnInv[s.a] = (t.cnInv[s.a] || 0) + amt;
@@ -261,7 +261,7 @@ function tpTakeStep(id) {
 function tpCanPact(side) {
   var Pa = TP().pact[side]; if (!Pa) return { ok: false, why: "?" };
   if (G.pact === side) return { ok: false, why: "in force" };
-  if (G.rel[side] < Pa.needRel) return { ok: false, why: (side === "us" ? "🇺🇸" : "🇨🇳") + "🤝 ≥ " + Pa.needRel };
+  if (relOf(side) < Pa.needRel) return { ok: false, why: (side === "us" ? "🇺🇸" : "🇨🇳") + "🤝 ≥ " + Pa.needRel };
   if (side === "cn" && G.day - G.stepDay < Pa.quietDays) return { ok: false, why: "no step for " + durStr(Pa.quietDays) };
   if (G.influence < Pa.cost) return { ok: false, why: "need ◆" + Pa.cost };
   return { ok: true };
@@ -279,7 +279,7 @@ function tpDemilitarise() {
   var Dm = TP().demil, b = G.budget;
   if (b.defence > Dm.defence) { b.reserve += b.defence - Dm.defence; b.defence = Dm.defence; }
   var t = ensureTaiwan(); t.demil = true; t.actual = twActualNow(t); G.rearmAt = 0;
-  G.rel.cn = clamp(G.rel.cn + Dm.cnRel, -100, 100); myNation().relAdj.cn = (myNation().relAdj.cn || 0) + Dm.cnBase; G.rel.us = clamp(G.rel.us + Dm.usRel, -100, 100);
+  relSet("cn", clamp(relOf("cn") + Dm.cnRel, -100, 100)); myNation().relAdj.cn = (myNation().relAdj.cn || 0) + Dm.cnBase; relSet("us", clamp(relOf("us") + Dm.usRel, -100, 100));
   news("🕊️ Taiwan demilitarises — 🛡️ Defence " + Dm.defence + "%, 🇨🇳🤝 +" + Dm.cnRel + ", 🇺🇸🤝 " + Dm.usRel + ", 🛡️ military autonomy 0.");
   tpCheckInvasion();
   return true;
@@ -310,32 +310,32 @@ function tpCheckInvasion(lapsed) {
 }
 function tpQuestionMonth() {
   var Q = TP().question, Pa = TP().pact, act = taiwanActual(), lapsed = false;
-  if (G.pact === "us" && G.rel.us < Pa.us.lapseAt) { G.pact = null; lapsed = true; news("🛡️❌ The US protection pact lapses (🇺🇸🤝 below " + Pa.us.lapseAt + ")."); }
-  if (G.pact === "cn" && G.rel.cn < Pa.cn.lapseAt) { G.pact = null; lapsed = true; news("🕊️❌ The peace agreement collapses (🇨🇳🤝 below " + Pa.cn.lapseAt + ")."); }
+  if (G.pact === "us" && relOf("us") < Pa.us.lapseAt) { G.pact = null; lapsed = true; news("🛡️❌ The US protection pact lapses (🇺🇸🤝 below " + Pa.us.lapseAt + ")."); }
+  if (G.pact === "cn" && relOf("cn") < Pa.cn.lapseAt) { G.pact = null; lapsed = true; news("🕊️❌ The peace agreement collapses (🇨🇳🤝 below " + Pa.cn.lapseAt + ")."); }
   tpCheckInvasion(lapsed);
   if (G.invadeAt) news("⚠️ Unprotected: invasion threat in " + durStr(Math.max(0, G.invadeAt - G.day)) + ".");
   var S = Q.sanctions;
-  if (G.rel.cn <= S.at && act >= S.actual && G.day - G.press.sancDay >= S.gap) {
+  if (relOf("cn") <= S.at && act >= S.actual && G.day - G.press.sancDay >= S.gap) {
     G.press.sancDay = G.day; G.press.sanc = S.days;
     news("🚫 China sanctions Taiwanese goods — 📈 " + S.growth + " for " + durStr(S.days) + ".");
   }
   var B = Q.blockade;
-  if (!pendingEvent && G.rel.cn <= B.at && act >= B.actual && G.day - G.press.blockDay >= B.gap) {
+  if (!pendingEvent && relOf("cn") <= B.at && act >= B.actual && G.day - G.press.blockDay >= B.gap) {
     G.press.blockDay = G.day; tpBlockadeEvent();
   }
 }
 function tpBlockadeEvent() {
-  var B = TP().question.blockade, backed = G.pact === "us" || G.rel.us >= B.firmUs;
+  var B = TP().question.blockade, backed = G.pact === "us" || relOf("us") >= B.firmUs;
   pendingEvent = { title: "⚓ Blockade threat",
-    body: "China's navy gathers around Taiwan and warns that ships may be stopped. 🏛️ independence " + Math.round(taiwanActual()) + " · 🇺🇸🤝 " + Math.round(G.rel.us) + (G.pact === "us" ? " · 🛡️ US pact" : "") + ".",
+    body: "China's navy gathers around Taiwan and warns that ships may be stopped. 🏛️ independence " + Math.round(taiwanActual()) + " · 🇺🇸🤝 " + Math.round(relOf("us")) + (G.pact === "us" ? " · 🛡️ US pact" : "") + ".",
     choices: [
       { label: "🛡️ Stand firm" + (backed ? " (the US backs you)" : " (the US is lukewarm)"), fn: function () {
-        if (backed) { taiwanShift(3); G.approval = clamp(G.approval + 4, 5, 95); G.rel.cn = clamp(G.rel.cn - 5, -100, 100); news("🛡️ Taiwan stands firm with US backing — the ships turn back. 👍 +4, 💭 +3."); }
+        if (backed) { taiwanShift(3); G.approval = clamp(G.approval + 4, 5, 95); relSet("cn", clamp(relOf("cn") - 5, -100, 100)); news("🛡️ Taiwan stands firm with US backing — the ships turn back. 👍 +4, 💭 +3."); }
         else { G.press.firm = B.firmFail.days; G.approval = clamp(G.approval - 4, 5, 95); news("⚓ A tense standoff without US backing — shipping slows, 📈 " + B.firmFail.growth + ", 👍 −4."); } } },
       { label: "🤝 Open talks (◆" + Math.min(3, Math.floor(G.influence)) + ")", fn: function () {
-        G.influence = Math.max(0, G.influence - 3); G.rel.cn = clamp(G.rel.cn + 15, -100, 100); taiwanShift(-2); news("🤝 Emergency talks with Beijing — 🇨🇳🤝 +15, 💭 −2."); } },
+        G.influence = Math.max(0, G.influence - 3); relSet("cn", clamp(relOf("cn") + 15, -100, 100)); taiwanShift(-2); news("🤝 Emergency talks with Beijing — 🇨🇳🤝 +15, 💭 −2."); } },
       { label: "↩️ Step back", fn: function () {
-        G.rel.cn = clamp(G.rel.cn + 20, -100, 100); taiwanShift(-4); G.approval = clamp(G.approval - 6, 5, 95); news("↩️ Taipei steps back — 🇨🇳🤝 +20, 💭 −4, 👍 −6."); } }] };
+        relSet("cn", clamp(relOf("cn") + 20, -100, 100)); taiwanShift(-4); G.approval = clamp(G.approval - 6, 5, 95); news("↩️ Taipei steps back — 🇨🇳🤝 +20, 💭 −4, 👍 −6."); } }] };
   setSpeed(0); showEvent();
 }
 
@@ -348,31 +348,31 @@ function tpDiplo(pid, act) {
   if (act === "summit") {
     if (d.cd > 0) { toast("⏳ " + d.cd + "d"); return false; }
     if (G.influence < Dp.summit.cost) { toast("Need ◆" + Dp.summit.cost); return false; }
-    G.influence -= Dp.summit.cost; d.cd = Dp.summit.cooldown; G.rel[pid] = clamp(G.rel[pid] + Dp.summit.rel, -100, 100);
+    G.influence -= Dp.summit.cost; d.cd = Dp.summit.cooldown; relSet(pid, clamp(relOf(pid) + Dp.summit.rel, -100, 100));
     news((cn ? "🤝 Cross-strait talks" : "🤝 Summit with " + p.flag + " " + p.name) + " — 🤝 +" + Dp.summit.rel + ".");
   } else if (act === "deal") {
     if (d.deal > 0) { toast("📦 deal already running"); return false; }
-    if (G.rel[pid] < tpDiploNeed(pid)) { toast("🤝 needs ≥ " + tpDiploNeed(pid)); return false; }
+    if (relOf(pid) < tpDiploNeed(pid)) { toast("🤝 needs ≥ " + tpDiploNeed(pid)); return false; }
     if (G.influence < Dp.deal.cost) { toast("Need ◆" + Dp.deal.cost); return false; }
-    G.influence -= Dp.deal.cost; d.deal = Dp.deal.days; d.tariff = 0; G.rel[pid] = clamp(G.rel[pid] + Dp.deal.rel, -100, 100);
+    G.influence -= Dp.deal.cost; d.deal = Dp.deal.days; d.tariff = 0; relSet(pid, clamp(relOf(pid) + Dp.deal.rel, -100, 100));
     news("📦 " + (cn ? "Cross-strait trade agreement" : "Trade deal with " + p.flag + " " + p.name) + " — 📈▲ for " + Dp.deal.days + "d" + (cn ? ", 💰 autonomy▼." : "."));
   } else if (act === "tariff") {
     if (d.tariff > 0) { d.tariff = 0; news("🧾 Tariffs on " + p.flag + " lifted."); return true; }
-    d.tariff = Dp.tariff.days; d.deal = 0; G.rel[pid] = clamp(G.rel[pid] + Dp.tariff.rel, -100, 100);
+    d.tariff = Dp.tariff.days; d.deal = 0; relSet(pid, clamp(relOf(pid) + Dp.tariff.rel, -100, 100));
     news("🧾 Tariffs on " + p.flag + " " + p.name + " — 🤝▼" + (cn ? ", 💰 autonomy▲." : "."));
   } else if (act === "arms" && pid === "us") {
     var A = Dp.arms;
     if (myNation().cd.arms > 0) { toast("⏳ " + myNation().cd.arms + "d"); return false; }
     if (G.influence < A.cost || G.treasury < A.money) { toast("Need ◆" + A.cost + " + " + fmt(A.money)); return false; }
     G.influence -= A.cost; G.treasury -= A.money; myNation().cd.arms = A.cooldown; G.arms++;
-    G.rel.us = clamp(G.rel.us + A.rel, -100, 100); G.rel.cn = clamp(G.rel.cn + A.cnRel, -100, 100);
+    relSet("us", clamp(relOf("us") + A.rel, -100, 100)); relSet("cn", clamp(relOf("cn") + A.cnRel, -100, 100));
     news("🛡️ US arms package bought — 🇺🇸🤝 +" + A.rel + ", 🇨🇳🤝 " + A.cnRel + ".");
   } else if (act === "plant" && pid === "us") {
     var Pl = Dp.plant;
     if (myNation().cd.plant > 0) { toast("⏳ " + myNation().cd.plant + "d"); return false; }
     if (G.influence < Pl.cost) { toast("Need ◆" + Pl.cost); return false; }
     G.influence -= Pl.cost; myNation().cd.plant = Pl.cooldown; G.chips = clamp(G.chips + Pl.chips, 0, 100);
-    G.rel.us = clamp(G.rel.us + Pl.rel, -100, 100);
+    relSet("us", clamp(relOf("us") + Pl.rel, -100, 100));
     news("🏗️ A Taiwanese chipmaker opens a plant in the US — 🇺🇸🤝 +" + Pl.rel + ", 💾 " + Pl.chips + ".");
   } else return false;
   if (cn && Dp.cnWish[act] && !(act === "tariff" && d.tariff <= 0)) taiwanShift(Dp.cnWish[act]);

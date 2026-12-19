@@ -16,7 +16,9 @@ function aiCountries() {
   Object.keys(aiData().countries || {}).forEach(add);
   if (window.storySeatIds) storySeatIds().forEach(add);
   Object.keys((G && G.partners) || {}).forEach(add); // countries you deal with (US game: partners and contacts met)
-  Object.keys((G && G.rel) || {}).forEach(add);      // China and Taiwan games keep relations here until stage 5
+  Object.keys((G && G.relations) || {}).forEach(function (k) { // everyone you have a relation with (pair table)
+    var ab = k.split("|"); if (ab.indexOf(me) >= 0) add(ab[0] === me ? ab[1] : ab[0]);
+  });
   return out.sort();
 }
 

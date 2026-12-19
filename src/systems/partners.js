@@ -94,8 +94,14 @@ function partnerOffers(pid, a) {
 function partnerState(pid) {
   var P = ensurePartners();
   if (P[pid]) return P[pid];
-  var p = newPartnerState(pid); p.rel = partnerBaseline(pid); p.init = true; p.contact = true;
+  var p = newPartnerState(pid); p.init = true; p.contact = true;
   return p;
+}
+// The relation with the played country, from the shared pair table (G.relations, stage 5d). A contact the
+// player has not dealt with yet has no entry: it shows its starting baseline.
+function partnerRel(pid) {
+  if (relHas(pid)) return relOf(pid);
+  return isContact(pid) && !(G.partners && G.partners[pid]) ? partnerBaseline(pid) : 0;
 }
 // Partners with state: the detailed ones, then contacts the player has dealt with (in the order first met).
 function activePartnerIds() {
@@ -146,7 +152,7 @@ function partnerIdeo(pid) {
 function partnerGap(pid) { return Math.abs(HN().ideo - partnerIdeo(pid)); }
 
 function newPartnerState(pid) {
-  return { rel: 0, goodwill: 0, deals: {}, cd: {}, retaliation: 0, parts: [], init: false, pushback: 0, lastDiv: 0, cumDiv: 0 };
+  return { goodwill: 0, deals: {}, cd: {}, retaliation: 0, parts: [], init: false, pushback: 0, lastDiv: 0, cumDiv: 0 };
 }
 
 // ---- Investment (step 5): Mexico's two channels and three funding sources, each country's own caps ----
@@ -166,10 +172,10 @@ function partnerVol(s) { return clamp(0.3 + (80 - s.dev0) * 0.012, 0.25, 0.9); }
 function partnerPriceParts(s) {
   var p = ensurePartners()[s.pid], r = partnerRules(s.pid);
   var base = s.out * 0.055 * (0.7 + s.dev / 200);
-  var relM = clamp(1 - p.rel / 220, 0.55, 1.45);
+  var relM = clamp(1 - partnerRel(s.pid) / 220, 0.55, 1.45);
   var gapM = 1 + partnerGap(s.pid) / 350;
   var stanceM = G.stance.invDisc;
-  var banned = p.rel <= r.banAt || (r.banWhileRetaliating && p.retaliation > 0);
+  var banned = partnerRel(s.pid) <= r.banAt || (r.banWhileRetaliating && p.retaliation > 0);
   return { base: base, relM: relM, gapM: gapM, stanceM: stanceM, per1: base * relM * gapM * stanceM, banned: banned };
 }
 
@@ -182,8 +188,8 @@ function partnerInvestPreview(s, channel, amt, source) {
   if (channel === "gov") room = Math.min(room, Math.max(0, partnerMaxGov(s) - s.shareGov));
   var gain = Math.min(amt * eff / pp.per1, room);
   pv.eff = eff; pv.gain = gain; pv.pp = pp; pv.divMo = gain / 100 * s.out * 0.10 * partnerRet(s);
-  if (pp.banned) { pv.ok = false; pv.reason = p.retaliation > 0 && r.banWhileRetaliating ? "🚫 Frozen while " + partnerData(s.pid).flag + " retaliates" : "🚫 Blocked — 🤝 " + Math.round(p.rel) + " ≤ " + r.banAt; }
-  else if (channel === "gov" && p.rel <= r.govNeedRel) { pv.ok = false; pv.reason = "🏛️ screened — needs 🤝 > " + r.govNeedRel; }
+  if (pp.banned) { pv.ok = false; pv.reason = p.retaliation > 0 && r.banWhileRetaliating ? "🚫 Frozen while " + partnerData(s.pid).flag + " retaliates" : "🚫 Blocked — 🤝 " + Math.round(partnerRel(s.pid)) + " ≤ " + r.banAt; }
+  else if (channel === "gov" && partnerRel(s.pid) <= r.govNeedRel) { pv.ok = false; pv.reason = "🏛️ screened — needs 🤝 > " + r.govNeedRel; }
   else if (gain <= 0.05) { pv.ok = false; pv.reason = channel === "gov" && s.shareGov >= partnerMaxGov(s) - 0.05 ? "🏛️ cap " + partnerMaxGov(s) + "%" : "Cap " + r.maxShare + "%"; }
   return pv;
 }
@@ -203,7 +209,7 @@ function partnerInvest(s, amt, channel, source) {
     paid = payGovSource(amt, pv.source); s.shareGov += gain;
     s.sent = clamp(s.sent - (gain > 18 ? 8 : 3), -90, 90);
     p.pushback = clamp((p.pushback || 0) + gain * 0.18, 0, 100);
-    p.rel = clamp(p.rel - clamp(gain * 0.06, 0.2, 1.6), -100, 100);
+    relAdd(s.pid, -clamp(gain * 0.06, 0.2, 1.6));
     G.approval = clamp(G.approval + (usVal("econ") === 1 ? 0.4 : -0.4) * Math.min(1, amt / 10), 2, 96);
     G.cumGovInv += amt;
   }
@@ -225,7 +231,7 @@ function partnerDivest(s, pts) {
   G.reserveFund = clamp(G.reserveFund + pv.toReserve, 0, 150); G.treasury += pv.toTreasury;
   G.privCap = clamp(G.privCap + pv.privCut * partnerPriceParts(s).per1 * 0.56, 0, privCapMax());
   p.pushback = clamp((p.pushback || 0) - pv.pts * 0.5, 0, 100);
-  p.rel = clamp(p.rel + pv.pts * 0.15, -100, 100);
+  relAdd(s.pid, pv.pts * 0.15);
   news("↩️ Sold " + pv.pts.toFixed(0) + "pts " + partnerData(s.pid).flag + " " + s.n + ": " + fmt(pv.toReserve, 1) + " → 🏦" +
     (pv.privCut > 0.05 ? ", " + fmt(pv.toTreasury, 1) + " 🏢 exit tax" : "") + ".");
   return true;
@@ -246,8 +252,8 @@ function ensurePartners() {
     var p = G.partners[pid];
     if (!p) p = G.partners[pid] = newPartnerState(pid);
     if (!p.init) {
-      p.rel = partnerBaseline(pid); p.init = true;
-      partnerRegions(pid).forEach(function (s) { s.sent = Math.round(p.rel * 0.5 + partnerSentBase(s)); });
+      relSet(pid, partnerBaseline(pid)); p.init = true;
+      partnerRegions(pid).forEach(function (s) { s.sent = Math.round(partnerRel(pid) * 0.5 + partnerSentBase(s)); });
     }
   });
   return G.partners;
@@ -325,7 +331,7 @@ function canPartnerAction(pid, id) {
   if (p.cd[id] > 0) return { ok: false, why: "⏳ " + Math.ceil(p.cd[id] / 30) + "mo" };
   if (G.influence < a.inf) return { ok: false, why: "◆" + a.inf + " needed" };
   if (G.treasury < a.cash) return { ok: false, why: "$" + a.cash + "bn needed" };
-  if (a.needRel !== undefined && p.rel <= a.needRel) return { ok: false, why: "🤝 must be above " + a.needRel };
+  if (a.needRel !== undefined && partnerRel(pid) <= a.needRel) return { ok: false, why: "🤝 must be above " + a.needRel };
   return { ok: true, why: "" };
 }
 
@@ -333,20 +339,20 @@ function doPartnerAction(pid, id) {
   var chk = canPartnerAction(pid, id);
   if (!chk.ok) { toast("⏳ Not now · " + chk.why); return false; }
   var a = partnerAction(id), d = partnerData(pid);
-  if (!G.partners[pid]) G.partners[pid] = partnerState(pid); // a contact's first deal: its state is saved from now on
+  if (!G.partners[pid]) { G.partners[pid] = partnerState(pid); relSet(pid, partnerBaseline(pid)); } // a contact's first deal: its state and relation are saved from now on
   var p = G.partners[pid];
   G.influence -= a.inf; G.treasury -= a.cash;
-  p.rel = clamp(p.rel + (a.rel > 0 ? relGain(a.rel) : a.rel), -100, 100);
+  relAdd(pid, (a.rel > 0 ? relGain(a.rel) : a.rel));
   if (a.dur) p.deals[id] = a.dur;
   if (a.goodwill) p.goodwill = Math.min(15, p.goodwill + a.goodwill);
   if (id === "tariff") { G.treasury += 4; G.approval = clamp(G.approval + 2, 2, 96); }
   p.cd[id] = a.cd;
   var hit = rivalHit(pid, id), rv = partnerRival(pid), rtxt = "";
   if (hit) {
-    var rp = ensurePartners()[rv.id]; rp.rel = clamp(rp.rel + hit, -100, 100);
-    rtxt = " · " + partnerData(rv.id).flag + " 🤝 " + hit + " → " + Math.round(rp.rel);
+    ensurePartners(); relAdd(rv.id, hit);
+    rtxt = " · " + partnerData(rv.id).flag + " 🤝 " + hit + " → " + Math.round(partnerRel(rv.id));
   }
-  news(a.icon + " " + d.flag + " " + a.name + " · 🤝 " + Math.round(p.rel) + rtxt + ".");
+  news(a.icon + " " + d.flag + " " + a.name + " · 🤝 " + Math.round(partnerRel(pid)) + rtxt + ".");
   return true;
 }
 
@@ -359,7 +365,7 @@ function tickPartners(G) {
     for (var k in p.deals) if (p.deals[k] > 0) p.deals[k]--;
     for (var c in p.cd) if (p.cd[c] > 0) p.cd[c]--;
     if (p.retaliation > 0) p.retaliation--;
-    var bp = (base - p.rel) * 0.04; rd += bp;
+    var bp = (base - partnerRel(pid)) * 0.04; rd += bp;
     parts.push(["⚖️ values " + partnerValueMatches(pid) + "✓ → baseline " + Math.round(base), bp]);
     var gp = clamp((40 - partnerGap(pid)) / 40, -1, 0.5); rd += gp;
     parts.push(["🧭 gap " + Math.round(partnerGap(pid)), gp]);
@@ -372,7 +378,7 @@ function tickPartners(G) {
     rivalDriftParts(pid).forEach(function (x) { rd += x[1]; parts.push(x); });
     if (window.taiwanUsDriftParts) taiwanUsDriftParts(pid).forEach(function (x) { rd += x[1]; parts.push(x); }); // 🇹🇼 US Taiwan policy (src/systems/taiwan.js)
     if ((p.pushback || 0) > 55) { var pb = -(p.pushback - 55) * 0.18; rd += pb; parts.push(["😠 pushback " + Math.round(p.pushback), pb]); }
-    p.rel = clamp(p.rel + rd * D, -100, 100);
+    relAdd(pid, rd * D);
     p.parts = parts;
     // regional politics and US-owned shares (same shape as Mexico's daily loop in src/game-core.js)
     var r = partnerRules(pid), div = 0;
@@ -387,10 +393,10 @@ function tickPartners(G) {
         var ctrl = s.shareGov * 1.15 + s.sharePriv * 0.55;
         var rate = (ctrl < 10 ? 0.004 : ctrl < 30 ? 0.028 : 0.045) * r.ideoPull, resist = s.sent < 0 ? 0.45 : 1;
         s.ideo = clamp(s.ideo + (HN().ideo - s.ideo) * rate * (ctrl / 30) * resist * D, -95, 95);
-        s.sent = clamp(s.sent + (p.rel * 0.5 + partnerSentBase(s) - (s.shareGov * 0.75 + s.sharePriv * 0.35) - s.sent) * 0.06 * D, -90, 90);
+        s.sent = clamp(s.sent + (partnerRel(pid) * 0.5 + partnerSentBase(s) - (s.shareGov * 0.75 + s.sharePriv * 0.35) - s.sent) * 0.06 * D, -90, 90);
       } else {
         s.ideo = clamp(s.ideo + (s.ideo0 - s.ideo) * 0.01 * D, -95, 95);
-        s.sent = clamp(s.sent + (p.rel * 0.5 + partnerSentBase(s) - s.sent) * 0.04 * D, -90, 90);
+        s.sent = clamp(s.sent + (partnerRel(pid) * 0.5 + partnerSentBase(s) - s.sent) * 0.04 * D, -90, 90);
       }
     });
     if (div) { G.treasury += div; p.cumDiv = (p.cumDiv || 0) + div; }
@@ -413,14 +419,14 @@ function tickContacts(G) {
     for (var k in p.deals) if (p.deals[k] > 0) p.deals[k]--;
     for (var c in p.cd) if (p.cd[c] > 0) p.cd[c]--;
     if (p.retaliation > 0) p.retaliation--;
-    var bp = (base - p.rel) * 0.04; rd += bp; parts.push(["🧭 baseline " + Math.round(base), bp]);
+    var bp = (base - partnerRel(pid)) * 0.04; rd += bp; parts.push(["🧭 baseline " + Math.round(base), bp]);
     ["trade", "research", "climate", "defence", "supply", "chips"].forEach(function (id) {
       if (p.deals[id] > 0) { rd += 0.5; parts.push([partnerAction(id).icon + " " + partnerAction(id).name, 0.5]); }
     });
     if (p.deals.tariff > 0) { rd -= 1.2; parts.push(["🧾 tariffs", -1.2]); }
     if (p.deals.controls > 0) { rd -= 1.0; parts.push(["🚫 export controls", -1.0]); }
     if (p.retaliation > 0) { rd -= 0.5; parts.push(["↩️ their tariffs", -0.5]); }
-    p.rel = clamp(p.rel + rd * D, -100, 100);
+    relAdd(pid, rd * D);
     p.parts = parts;
   });
 }
@@ -430,7 +436,7 @@ function monthlyPartners(G) {
   ensurePartners();
   activePartnerIds().forEach(function (pid) {
     var p = G.partners[pid];
-    if (p.retaliation <= 0 && p.rel < -40 && (p.deals.tariff > 0 || p.deals.controls > 0)) {
+    if (p.retaliation <= 0 && partnerRel(pid) < -40 && (p.deals.tariff > 0 || p.deals.controls > 0)) {
       p.retaliation = 180;
       news("↩️ " + partnerData(pid).flag + " retaliates with tariffs on US goods (6mo) · 🌾🏭 states▼.");
     }
@@ -446,5 +452,5 @@ function registerPartners(clock) {
 Object.assign(window, { partnerSentBase, makePartnerRegion, resetPartnerRegion, partnerRegions, resetPartnerRegions, isPartnerRegion,
   partnerIdeo, partnerGap, partnerRules, partnerShareW, partnerWeightedShare, partnerMaxGov, partnerRet, partnerVol,
   partnerPriceParts, partnerInvestPreview, partnerInvest, partnerDivestPreview, partnerDivest, partnerResShare, partnerAction, partnerIds, partnerData, partnerValueMatches, ensurePartners, partnerBaseline,
-  partnerActive, partnerRival, worldEntry, contactIds, isContact, blocsOf, sharesBloc, contactData, contactBaseParts, partnerOffers,
+  partnerRel, partnerActive, partnerRival, worldEntry, contactIds, isContact, blocsOf, sharesBloc, contactData, contactBaseParts, partnerOffers,
   partnerState, activePartnerIds, tickContacts, rivalHit, rivalDriftParts, partnerFx, partnerLeanEffect, canPartnerAction, doPartnerAction, tickPartners, monthlyPartners, registerPartners });
