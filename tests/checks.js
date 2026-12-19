@@ -1614,6 +1614,30 @@
         });
       } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
       return "relations per game: " + out.join(" · ") + " · v8 saves upgraded identically";
+    } },
+    { name: "One legislature: Congress and the Legislative Yuan run on the same rules; a new chamber needs only a description", run: function (w) {
+      start(w, "D", "balanced");
+      assert(w.CONGRESS && w.TW_YUAN && w.CONGRESS.parties.join() === "D,R" && w.TW_YUAN.parties.join() === "green,blue", "Chamber descriptions missing");
+      // a made-up country's chamber: two parties, two bills, no code of its own
+      var st = { seats: [], nextBill: 0, bill: null, laws: [], propCd: 0, passed: 0, failed: 0 }, i;
+      for (i = 0; i < 20; i++) st.seats.push({ p: i < 12 ? "D" : "R", mod: i === 10 || i === 11 || i === 12 });
+      var did = [], C = { state: function () { return st; }, parties: ["D", "R"], other: function (p) { return p === "D" ? "R" : "D"; },
+        laws: function () { return [{ id: "x", icon: "📜", name: "Test Act", side: "D", years: 2, fx: { growth: 0.5, min: { debt: 2 } } },
+                                    { id: "y", icon: "📜", name: "Other Act", side: "R", years: 2, fx: { growth: 1 } }]; },
+        approval: [5, 95], tieHalf: true, once: function (l) { did.push(l.id); }, after: function () { return ""; },
+        minNote: function () { return ""; }, intro: " introduced", member: "member" };
+      var keepG = w.G.influence; w.G.influence = 20;
+      assert(w.legProposePreview(C, "x").ok && w.legPropose(C, "x") && st.bill && st.bill.lean.length === 20, "Proposing in a new chamber failed");
+      assert(w.legLobby(C, 15) && w.G.influence === 20 - 3 - 1, "Lobbying should cost ◆1 after proposing for ◆3");
+      var t = w.legDebateTally(st.bill);
+      st.bill.voteDay = w.G.day; w.legTick(C);
+      assert(!st.bill && st.passed + st.failed === 1, "Vote day did not resolve the bill");
+      if (st.passed) {
+        var fx = w.legLawFx(C, function () { return { growth: 0, min: {} }; }, []);
+        assert(did.join() === "x" && fx.growth === 0.5 && fx.min.debt === 2, "Law in force effects: " + JSON.stringify(fx));
+      }
+      w.G.influence = keepG;
+      return "Congress + Legislative Yuan share one rule set · made-up chamber: propose, lobby, " + t.yes + "–" + t.no + " debate, " + (st.passed ? "passed, fx in force" : "failed");
     } }
   ];
 
