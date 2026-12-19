@@ -20,7 +20,8 @@ function tpLawFxHTML(law) {
   var o = law.once || {}, f = law.fx || {}, k;
   for (k in o) add(k, o[k]);
   for (k in f) {
-    if (k === "mainland") out.push(tplChip("🇨🇳 $ ×" + f.mainland, 0));
+    if (k === "min") for (var m in f.min) out.push(tplChip(tpSector(m).icon + " min " + (f.min[m] > 0 ? "+" : "−") + Math.abs(f.min[m]) + "%", 0));
+    else if (k === "mainland") out.push(tplChip("🇨🇳 $ ×" + f.mainland, 0));
     else if (k === "infMul") out.push(tplChip("◆/mo ×" + f.infMul, f.infMul >= 1 ? 1 : -1));
     else add(k, f[k]);
   }

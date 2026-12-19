@@ -4,7 +4,7 @@
 
 function incursionCardHTML(){
   var inc=G.incursion;if(!inc)return"";
-  var st=incursionState(),min=catById("security").min;
+  var st=incursionState(),min=sectorMin("security");
   if(inc.stage==="warn")return '<div class="card danger" style="margin-top:10px"><h3>🇲🇽⚠️ '+
     st.n+' — ~'+Math.max(0,inc.deadline-G.day)+'d</h3><div class="why">'+
     '🛡️ restore ≥'+min+'% + 🛟&gt;8 → avert · or 🤝 negotiate in event/Diplo</div></div>';

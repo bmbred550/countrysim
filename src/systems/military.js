@@ -36,7 +36,7 @@ function pickIncursionState(){
 }
 
 function tickIncursion(){
-  var inc=G.incursion,secOk=G.budget.security>=catById("security").min;
+  var inc=G.incursion,secOk=G.budget.security>=sectorMin("security");
   if(!inc){
     // 🇲🇽 opportunism: security crisis persists + poor relation / high grievance
     var days=G.sectorCrisisDays.security||0;
@@ -55,7 +55,7 @@ function tickIncursion(){
           {label:"🛡️ Restore ≥8% + mobilise $12bn · ◆3 — avert",fn:function(){
             if(G.treasury<12||G.influence<3){toast("Need $12bn · ◆3");return false;}
             G.treasury-=12;G.influence-=3;
-            G.budget.security=Math.max(G.budget.security,catById("security").min);
+            G.budget.security=Math.max(G.budget.security,sectorMin("security"));
             G.relation=clamp(G.relation-4,-100,100);G.incursion=null;G.incursionCd=180;
             news("🛡️ Mobilised "+st.n+" — 🇲🇽 backs down. Rebalance 🏛️ total.");}},
           {label:"🤝 Negotiate ◆4 · $8bn concessions — avert",fn:function(){
@@ -120,7 +120,7 @@ function tickIncursion(){
 
 function incursionAction(kind){
   var inc=G.incursion;if(!inc)return false;
-  var st=incursionState(),min=catById("security").min;
+  var st=incursionState(),min=sectorMin("security");
   if(kind==="mobilise"){
     if(G.budget.security<min){toast("🛡️ Restore ≥"+min+"% first (🏛️ Budget)");return false;}
     if(G.treasury<14||G.influence<3){toast("Need $14bn · ◆3");return false;}

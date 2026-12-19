@@ -84,6 +84,7 @@ export default {
   },
 
   // Policies: ◆ to enact, free to repeal (then `repealDays` before enacting again). Effects in src/systems/china.js.
+  // min: {sector id: % points} added to that budget sector's minimum while the policy is in force.
   repealDays: 180,
   policies: [
     { id: "hukou", icon: "🏠", name: "Hukou reform", cost: 3, desc: "Migrant workers get city services", fx: "😊 big poor provinces +5 · 👷▼ · 💰 −1/mo · ⭐ −2" },
@@ -92,7 +93,7 @@ export default {
     { id: "tech", icon: "🔬", name: "Tech self-reliance", cost: 3, desc: "Home-grown chips and machines", fx: "📈 +0.3 · ⭐ +2 · 💰 −2/mo · 🇺🇸 🤝 drifts▼" },
     { id: "opendoor", icon: "🌐", name: "Open door to foreign firms", cost: 2, desc: "Easier foreign investment", fx: "📈 +0.3 · 🇺🇸🇩🇪 🤝 drifts▲ · market 😊 +2 · ⭐ −2" },
     { id: "consume", icon: "🛍️", name: "Consumption stimulus", cost: 2, desc: "Vouchers and subsidies for households", fx: "📈 +0.4 · 🔥 +0.6 · 😊 +3 · 💰 −2.5/mo" },
-    { id: "stability", icon: "📹", name: "Social stability drive", cost: 2, desc: "More policing and monitoring", fx: "🔥 unrest ×0.5 · ⭐ +3 · 😊 −3 (market/SAR −6) · 🌐 🤝 drifts▼" },
+    { id: "stability", icon: "📹", name: "Social stability drive", cost: 2, desc: "More policing and monitoring", fx: "🛡️ min +4% · 🔥 unrest ×0.5 · ⭐ +3 · 😊 −3 (market/SAR −6) · 🌐 🤝 drifts▼", min: { security: 4 } },
   ],
 
   // Foreign relations in China mode (−100…+100). Relations drift back to `base`.

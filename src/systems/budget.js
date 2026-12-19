@@ -31,6 +31,9 @@ window.BUDGET_CATS=[
 ];
 
 function catById(id){return BUDGET_CATS.filter(function(c){return c.id===id;})[0];}
+/* A sector's minimum % today: the data floor plus 🏛️ laws in force that raise or lower it
+   (lawFx().min, 0 when no law is in force). Read this, never c.min, in rules and screens. */
+function sectorMin(id){var c=catById(id),lf=G?lawFx().min[id]||0:0;return Math.max(0,c.min+lf);}
 
 /* ===== value-alignment efficiency =====
    A sector tied to poles the country leans toward (side matches, strength
@@ -72,11 +75,11 @@ function sectorEff(cat,sideOverride,strOverride,greenOverride){
    which damage (and a fading debuff) decays slowly as 🛟 rebuilds. */
 function sectorReserve(id){return G&&G.sectorReserve?(G.sectorReserve[id]||0):50;}
 
-function sectorDrainPerMo(id){var c=catById(id),pct=G?G.budget[id]:c.base;
-  return pct>=c.min?0:2.5+(c.min-pct)*1.35+(pct===0?3:0);}
+function sectorDrainPerMo(id){var c=catById(id),pct=G?G.budget[id]:c.base,mn=sectorMin(id);
+  return pct>=mn?0:2.5+(mn-pct)*1.35+(pct===0?3:0);}
 
-function sectorBuildPerMo(id){var c=catById(id),pct=G?G.budget[id]:c.base;
-  return pct<c.min?0:Math.min(8,1.8+(pct-c.min)*0.32);}
+function sectorBuildPerMo(id){var c=catById(id),pct=G?G.budget[id]:c.base,mn=sectorMin(id);
+  return pct<mn?0:Math.min(8,1.8+(pct-mn)*0.32);}
 
 function crisisScale(id){ // 0 none · ~0.5–1.35 in crisis · fading tail after
   if(!G||!G.sectorDamage)return 0;
@@ -87,7 +90,8 @@ function crisisScale(id){ // 0 none · ~0.5–1.35 in crisis · fading tail afte
 function sectorStatus(id){
   var c=catById(id),pct=G.budget[id],res=sectorReserve(id);
   var drain=sectorDrainPerMo(id),crisis=!!(G.sectorCrisis&&G.sectorCrisis[id]);
-  return{cat:c,pct:pct,min:c.min,reserve:res,under:pct<c.min,crisis:crisis,
+  var mn=sectorMin(id);
+  return{cat:c,pct:pct,min:mn,lawMin:mn-c.min,reserve:res,under:pct<mn,crisis:crisis,
     damage:(G.sectorDamage&&G.sectorDamage[id])||0,scale:crisisScale(id),
     drainPerMo:drain,buildPerMo:sectorBuildPerMo(id),
     monthsToEmpty:drain>0?res/drain:Infinity};}
@@ -99,14 +103,15 @@ function warnSectors(){return BUDGET_CATS.filter(function(c){var st=sectorStatus
   return st.crisis||(st.under&&st.monthsToEmpty<4);});}
 
 function effShare(id){var c=catById(id),m=sectorEff(c).mult,pct=G.budget[id];
-  var fill=Math.max(0,c.min-pct)*m*(sectorReserve(id)/100)*0.85; // 🛟 fills shortfall
+  var fill=Math.max(0,sectorMin(id)-pct)*m*(sectorReserve(id)/100)*0.85; // 🛟 fills shortfall
   return (pct*m+fill)*(1+lawFx().eff[id]+(id==="education"?eduPolicyFx().eff:0));} // 🏛️ laws in force (×1 when none)
 
 function rootEff(id){var c=catById(id);
   var root=Math.sqrt(Math.max(0,effShare(id))/c.base)*strainMul();
   if(id==="security")root*=1+partnerFx().secEff; // 🇩🇪 defence cooperation (×1 when none)
-  if(G.budget[id]<c.min) // nonlinear fall below the floor
-    root*=0.62+0.38*Math.pow(Math.max(0,G.budget[id])/c.min,1.4);
+  var mn=sectorMin(id);
+  if(G.budget[id]<mn) // nonlinear fall below the floor
+    root*=0.62+0.38*Math.pow(Math.max(0,G.budget[id])/mn,1.4);
   return root;}
 
 /* All sector impacts in one place — tick and Budget UI read the same numbers.
@@ -153,18 +158,18 @@ function tickSectors(){
   var D=1/30;
   if(G.incursionCd>0)G.incursionCd--;
   BUDGET_CATS.forEach(function(c){
-    var pct=G.budget[c.id],res=sectorReserve(c.id);
-    if(pct>=c.min)res=clamp(res+sectorBuildPerMo(c.id)*D,0,100);
+    var pct=G.budget[c.id],res=sectorReserve(c.id),mn=sectorMin(c.id);
+    if(pct>=mn)res=clamp(res+sectorBuildPerMo(c.id)*D,0,100);
     else res=clamp(res-sectorDrainPerMo(c.id)*D,0,100);
     G.sectorReserve[c.id]=res;
     if(res>42)G.sectorWarned[c.id]=0;
     var warned=G.sectorWarned[c.id]||0;
-    if(pct<c.min&&res<=25&&warned<1&&!G.sectorCrisis[c.id]){
+    if(pct<mn&&res<=25&&warned<1&&!G.sectorCrisis[c.id]){
       G.sectorWarned[c.id]=1;
-      news("⚠️ "+c.icon+" "+c.name+" "+pct+"% < min "+c.min+"% · 🛟 "+Math.round(res)+
+      news("⚠️ "+c.icon+" "+c.name+" "+pct+"% < min "+mn+"% · 🛟 "+Math.round(res)+
         " ▼ (~"+Math.max(1,Math.round(res/Math.max(1,sectorDrainPerMo(c.id))))+
-        "mo) — restore ≥"+c.min+"% or 🚨.");
-    }else if(pct<c.min&&res<=10&&warned<2&&!G.sectorCrisis[c.id]){
+        "mo) — restore ≥"+mn+"% or 🚨.");
+    }else if(pct<mn&&res<=10&&warned<2&&!G.sectorCrisis[c.id]){
       G.sectorWarned[c.id]=2;
       news("🚨⚠️ "+c.icon+" "+c.name+" 🛟 "+Math.round(res)+" — crisis imminent at 0% + 🛟0!");
     }
@@ -173,20 +178,20 @@ function tickSectors(){
       G.sectorCrisis[c.id]=true;G.sectorCrisisDays[c.id]=0;
       G.sectorDamage[c.id]=Math.max(G.sectorDamage[c.id]||0,35);
       news("🚨 "+c.icon+" "+c.name+" CRISIS — 0% + 🛟0. "+c.crisisFx+
-        " · restore ≥"+c.min+"%.");
-      hint("🚨 "+c.icon+" crisis: 🏛️ Budget → "+c.name+" ≥"+c.min+"%.");
+        " · restore ≥"+mn+"%.");
+      hint("🚨 "+c.icon+" crisis: 🏛️ Budget → "+c.name+" ≥"+mn+"%.");
     }
     if(G.sectorCrisis[c.id]){
       G.sectorCrisisDays[c.id]=(G.sectorCrisisDays[c.id]||0)+1;
       G.sectorDamage[c.id]=clamp((G.sectorDamage[c.id]||35)+18*D,0,100);
-      if(pct>=c.min){
+      if(pct>=mn){
         G.sectorCrisis[c.id]=false;
         news("🛟 "+c.icon+" "+c.name+" ≥min — crisis over, damage "+
           Math.round(G.sectorDamage[c.id])+" decays as 🛟 rebuilds.");
       }
-    }else if(pct>=c.min&&(G.sectorDamage[c.id]||0)>0){
+    }else if(pct>=mn&&(G.sectorDamage[c.id]||0)>0){
       G.sectorDamage[c.id]=Math.max(0,G.sectorDamage[c.id]
-        -(5+(pct-c.min)*0.35)*D); // recovery lag
+        -(5+(pct-mn)*0.35)*D); // recovery lag
       if(G.sectorDamage[c.id]===0)news("✅ "+c.icon+" "+c.name+" fully recovered.");
     }
   });
@@ -213,4 +218,4 @@ function setGreenDev(on){
   if(sheetKind==="budget")openBudget();
 }
 
-Object.assign(window, { catById, energyTies, catTies, sectorEff, sectorReserve, sectorDrainPerMo, sectorBuildPerMo, crisisScale, sectorStatus, crisisSectors, warnSectors, effShare, rootEff, budgetEffects, tickSectors, setGreenDev });
+Object.assign(window, { catById, sectorMin, energyTies, catTies, sectorEff, sectorReserve, sectorDrainPerMo, sectorBuildPerMo, crisisScale, sectorStatus, crisisSectors, warnSectors, effShare, rootEff, budgetEffects, tickSectors, setGreenDev });
