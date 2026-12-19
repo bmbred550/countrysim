@@ -38,6 +38,10 @@ A year is 360 days (12 × 30). Game length, election cycle and votes needed come
 | `data/countries/` | Countries with every region: playable (US) and partners (Mexico, China, Germany, Taiwan) | Plain data objects |
 | `data/journal.js` | Journal goals and special events per country (rules in `src/systems/journal.js`) | Plain data objects |
 | `data/world/` | Non-playable majors and blocs | Plain data objects |
+| `data/ai/profiles.js` | What each computer-run country wants: shared goals, defaults by government type, hand-tuned countries | Plain data objects |
+| `src/ai/` | Computer-run countries: `engine.js` scores and chooses, `actions.js` is the only bridge to the game (calls the player's own functions) | Classic style, deterministic, `?ai=0` switches it off |
+| `data/stories/stories.js` | Global Journal: races and world events seen by every country | Plain data objects |
+| `src/stories/` | Global Journal rules (`stories.js`, month end from `tickJournal`) and its 🌍 Journal tab (`ui.js`) | Classic style, no random numbers |
 | `data/schema.js` | `validateCountry` | ES module |
 | `src/gov/` | Government types → rules | ES modules |
 | `src/sim/tiers.js` | World update (majors monthly, blocs quarterly) | ES module, deterministic |

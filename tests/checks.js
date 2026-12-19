@@ -804,6 +804,63 @@
       } finally { if (backup === null) ls.removeItem(key); else ls.setItem(key, backup); }
       return w.journalEntries().length + " entries · passive: lapse, no effects · Taiwan → strait chain · goal ✅/❌ · screen + menu · old save ok";
     } },
+    { name: "Global Journal: races, computer-run countries, your seat, ?ai=0 and old saves", run: function (w) {
+      var g = start(w, "D", "balanced"), d = w.document;
+      play(w, 1);
+      var S = w.ensureStories(), me = w.storyMe();
+      assert(me === w.GameData.home && S.races.chips && S.races.chips.s[me] === 50, "US seat in the chip race should start at 50");
+      // profiles: hand-tuned, filled in from the government type, defaults for unknown countries
+      assert(w.aiProfile("de").gov === "parliamentary" && w.aiProfile("de").goals[0][0] === "exporter", "Germany's profile is wrong");
+      assert(w.aiProfile("zz").gov === "default" && w.aiProfile("zz").goals.length === 2, "Unknown country did not get default goals");
+      // different goals → different answers
+      var ans = w.storyEventDef("gl_answer"), ctl = w.storyEventDef("gl_controls");
+      assert(w.aiChoose("cn", ans.choices, "t").i === 0, "China should answer controls with a rare-earth ban");
+      assert(w.aiChoose("nl", ctl.choices, "t").i === 1, "The Netherlands (exports first) should keep selling");
+      var a1 = JSON.stringify(w.aiChoose("jp", ctl.choices, "t")), a2 = JSON.stringify(w.aiChoose("jp", ctl.choices, "t"));
+      assert(a1 === a2, "The same decision gave a different answer");
+      // invest: costs ◆1 + $10bn, +4, then waits 90 days
+      g.G.influence = 10; var t0 = g.G.treasury;
+      assert(w.storyInvest("chips") && g.G.influence === 9 && Math.abs(g.G.treasury - (t0 - 10)) < 1e-9 && S.races.chips.s[me] === 54, "Invest did not cost ◆1 + $10bn for +4");
+      assert(!w.storyCanInvest("chips").ok, "Invested twice in 90 days");
+      // your seat: join the controls, the computer seats answer, two of three → controls; China answers next month
+      w.storyOpen(ctl); var cn0 = g.G.partners.cn.rel;
+      assert(w.storyCount() === 1 && w.journalCount() >= 1, "Open global decision not counted for the ❗ badge");
+      assert(w.storyPick("gl_controls", me, 0) && Math.abs(g.G.partners.cn.rel - (cn0 - 8)) < 1e-9, "Joining the controls: China −8");
+      w.aiMonth();
+      var ev = S.events.gl_controls;
+      assert(ev.picks.nl === 1 && ev.picks.jp != null && ev.why.nl, "Computer seats did not answer with a reason");
+      ev.picks.jp = 0; ev.until = g.G.day; w.storyResolve(ctl);
+      assert(ev.result === "yes" && S.flags.chip_controls && S.races.chips.slow.cn.f === 0.5, "Two of three should start the controls and slow China");
+      var c0 = S.races.chips.s.cn; w.storyInvest("chips", "cn");
+      assert(Math.abs(S.races.chips.s.cn - (c0 + 0.3)) < 1e-9, "Controls did not halve China's gains");
+      var t1 = g.G.treasury; w.storyOpen(ans); w.aiMonth();
+      assert(S.events.gl_answer.picks.cn === 0 && g.G.treasury < t1 - 9, "China's rare-earth ban should hit you for joining");
+      // screen: the 🌍 tab with races, the record and an Invest button
+      w.openScreen("journal"); d.querySelector('[data-jtab="world"]').click();
+      var body = d.getElementById("sheetBody");
+      assert(body.querySelector('[data-sinv="chips"]') && /Semiconductor race/.test(body.textContent) && /Record|Around the world/.test(body.textContent), "Global tab is missing the race or the record");
+      w.closeSheet();
+      // ?ai=0 switches computer players off
+      var url = w.location.href;
+      w.history.replaceState(null, "", "?seed=1&ai=0");
+      w.storyOpen(w.storyEventDef("gl_oil")); w.aiMonth();
+      var off = Object.keys(S.events.gl_oil.picks).length === 0 && !w.aiOn();
+      w.history.replaceState(null, "", url);
+      assert(off, "?ai=0 did not stop computer players");
+      // old saves: no G.stories → created at the next month end
+      delete g.G.stories; play(w, (Math.floor(g.G.day / 30) + 1) * 30);
+      assert(g.G.stories && g.G.stories.races.chips, "Old save did not get the Global Journal");
+      // China and Taiwan games: same stories, different seat
+      var out = [];
+      [["cn", startChina], ["tw", startTaiwan]].forEach(function (m) {
+        w.localStorage.removeItem("countrysim.save");
+        var gg = m[1](w); play(w, 30 * 10);
+        var fab = gg.G.stories && gg.G.stories.events.gl_fabs;
+        assert(w.storyMe() === m[0] && fab && fab.picks[m[0]] == null && Object.keys(fab.picks).length === 4, m[0] + " game: the fab race should seat the other 4 chip makers");
+        out.push(m[0] + " ✓");
+      });
+      return { ok: true, info: "profiles · cn bans, nl sells · invest ◆1 $10bn +4 · controls 2/3 → 🇨🇳 ×0.5 · ban hits you · 🌍 tab · ?ai=0 · old save · " + out.join(" ") };
+    } },
     { name: "A card that waits for an answer cannot be closed into a frozen game", run: function (w) {
       var g = start(w, "D", "balanced"), d = w.document, G = g.G;
       play(w, 1);
@@ -971,7 +1028,7 @@
       assert(d.querySelector('[data-menu="journal"]'), "China Menu has no Journal entry");
       d.querySelector('[data-menu="journal"]').click();
       var body = d.getElementById("sheetBody");
-      assert(body.querySelectorAll("[data-jtab]").length === 4 && body.querySelector('[data-jgoal="cnm_happy"]'), "China Journal screen wrong");
+      assert(body.querySelectorAll("[data-jtab]").length === 5 && body.querySelector("[data-jtab=world]") && body.querySelector('[data-jgoal="cnm_happy"]'), "China Journal screen wrong");
       body.querySelector('[data-jtab="tw"]').click();
       assert(body.querySelector('[data-jevent="cnm_tw_arms"]'), "Taiwan tab has no arms-sale card");
       return w.journalEntries().filter(function (e) { return e.mode === "cn"; }).length + " China-game entries · US entries hidden · Taiwan vote → drills → arms sale · goal · Menu + screen";
