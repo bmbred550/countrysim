@@ -2,6 +2,13 @@
 // Moved verbatim from the game script (restructure step 9). Classic-script style on purpose: builds HTML
 // from the game globals (G, US, MX, …) and publishes its functions on window, so callers did not change.
 
+// "12% (8 + 🏛️4)": a sector minimum, with the part that laws in force add or remove. Shared by every
+// country's budget screen.
+function minLabelHTML(base,law,icon){
+  if(!law)return base+'%';
+  return (base+law)+'% <span class="sm mut">('+base+(law>0?' + ':' − ')+(icon||'🏛️')+Math.abs(law)+')</span>';}
+function budMinLabel(c){return minLabelHTML(c.min,sectorMin(c.id)-c.min);}
+
 // 🏫🛠️🎓 the three education levels: stock (0–100) and share of the Education budget.
 function eduStocksHTML(){
   var e=ensureEdu();
@@ -63,10 +70,10 @@ function openBudget(){
     'until ≥min, then damage decays.</p>';
   var alerts=(crises.length?'<div class="diagram" style="border-color:#c9554a">🚨 <b>'+
       crises.map(function(c){return c.icon+" "+c.name;}).join(" · ")+
-      '</b><br>'+crises.map(function(c){return c.crisisFx+" · restore ≥"+c.min+"%";}).join("<br>")+'</div>'
+      '</b><br>'+crises.map(function(c){return c.crisisFx+" · restore ≥"+sectorMin(c.id)+"%";}).join("<br>")+'</div>'
      :warns.length?'<div class="diagram">⚠️ <b>'+
       warns.map(function(c){var st=sectorStatus(c.id);
-        return c.icon+" "+st.pct+"% &lt; min "+c.min+"% · 🛟 "+Math.round(st.reserve)+
+        return c.icon+" "+st.pct+"% &lt; min "+sectorMin(c.id)+"% · 🛟 "+Math.round(st.reserve)+
         " (~"+Math.max(1,Math.round(st.monthsToEmpty))+"mo)";}).join(" · ")+'</b></div>':"");
   info+='<div class="kv" style="margin-bottom:10px">'+
     '<div><small>💰 NET/MO</small><b class="'+(G.lastNet>=0?"up":"down")+'">'+sgn(G.lastNet,1)+
@@ -101,9 +108,9 @@ function openBudget(){
       :st.under?'<span class="gold"><b>⚠️ below min</b></span>'
       :st.damage>1?'<span class="gold"><b>🛟 recovering</b></span>'
       :'<span class="up"><b>✅</b></span>';
-    var scaleMax=35, pctW=clamp(st.pct/scaleMax*100,0,100), minW=c.min/scaleMax*100;
+    var scaleMax=35, pctW=clamp(st.pct/scaleMax*100,0,100), minW=sectorMin(c.id)/scaleMax*100;
     var resColor=st.reserve<=10?"var(--down)":st.reserve<=30?"var(--gold)":"var(--up)";
-    var resLine=st.crisis?'🚨 🛟 empty — restore ≥'+c.min+'%'
+    var resLine=st.crisis?'🚨 🛟 empty — restore ≥'+sectorMin(c.id)+'%'
       :st.under?'⚠️ 🛟 draining ▼ ~'+Math.max(1,Math.round(st.monthsToEmpty))+'mo to empty'
       :'🛟 building ▲ +'+st.buildPerMo.toFixed(1)+'/mo';
     var trackPct=clamp(st.pct/scaleMax*100,0,100);
@@ -111,14 +118,14 @@ function openBudget(){
      '"><div class="shead">'+medalHTML(c.id,c.icon)+'<b>'+c.name+'</b> '+status+
      '<span class="effpill '+cls+'" title="Value-alignment efficiency">×'+m.toFixed(2)+'</span></div>'+
      '<div class="stepper"><span class="grow"><span class="ma-track" aria-hidden="true"><i style="width:'+trackPct.toFixed(1)+'%"></i><span class="knob" style="left:'+trackPct.toFixed(1)+'%"></span>'+
-       '<span class="mintick" style="left:'+minW.toFixed(1)+'%"></span></span><span class="sm mut">= '+fmt(40*G.budget[c.id]/100,1)+'/mo · min '+c.min+'%</span></span>'+
+       '<span class="mintick" style="left:'+minW.toFixed(1)+'%"></span></span><span class="sm mut">= '+fmt(40*G.budget[c.id]/100,1)+'/mo · min '+budMinLabel(c)+'</span></span>'+
      '<button data-bud="'+c.id+':-1" aria-label="Decrease '+c.name+' by 1 percent">−</button>'+
      '<span class="val">'+G.budget[c.id]+'%</span>'+
      '<button data-bud="'+c.id+':1" aria-label="Increase '+c.name+' by 1 percent">+</button></div>'+
      (c.id==="energy"?energyToggleHTML():"")+
      (c.id==="education"?'<div class="btnrow"><button id="goEdu" aria-label="Open the Education screen">🏫 🛠️ 🎓 Education ›</button></div>':"")+
      '<details class="ma-fold" data-fold="'+c.id+'"'+(budFold[c.id]?" open":"")+'><summary>Details</summary>'+
-     '<div class="whyline">'+reason+' · ○ base '+c.base+'% · <b>min '+c.min+'%</b></div>'+
+     '<div class="whyline">'+reason+' · ○ base '+c.base+'% · <b>min '+budMinLabel(c)+'</b></div>'+
      '<div class="effbar"><i style="width:'+barPct.toFixed(0)+'%;background:'+
        (cls==="good"?"var(--up)":cls==="bad"?"var(--down)":"var(--gold)")+'"></i>'+
        '<span class="tick1" style="left:'+tickPct.toFixed(0)+'%"></span></div>'+
@@ -126,12 +133,12 @@ function openBudget(){
      (st.crisis||st.damage>1?'<div class="impact"><b class="'+(st.crisis?"down":"gold")+'">'+
        c.crisisFx+'</b>'+(st.damage>1?' · damage '+Math.round(st.damage)+
        (st.crisis?" ▲":" ▼ recovering"):"")+'</div>':"")+
-     '<div class="minbar" aria-label="'+c.name+' '+st.pct+' percent, minimum '+c.min+' percent">'+
+     '<div class="minbar" aria-label="'+c.name+' '+st.pct+' percent, minimum '+sectorMin(c.id)+' percent">'+
        '<i style="width:'+pctW.toFixed(1)+'%;background:'+
        (st.crisis?"var(--down)":st.under?"var(--gold)":"var(--teal)")+'"></i>'+
        '<span class="mintick" style="left:'+minW.toFixed(1)+'%"></span></div>'+
-     '<div class="barlbl"><span><b>'+st.pct+'%</b> vs min <b>'+c.min+'%</b> ┃</span><span>'+
-       (st.under?'<b class="gold">⚠️ '+(c.min-st.pct)+'% short</b>':'✅ ≥min')+'</span></div>'+
+     '<div class="barlbl"><span><b>'+st.pct+'%</b> vs min <b>'+sectorMin(c.id)+'%</b> ┃</span><span>'+
+       (st.under?'<b class="gold">⚠️ '+(sectorMin(c.id)-st.pct)+'% short</b>':'✅ ≥min')+'</span></div>'+
      '<div class="resbar" aria-label="'+c.name+' sector reserve '+Math.round(st.reserve)+' of 100">'+
        '<i style="width:'+clamp(st.reserve,0,100).toFixed(1)+'%;background:'+resColor+'"></i></div>'+
      '<div class="barlbl"><span>🛟 <b>'+Math.round(st.reserve)+'</b>/100</span><span>'+resLine+'</span></div>'+
@@ -165,8 +172,8 @@ function openBudget(){
       G.budget[q[0]]=clamp(G.budget[q[0]]+(+q[1]),0,q[0]==="reserve"?40:70);
       if(q[0]!=="reserve"){var c=catById(q[0]);
         if(G.budget[q[0]]===0&&before>0)toast("🚨 "+c.icon+" 0% — 🛟 "+Math.round(sectorReserve(c.id))+" draining to crisis!");
-        else if(before>=c.min&&G.budget[q[0]]<c.min)toast("⚠️ "+c.icon+" below min "+c.min+"% — 🛟 draining");
-        else if(before<c.min&&G.budget[q[0]]>=c.min)toast("✅ "+c.icon+" ≥min "+c.min+"% — 🛟 rebuilding");}
+        else if(before>=sectorMin(c.id)&&G.budget[q[0]]<sectorMin(c.id))toast("⚠️ "+c.icon+" below min "+sectorMin(c.id)+"% — 🛟 draining");
+        else if(before<sectorMin(c.id)&&G.budget[q[0]]>=sectorMin(c.id))toast("✅ "+c.icon+" ≥min "+sectorMin(c.id)+"% — 🛟 rebuilding");}
       G.immigration=immigrationCalc().flow;renderAll();openBudget();};});
   Array.prototype.forEach.call(document.querySelectorAll("[data-green]"),function(b){
     b.onclick=function(){setGreenDev(b.getAttribute("data-green")==="on");};});
@@ -189,4 +196,4 @@ function maFold(key,inner){return '<details class="ma-fold" data-fold="'+key+'"'
 function wireMaFolds(){Array.prototype.forEach.call(document.querySelectorAll("details[data-fold]"),function(d){
   d.ontoggle=function(){budFold[d.getAttribute("data-fold")]=d.open;};});}
 
-Object.assign(window, { maBudHead, maTrack, maFold, wireMaFolds, eduStocksHTML, sectorImpactLine, energyToggleHTML, openBudget });
+Object.assign(window, { minLabelHTML, budMinLabel, maBudHead, maTrack, maFold, wireMaFolds, eduStocksHTML, sectorImpactLine, energyToggleHTML, openBudget });
