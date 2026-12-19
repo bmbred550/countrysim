@@ -23,6 +23,8 @@ export default {
   // Investment rules (src/systems/partners.js): caps in % per region (sarMaxGov for Hong Kong and Macau),
   // relation thresholds, and how strongly US ownership pulls a region's stance (Mexico = 1). Game approximations.
   invest: { maxShare: 80, maxGov: 25, sarMaxGov: 50, govNeedRel: 0, banAt: -40, banWhileRetaliating: true, ideoPull: 0.4 },
+  // Extra actions this country offers beyond the ones every country can take (src/systems/partners.js PARTNER_ACTIONS `need.offer`).
+  offers: ["supply", "controls"],
   values: { trade: 1, econ: 1, imm: 1, fed: 1, secular: 0, media: 1, civil: 1, green: 0 },
   ideoAxis: "state-market",
   regionLabel: "province",

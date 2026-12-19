@@ -1,5 +1,5 @@
-// Partner countries: China, Germany and Taiwan (data/countries/cn.js, de.js, tw.js). The US player deals with them but does
-// not play them. Each partner has its own relation (−100…+100), timed deals, tariffs and cooldowns in
+// Partner countries: China, Germany and Taiwan (data/countries/cn.js, de.js, tw.js), plus every other country in the world
+// list as a light "contact" (below). The US player deals with them but does not play them. Each partner has its own relation (−100…+100), timed deals, tariffs and cooldowns in
 // G.partners, saved with the game. Classic-script style like the other systems: reads G by name and
 // publishes its functions on window.
 //
@@ -18,30 +18,91 @@
 
 var PARTNER_DAYS_PER_MONTH = 30;
 
+// Who is offered an action comes from data, never from a list of country codes (world plan): `need` is empty for
+// actions every country offers; minGdp = national gdp at least this ($tn, world list); offer = the country's data
+// lists it in `offers`; orBloc = or the country shares this bloc with the player's country (data/world/countries.js).
 window.PARTNER_ACTIONS = [
-  { id: "trade", icon: "📦", name: "Trade deal", who: ["cn", "de", "tw"], inf: 4, cash: 5, cd: 420, dur: 360, rel: 6,
+  { id: "trade", icon: "📦", name: "Trade deal", need: {}, inf: 4, cash: 5, cd: 420, dur: 360, rel: 6,
     fx: "🤝+6 · 📈▲ · ⛏️ prices▼ · 📦 trade states▲ · ⏳12mo" },
-  { id: "summit", icon: "🤝", name: "Summit", who: ["cn", "de", "tw"], inf: 3, cash: 0, cd: 240, dur: 0, rel: 5, goodwill: 3,
+  { id: "summit", icon: "🤝", name: "Summit", need: {}, inf: 3, cash: 0, cd: 240, dur: 0, rel: 5, goodwill: 3,
     fx: "🤝+5 · 🧭 baseline +3 (max +15) · ⏳8mo" },
-  { id: "research", icon: "🔬", name: "Research partnership", who: ["cn", "de", "tw"], inf: 3, cash: 6, cd: 420, dur: 360, rel: 4,
+  { id: "research", icon: "🔬", name: "Research partnership", need: { minGdp: 0.3 }, inf: 3, cash: 6, cd: 420, dur: 360, rel: 4,
     fx: "🤝+4 · 🎓 human capital▲ · 🎓 university states▲ · ⏳12mo", needRel: -20 },
-  { id: "climate", icon: "🌱", name: "Climate & energy pact", who: ["de"], inf: 3, cash: 4, cd: 420, dur: 360, rel: 4,
+  { id: "climate", icon: "🌱", name: "Climate & energy pact", need: { offer: "climate" }, inf: 3, cash: 4, cd: 420, dur: 360, rel: 4,
     fx: "🤝+4 · 🌱 green stock builds faster (green ON) · ☀️ states▲ 🛢️ states▼ · ⏳12mo" },
-  { id: "defence", icon: "🛡️", name: "Defence cooperation", who: ["de", "tw"], inf: 3, cash: 0, cd: 420, dur: 360, rel: 4,
+  { id: "defence", icon: "🛡️", name: "Defence cooperation", need: { offer: "defence", orBloc: "nato" }, inf: 3, cash: 0, cd: 420, dur: 360, rel: 4,
     fx: "🤝+4 · 🛡️ security spending +6% effect · ⏳12mo", needRel: 0 },
-  { id: "supply", icon: "🔗", name: "Supply-chain deal", who: ["cn"], inf: 4, cash: 5, cd: 420, dur: 360, rel: 5,
+  { id: "supply", icon: "🔗", name: "Supply-chain deal", need: { offer: "supply" }, inf: 4, cash: 5, cd: 420, dur: 360, rel: 5,
     fx: "🤝+5 · ⛏️ prices▼▼ → 🔥▼ · 🏭 factory states▼ · ⏳12mo", needRel: -30 },
-  { id: "chips", icon: "💾", name: "Chip supply deal", who: ["tw"], inf: 4, cash: 6, cd: 420, dur: 360, rel: 5,
+  { id: "chips", icon: "💾", name: "Chip supply deal", need: { offer: "chips" }, inf: 4, cash: 6, cd: 420, dur: 360, rel: 5,
     fx: "🤝+5 · 📈▲ · ⛏️ prices▼ · 🎓 tech states▲ · 🏭 factory states▲ · ⏳12mo", needRel: -20 },
-  { id: "tariff", icon: "🧾", name: "Tariffs", who: ["cn", "de", "tw"], inf: 2, cash: 0, cd: 300, dur: 240, rel: -12,
+  { id: "tariff", icon: "🧾", name: "Tariffs", need: {}, inf: 2, cash: 0, cd: 300, dur: 240, rel: -12,
     fx: "💰+$4bn · 👍+2 · 🤝−12 · ⛏️ prices▲ · 📈▼ · retaliation risk · ⏳8mo" },
-  { id: "controls", icon: "🚫", name: "Export controls", who: ["cn"], inf: 2, cash: 0, cd: 300, dur: 300, rel: -15,
+  { id: "controls", icon: "🚫", name: "Export controls", need: { offer: "controls" }, inf: 2, cash: 0, cd: 300, dur: 300, rel: -15,
     fx: "🤝−15 · 🛡️ security states▲ · 🎓 tech states▼ · 📈▼ · retaliation risk · ⏳10mo" },
 ];
 
 function partnerAction(id) { return PARTNER_ACTIONS.filter(function (a) { return a.id === id; })[0]; }
 function partnerIds() { return (window.GameData && GameData.partners) || []; }
-function partnerData(pid) { return GameData.countries[pid]; }
+function partnerData(pid) { return GameData.countries[pid] || contactData(pid); }
+
+// ---- Contacts (world plan, stage 3): every other country in the world list, met in Diplo without a detailed file.
+// No regions, investment or rivals; a relation, drift and the actions their data allows. Their state in G.partners
+// is created only when the player first acts, so passive games and older saves are unchanged.
+function worldEntry(id) { var W = window.GameData && GameData.world; return W && W.byId ? W.byId[id] : null; }
+var CONTACT_IDS = null, CONTACT_DATA = {};
+function contactIds() {
+  if (!CONTACT_IDS) {
+    var skip = [GameData.home, GameData.foreign].concat(partnerIds());
+    CONTACT_IDS = ((GameData.world && GameData.world.countries) || []).filter(function (c) { return skip.indexOf(c.id) < 0; })
+      .map(function (c) { return c.id; });
+  }
+  return CONTACT_IDS;
+}
+function isContact(pid) { return !GameData.countries[pid] && !!worldEntry(pid); }
+function blocsOf(id) { return ((GameData.world && GameData.world.blocs) || []).filter(function (b) { return b.members.indexOf(id) >= 0; }); }
+function sharesBloc(id, bloc) {
+  return blocsOf(id).some(function (b) { return b.id === bloc && b.members.indexOf(GameData.home) >= 0; });
+}
+// A partner-shaped record for a contact, built from its world-list entry (cached).
+function contactData(pid) {
+  if (CONTACT_DATA[pid]) return CONTACT_DATA[pid];
+  var e = worldEntry(pid); if (!e) return undefined;
+  var R = GameData.worldDiplomacy;
+  return (CONTACT_DATA[pid] = { id: e.id, name: e.name, flag: e.flag, contact: true, continent: e.continent, borders: e.borders,
+    government: { type: e.gov }, national: { pop: e.pop, gdp: e.gdp, growth: e.growth },
+    tradeWeight: clamp(e.gdp / R.tradeScale, R.tradeMin, 1), offers: e.offers || [] });
+}
+// Itemised starting relation of a contact with the player's country (rules in data/world/diplomacy.js).
+function contactBaseParts(pid) {
+  var R = GameData.worldDiplomacy, home = worldEntry(GameData.home), e = worldEntry(pid), parts = [["🌐 base", R.base]];
+  blocsOf(pid).forEach(function (b) { if (b.members.indexOf(GameData.home) >= 0 && R.blocs[b.id]) parts.push([b.flag + " " + b.name, R.blocs[b.id]]); });
+  if (e.borders.indexOf(GameData.home) >= 0) parts.push(["🧭 neighbours", R.neighbour]);
+  var f1 = home && R.families[home.gov], f2 = R.families[e.gov];
+  if (f1 && f2) parts.push([f1 === f2 ? "🏛️ similar system" : "🏛️ different system", f1 === f2 ? R.sameSystem : -R.sameSystem]);
+  return parts;
+}
+// Does partner/contact pid offer action a? (see `need` above PARTNER_ACTIONS)
+function partnerOffers(pid, a) {
+  var n = a.need || {}, d = partnerData(pid);
+  if (!d) return false;
+  if (n.minGdp !== undefined && !(d.national && d.national.gdp >= n.minGdp)) return false;
+  if (n.offer && (d.offers || []).indexOf(n.offer) < 0 && !(n.orBloc && sharesBloc(pid, n.orBloc))) return false;
+  return true;
+}
+// The state of a partner or contact; for a contact the player has not dealt with yet, a fresh one that is not saved.
+function partnerState(pid) {
+  var P = ensurePartners();
+  if (P[pid]) return P[pid];
+  var p = newPartnerState(pid); p.rel = partnerBaseline(pid); p.init = true; p.contact = true;
+  return p;
+}
+// Partners with state: the detailed ones, then contacts the player has dealt with (in the order first met).
+function activePartnerIds() {
+  var ids = partnerIds().slice();
+  if (G && G.partners) for (var k in G.partners) if (ids.indexOf(k) < 0 && isContact(k)) ids.push(k);
+  return ids;
+}
 
 // Social values the partner holds (0 = left pole, 1 = right pole of each VALUES pair) vs the US now.
 function partnerValueMatches(pid) {
@@ -200,11 +261,15 @@ function partnerSentBase(s) {
 
 function partnerBaseline(pid) {
   var d = partnerData(pid), p = G.partners && G.partners[pid];
+  if (d.contact) {
+    var t = 0; contactBaseParts(pid).forEach(function (x) { t += x[1]; });
+    return clamp(t + (p ? p.goodwill : 0), -80, 85);
+  }
   return clamp((d.relationBase || 0) + (partnerValueMatches(pid) - 4) * 6 + (p ? p.goodwill : 0), -80, 85);
 }
 
 // Rival link (data `rival`, e.g. Taiwan → China). Returns null when the partner has none.
-function partnerRival(pid) { var r = partnerData(pid).rival; return r && partnerIds().indexOf(r.id) >= 0 ? r : null; }
+function partnerRival(pid) { var r = partnerData(pid) && partnerData(pid).rival; return r && partnerIds().indexOf(r.id) >= 0 ? r : null; }
 // Instant change to the rival's relation when the US takes action `id` with partner pid (0 if none).
 function rivalHit(pid, id) { var r = partnerRival(pid); return r && r.onAction && r.onAction[id] ? r.onAction[id] : 0; }
 // Monthly drift on partner `target` from US deals with partners that name it as their rival, itemised.
@@ -228,7 +293,7 @@ function partnerFx() {
     lean: { trade: 0, agriculture: 0, manufacturing: 0, education: 0, security: 0, green: 0, fossil: 0 } };
   if (!G || !G.partners) return fx;
   var rs = partnerResShare(); if (rs > 0) fx.supply = Math.sqrt(rs) * 1.5;
-  partnerIds().forEach(function (pid) {
+  activePartnerIds().forEach(function (pid) {
     var p = G.partners[pid]; if (!p) return;
     var big = partnerData(pid).tradeWeight; if (big === undefined) big = 0.6; // data: China 1, Germany 0.6, Taiwan 0.4
     var on = function (id) { return p.deals[id] > 0; };
@@ -254,8 +319,9 @@ function partnerLeanEffect(s) {
 }
 
 function canPartnerAction(pid, id) {
-  var a = partnerAction(id), p = ensurePartners()[pid];
-  if (!a || a.who.indexOf(pid) < 0) return { ok: false, why: "not offered" };
+  var a = partnerAction(id);
+  if (!a || !partnerOffers(pid, a)) return { ok: false, why: "not offered" };
+  var p = partnerState(pid);
   if (p.cd[id] > 0) return { ok: false, why: "⏳ " + Math.ceil(p.cd[id] / 30) + "mo" };
   if (G.influence < a.inf) return { ok: false, why: "◆" + a.inf + " needed" };
   if (G.treasury < a.cash) return { ok: false, why: "$" + a.cash + "bn needed" };
@@ -266,7 +332,9 @@ function canPartnerAction(pid, id) {
 function doPartnerAction(pid, id) {
   var chk = canPartnerAction(pid, id);
   if (!chk.ok) { toast("⏳ Not now · " + chk.why); return false; }
-  var a = partnerAction(id), p = G.partners[pid], d = partnerData(pid);
+  var a = partnerAction(id), d = partnerData(pid);
+  if (!G.partners[pid]) G.partners[pid] = partnerState(pid); // a contact's first deal: its state is saved from now on
+  var p = G.partners[pid];
   G.influence -= a.inf; G.treasury -= a.cash;
   p.rel = clamp(p.rel + (a.rel > 0 ? relGain(a.rel) : a.rel), -100, 100);
   if (a.dur) p.deals[id] = a.dur;
@@ -332,12 +400,35 @@ function tickPartners(G) {
     var pbd = wsEff > 12 ? (wsEff - 12) * 0.9 : wsEff > 8 ? (wsEff - 8) * 0.4 : -1.6;
     p.pushback = clamp((p.pushback || 0) + pbd * D, 0, 100);
   });
+  tickContacts(G);
+}
+
+// Contacts the player has dealt with: deals, cooldowns and retaliation count down, and the relation drifts to its
+// baseline. Called at the end of tickPartners (no regions, gap or rivals).
+function tickContacts(G) {
+  var D = 1 / PARTNER_DAYS_PER_MONTH;
+  activePartnerIds().forEach(function (pid) {
+    if (!isContact(pid)) return;
+    var p = G.partners[pid], parts = [], rd = 0, base = partnerBaseline(pid);
+    for (var k in p.deals) if (p.deals[k] > 0) p.deals[k]--;
+    for (var c in p.cd) if (p.cd[c] > 0) p.cd[c]--;
+    if (p.retaliation > 0) p.retaliation--;
+    var bp = (base - p.rel) * 0.04; rd += bp; parts.push(["🧭 baseline " + Math.round(base), bp]);
+    ["trade", "research", "climate", "defence", "supply", "chips"].forEach(function (id) {
+      if (p.deals[id] > 0) { rd += 0.5; parts.push([partnerAction(id).icon + " " + partnerAction(id).name, 0.5]); }
+    });
+    if (p.deals.tariff > 0) { rd -= 1.2; parts.push(["🧾 tariffs", -1.2]); }
+    if (p.deals.controls > 0) { rd -= 1.0; parts.push(["🚫 export controls", -1.0]); }
+    if (p.retaliation > 0) { rd -= 0.5; parts.push(["↩️ their tariffs", -0.5]); }
+    p.rel = clamp(p.rel + rd * D, -100, 100);
+    p.parts = parts;
+  });
 }
 
 // Month end: retaliation when pressure meets a bad relation.
 function monthlyPartners(G) {
   ensurePartners();
-  partnerIds().forEach(function (pid) {
+  activePartnerIds().forEach(function (pid) {
     var p = G.partners[pid];
     if (p.retaliation <= 0 && p.rel < -40 && (p.deals.tariff > 0 || p.deals.controls > 0)) {
       p.retaliation = 180;
@@ -355,4 +446,5 @@ function registerPartners(clock) {
 Object.assign(window, { partnerSentBase, makePartnerRegion, resetPartnerRegion, partnerRegions, resetPartnerRegions, isPartnerRegion,
   partnerIdeo, partnerGap, partnerRules, partnerShareW, partnerWeightedShare, partnerMaxGov, partnerRet, partnerVol,
   partnerPriceParts, partnerInvestPreview, partnerInvest, partnerDivestPreview, partnerDivest, partnerResShare, partnerAction, partnerIds, partnerData, partnerValueMatches, ensurePartners, partnerBaseline,
-  partnerActive, partnerRival, rivalHit, rivalDriftParts, partnerFx, partnerLeanEffect, canPartnerAction, doPartnerAction, tickPartners, monthlyPartners, registerPartners });
+  partnerActive, partnerRival, worldEntry, contactIds, isContact, blocsOf, sharesBloc, contactData, contactBaseParts, partnerOffers,
+  partnerState, activePartnerIds, tickContacts, rivalHit, rivalDriftParts, partnerFx, partnerLeanEffect, canPartnerAction, doPartnerAction, tickPartners, monthlyPartners, registerPartners });

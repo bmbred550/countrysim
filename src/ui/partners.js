@@ -6,9 +6,12 @@
 window.diploCountry = "MX";     // which country the Diplo sheet shows: "MX" or a partner id ("cn", "de", "tw")
 
 function diploTabsHTML() {
+  // Mexico, the detailed partners, then every other country in the world list by name (contacts, below).
+  var contacts = contactIds().map(function (id) { var e = worldEntry(id); return [id, e.flag, e.name]; })
+    .sort(function (a, b) { return a[2].localeCompare(b[2]); });
   var items = [["MX", MX_DATA.flag, MX_DATA.name]].concat(partnerIds().map(function (pid) {
     var d = partnerData(pid); return [pid, d.flag, d.name];
-  }));
+  }), contacts);
   return countryPickerHTML(items, diploCountry, "us", "data-diplotab"); // search box + short row (src/ui/picker.js)
 }
 
@@ -18,7 +21,8 @@ function wireDiploTabs() {
 
 function partnerFace(r) { return r >= 50 ? "😍" : r >= 25 ? "😊" : r >= 0 ? "😐" : r >= -30 ? "😟" : r >= -60 ? "😠" : "🚫"; }
 
-var GOV_LABEL = { presidential: "🏛️ presidential", parliamentary: "🏛️ parliamentary", "one-party": "🏛️ one-party" };
+var GOV_LABEL = { presidential: "🏛️ presidential", parliamentary: "🏛️ parliamentary", "one-party": "🏛️ one-party",
+  monarchy: "👑 monarchy", military: "🎖️ military rule", theocracy: "🕌 clerical rule", transitional: "⏳ transitional" };
 
 // Map tab: partner tile maps sit in a grid a little wider than the country, centred.
 function partnerMapSize(pid) {
@@ -170,7 +174,62 @@ function openPartnerRegion(s) {
   wirePartnerInvest(s);
 }
 
+// Diplo panel for a contact: a country from the world list with no detailed file yet (no regions or investment).
+function openContact(pid) {
+  var d = partnerData(pid), p = partnerState(pid), base = partnerBaseline(pid), e = worldEntry(pid);
+  var w = G.world && ((G.world.majors && G.world.majors[pid]) || (G.world.minors && G.world.minors[pid]));
+  var gdp = w ? w.gdp : e.gdp, pop = w ? w.pop : e.pop;
+  var money = gdp >= 0.1 ? "~$" + gdp.toFixed(gdp >= 1 ? 1 : 2) + "tn" : "~$" + Math.max(1, Math.round(gdp * 1000)) + "bn";
+  var blocs = blocsOf(pid).map(function (b) { return b.flag + " " + b.name; });
+  var nb = e.borders.map(function (id) { var x = worldEntry(id); return x ? x.flag : id; });
+  var h = diploTabsHTML();
+  h += '<div class="kv" style="margin-bottom:10px">' +
+    '<div><small>🏛️ GOV</small>' + (GOV_LABEL[d.government.type] || d.government.type) + ' · ' + e.continent + '</div>' +
+    '<div><small>💵 ECONOMY</small>' + money + ' · 📈 ' + e.growth.toFixed(1) + '%/yr · 👥 ' +
+      (pop >= 1 ? Math.round(pop) + 'm' : Math.round(pop * 1000) + 'k') + '</div>' +
+    (blocs.length ? '<div><small>🤝 BLOCS</small>' + blocs.join(" · ") + '</div>' : "") +
+    '<div><small>🧭 NEIGHBOURS</small>' + (nb.length ? nb.join(" ") : "none by land") + '</div></div>';
+  h += '<div class="sect">🤝</div>' +
+    meterHTML("🤝", p.rel, -100, 100, p.rel >= 0 ? "var(--up)" : "var(--down)",
+      partnerFace(p.rel) + " <b>" + Math.round(p.rel) + "</b> · baseline " + Math.round(base) +
+      (p.rel < -40 ? ' · <b class="down">↩️ retaliation risk</b>' : ""), -40);
+  h += '<div class="card" style="margin-top:10px"><h3>🧭 baseline</h3><div class="why">' +
+    contactBaseParts(pid).map(function (x) { return x[0] + ' <b class="' + (x[1] >= 0 ? "up" : "down") + '">' + sgn(x[1], 0) + '</b>'; }).join("<br>") +
+    (p.goodwill ? '<br>🤝 summit goodwill <b class="up">' + sgn(p.goodwill, 0) + '</b>' : "") + '</div></div>';
+  if (p.parts && p.parts.length) h += '<div class="card" style="margin-top:10px"><h3>🤝 drift/mo</h3><div class="why">' +
+    p.parts.map(function (x) { return x[0] + ' <b class="' + (x[1] >= 0 ? "up" : "down") + '">' + sgn(x[1], 2) + '</b>'; }).join("<br>") + '</div></div>';
+  h += partnerActionsHTML(pid, p);
+  h += '<p class="sm mut">Economic effects scale with the size of ' + d.name + "'s economy. No regional map yet: more detail comes as the world fills in. Game approximations.</p>";
+  openSheet("🤝 Diplomacy " + d.flag, h, "diplo");
+  wireDiploTabs();
+  wirePartnerActions(pid);
+}
+
+// Action cards shared by partner and contact panels.
+function partnerActionsHTML(pid, p) {
+  var h = '<div class="sect">🎬 Actions</div><div class="cards">' + PARTNER_ACTIONS.filter(function (a) { return partnerOffers(pid, a); }).map(function (a) {
+    var chk = canPartnerAction(pid, a.id);
+    return '<div class="card"><h3>' + a.icon + ' ' + a.name + '</h3><div class="sm mut" style="line-height:1.6">' + a.fx +
+      (rivalHit(pid, a.id) ? '<br>' + partnerData(partnerRival(pid).id).flag + ' 🤝 ' + rivalHit(pid, a.id) : "") +
+      '<br>◆' + a.inf + (a.cash ? ' · $' + a.cash + 'bn' : "") + (a.needRel !== undefined ? ' · needs 🤝>' + a.needRel : "") +
+      (p.cd[a.id] > 0 ? ' · ⏳ ' + durStr(p.cd[a.id]) : "") + '</div>' +
+      '<button data-partner="' + a.id + '" ' + (chk.ok ? "" : "disabled") + ' style="width:100%;margin-top:8px" aria-label="' + a.name + '">' +
+      a.icon + ' ▶</button></div>';
+  }).join("") + '</div>';
+  var active = [];
+  for (var k in p.deals) if (p.deals[k] > 0) active.push(partnerAction(k).icon + " " + partnerAction(k).name + " " + durStr(p.deals[k]));
+  if (p.retaliation > 0) active.push("↩️ their tariffs " + durStr(p.retaliation));
+  if (active.length) h += '<p class="sm mut">⏳ ' + active.join(" · ") + '</p>';
+  return h;
+}
+function wirePartnerActions(pid) {
+  Array.prototype.forEach.call(document.querySelectorAll("[data-partner]"), function (b) {
+    b.onclick = function () { if (doPartnerAction(pid, b.getAttribute("data-partner"))) { renderAll(); openDiplomacy(); } };
+  });
+}
+
 function openPartner(pid) {
+  if (isContact(pid)) return openContact(pid);
   ensurePartners();
   var d = partnerData(pid), p = G.partners[pid], base = partnerBaseline(pid);
   var w = G.world && G.world.majors && G.world.majors[pid];
@@ -196,36 +255,22 @@ function openPartner(pid) {
         ' <b class="' + (m ? "up" : "down") + '" aria-label="' + (m ? "match" : "clash") + '">' + (m ? "✓" : "✗") + '</b>';
     }).join("<br>") + '</div><p class="sm mut">Each ✓ = baseline +6 · 🤝 Summit adds up to +15. Game approximations.</p>';
   // actions
-  h += '<div class="sect">🎬 Actions</div><div class="cards">' + PARTNER_ACTIONS.filter(function (a) { return a.who.indexOf(pid) >= 0; }).map(function (a) {
-    var chk = canPartnerAction(pid, a.id);
-    return '<div class="card"><h3>' + a.icon + ' ' + a.name + '</h3><div class="sm mut" style="line-height:1.6">' + a.fx +
-      (rivalHit(pid, a.id) ? '<br>' + partnerData(partnerRival(pid).id).flag + ' 🤝 ' + rivalHit(pid, a.id) : "") +
-      '<br>◆' + a.inf + (a.cash ? ' · $' + a.cash + 'bn' : "") + (a.needRel !== undefined ? ' · needs 🤝>' + a.needRel : "") +
-      (p.cd[a.id] > 0 ? ' · ⏳ ' + durStr(p.cd[a.id]) : "") + '</div>' +
-      '<button data-partner="' + a.id + '" ' + (chk.ok ? "" : "disabled") + ' style="width:100%;margin-top:8px" aria-label="' + a.name + '">' +
-      a.icon + ' ▶</button></div>';
-  }).join("") + '</div>';
+  h += partnerActionsHTML(pid, p);
   var rv = partnerRival(pid);
   if (rv) h += '<p class="sm mut">' + partnerData(rv.id).flag + ' ' + partnerData(rv.id).name + ' watches US ties with ' + d.name +
     ': friendly moves cool 🤝 with ' + partnerData(rv.id).flag + ' a little, and each running deal adds ' + rv.perDeal +
     '/mo to its drift (max ' + rv.maxDrift + '). Game approximations.</p>';
-  var active = [];
-  for (var k in p.deals) if (p.deals[k] > 0) active.push(partnerAction(k).icon + " " + partnerAction(k).name + " " + durStr(p.deals[k]));
-  if (p.retaliation > 0) active.push("↩️ their tariffs " + durStr(p.retaliation));
-  if (active.length) h += '<p class="sm mut">⏳ ' + active.join(" · ") + '</p>';
   // regions live on the Map tab
   h += '<div class="btnrow" style="margin-top:12px"><button id="partnerMapBtn" class="primary">🗺️ ' + d.regions.length + ' ' +
     (d.regionPlural || "regions") + ' on the map</button></div>';
   openSheet("🤝 Diplomacy " + d.flag, h, "diplo");
   wireDiploTabs();
   if (pid === "tw" && window.wireTaiwanCard) wireTaiwanCard(openDiplomacy);
-  Array.prototype.forEach.call(document.querySelectorAll("[data-partner]"), function (b) {
-    b.onclick = function () { if (doPartnerAction(pid, b.getAttribute("data-partner"))) { renderAll(); openDiplomacy(); } };
-  });
+  wirePartnerActions(pid);
   var mb = document.getElementById("partnerMapBtn");
   if (mb) mb.onclick = function () { mapView = pid; selected = null; closeSheet(); renderMap(); };
 }
 
 Object.assign(window, { diploTabsHTML, wireDiploTabs, partnerFace, partnerMapSize, partnerMapCols, partnerMapOffset, stanceLabel,
   partnerChannelCardsHTML, partnerInvestPreviewHTML, partnerInvestCardHTML, wirePartnerInvest, partnerInvestListHTML,
-  wirePartnerInvestList, openPartnerRegion, openPartner });
+  wirePartnerInvestList, openPartnerRegion, openPartner, openContact, partnerActionsHTML, wirePartnerActions });

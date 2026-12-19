@@ -38,6 +38,7 @@ A year is 360 days (12 × 30). Game length, election cycle and votes needed come
 | `src/engine/` | RNG, save format, event bus, clock | ES modules, no DOM |
 | `data/countries/` | Countries with every region: playable (US) and partners (Mexico, China, Germany, Taiwan) | Plain data objects |
 | `data/journal.js` | Journal goals and special events per country (rules in `src/systems/journal.js`) | Plain data objects |
+| `data/world/diplomacy.js` | Starting relations and trade weight for contacts (countries without a detailed file) | Plain data objects |
 | `data/world/countries.js` | The world list: all 197 countries (national numbers, government type, land borders) and blocs | Plain data objects |
 | `data/ai/profiles.js` | What each computer-run country wants: shared goals, defaults by government type, hand-tuned countries | Plain data objects |
 | `src/ai/` | Computer-run countries: `engine.js` scores and chooses, `actions.js` is the only bridge to the game (calls the player's own functions) | Classic style, deterministic, `?ai=0` switches it off |
